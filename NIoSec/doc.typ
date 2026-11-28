@@ -4290,15 +4290,108 @@ SAE makes the recorded traffic useless for guessing. \
 / Enterprise 192-bit mode: GCMP-256, SHA-384, EAP-TLS with strong curves (CNSA suite)
 / Enhanced Open (OWE): Encryption for open hotspots (unauthenticated Diffie-Hellman)
 
-== Key Reuse Attack (KRACK)
+== Attacks
 
-#todo[W11 S35..45]
+=== Key Reuse Attack (KRACK)
+
+WPA2 (CCMP) encrypts in counter mode. simplified:
+`
+keystream = AES(TK, packet number)
+ciphertext = plaintext XOR keystream
+`
+The packet number (a nonce) must never repeat for a key.
+Installing a key resets the packet number to 0.
+
+If the same key + number is used twice:
+$
+          C_1 = & P_1 xor K \
+          C_2 = & P_2 xor K \
+  C_1 xor C_2 = & P_1 xor P_2
+$
+The keystream cancels out – known plaintext reveals
+the rest, and frames can be replayed.
+
+/ Key reinstallation: force a device to install an already-used key again → its packet number restarts → nonce reuse.
+
+#align(center, seqdiag({
+  _par("c", display-name: "Client")
+  _par("m", display-name: "Attacker (MitM)")
+  _par("a", display-name: "AP")
+
+  _seq("a", "c", comment: [msg 1,2 (normal)])
+  _seq("a", "c", comment: [msg 3])
+  _seq("c", "c", comment: [install PTK, PN=0], flip: true)
+  _seq("c", "m", comment: [msg 4 - blocked])
+  _note("right", [AP times out and resends msg3])
+  _seq("a", "c", comment: [msg 3 (retransmitted)])
+  _seq("c", "c", comment: [re-install PTK, PN=0 (again)], flip: true)
+  _seq("c", "a", comment: [data, PN = 1,2,... (nonces reused)])
+}))
+
+/ Not a crypto break: The standard allowed re-installing a key that was already in use.
+/ Effect: Packet number restarts → nonce reuse → decrypt and replay (see previous slide).
+/ Fix: Patch: never re-install a key already in use (clients and, for fast roaming, APs).
+
+==== What the attacker gets
+
+#table(
+  columns: 3,
+  [Victim], [Result], [What the attacker can do],
+  [WPA2 with CCMP (default)],
+  [keystream reuse],
+  [decrypt frames with known/guessable content; replay frames],
+
+  [WPA2 with GCMP], [keystream + auth key], [decrypt, replay and forge frames],
+  [Linux / Android 6.0+ (wpa_supplicant 2.4/2.5)],
+  [all-zero key installed],
+  [decrypt everything; inject and manipulate traffic],
+)
+
+The passphrase / PMK – and the key itself are not leaked (except the all-zero case).
+HTTPS, VPN and other end-to-end encryption on top of Wi-Fi are still protected.
+
+Consequence: KRACK breaks the link layer only – end-to-end encryption (TLS) is what still saves the data.
+
+=== Attacks on the medium
+
+/ Deauthentication: Forged management frame disconnects a client. DoS – or forces a new handshake for the offline attack.
+/ Evil twin / rogue AP: Same SSID, stronger signal: clients connect to the attacker. Works with open networks and with leaked PSKs.
+/ Jamming: Noise or reactive jamming on a channel. No cryptographic defense – only detection and localization.
+
+Defenses:
++ PMF (802.11w) – authenticates deauth/disassoc frames; mandatory with WPA3
++ WIDS/WIPS – wireless intrusion detection: rogue APs, deauth floods, jamming
+
+In practice: many networks keep PMF "optional" because old IoT clients cannot do it.
 
 == WPA2/3 Enterprise
 
-Basically 802.1X over the air
+Basically 802.1X over the air:
 
-#todo[W11 S41]
+#align(center, seqdiag({
+  _par("s", display-name: align(center)[*Station*\ Supplicant])
+  _par("a", display-name: align(center)[*Access Point*\ Authenticator])
+  _par("r", display-name: align(center)[*RADIUS server*\ Authentication Server])
+
+  _seq("s", "a", comment: [802.11 association (open)])
+  _seq(
+    "s",
+    "r",
+    start-tip: ">",
+    slant: 0,
+    comment: [EAP method, e.g. EAP-TLS. AP only relays],
+  )
+  _seq("r", "a", comment: [Access-Accept + MSK (+ VLAN)])
+  _seq(
+    "s",
+    "a",
+    start-tip: ">",
+    slant: 0,
+    comment: [4-way handshake $->$ PTK,GTK],
+  )
+}))
+
+The 4-way handshake plays the part MKA plays for MACsec.
 
 === Comparison to MACsec
 
@@ -4326,6 +4419,34 @@ Basically 802.1X over the air
   emph[Protects], [one hop: port to port], [one hop: station to AP],
 )
 Both protect only the first hop – end-to-end protection still needs TLS or IPsec.
+
+== Getting headless IoT onto Wi-Fi
+
+#table(
+  columns: 3,
+  [Method], [How it works], [Assessment],
+  [Shared PSK],
+  [one passphrase for all devices],
+  [one leak compromises all; no revocation],
+
+  [Per-device PSK],
+  [RADIUS returns a PSK (and VLAN) per MAC address (vendor names: iPSK, DPSK, PPSK)],
+  [revocation per device; works with WPA2-only clients],
+
+  [MAB + profiling],
+  [MAC address is the identity → restricted IoT VLAN (#6: "isolate")],
+  [MAC is spoofable – only acceptable with strict segmentation],
+
+  [EAP-TLS + device certificate],
+  [IEEE 802.1AR IDevID/LDevID (#6) as client certificate],
+  [strongest; needs PKI and capable devices],
+
+  [Wi-Fi Easy Connect (DPP)],
+  [scan QR code with the device's public key → provision credentials],
+  [modern onboarding without typing secrets],
+)
+
+Today: Matter smart-home devices are commissioned via BLE and then join Wi-Fi or Thread with provisioned credentials.
 
 == LoRa(WAN)
 
@@ -4365,4 +4486,3 @@ Both protect only the first hop – end-to-end protection still needs TLS or IPs
 )
 
 #todo[W11 S48..]
-#todo[W11 updated slides]

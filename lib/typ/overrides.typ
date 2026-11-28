@@ -173,7 +173,7 @@
   color: colors.fg,
 )
 #let _sep = chronos._sep.with()
-#let _note = chronos._note.with(shape: "rect", color: colors-l.darkblue)
+#let _note = chronos._note.with(shape: "rect", color: colors-l.purple)
 #let _lnote = _note.with("left")
 #let _grp = chronos._grp
 
