@@ -1,10 +1,5 @@
 #import "../lib.typ": *
-// fml i hate typst's dependency management
 #import "./info.typ": info
-
-// FIXME: cetz version due to fletcher
-#import "@preview/cetz:0.3.4"
-#let canvas = (..args) => html.frame(cetz.canvas(..args))
 
 #show: project.with(..info)
 #let (

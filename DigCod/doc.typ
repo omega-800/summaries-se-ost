@@ -1,10 +1,6 @@
 #import "../lib.typ": *
 #import "./info.typ": info
 
-// FIXME:
-#import "@preview/cetz:0.3.4"
-#let canvas = (..args) => html.frame(cetz.canvas(..args))
-
 #show: project.with(..info)
 #let (
   add-note,

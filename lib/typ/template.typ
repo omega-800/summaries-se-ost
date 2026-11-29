@@ -3,7 +3,6 @@
 #import "./tmTheme.typ": tm-theme
 #import "./ctx.typ": *
 #import "./overrides.typ": *
-// #import "./overrides.typ": add-uml-fletcher-marks
 #import "./shiroa.typ": book-page
 
 #let i18n-fonts = (language: "de", fsize: 11pt) => {
@@ -412,7 +411,6 @@
   body,
 ) = {
   let did = gen-id(module)
-  add-uml-fletcher-marks()
   init-ctx(module)
 
   show: config-page.with(

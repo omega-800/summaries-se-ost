@@ -228,7 +228,6 @@
 #let mrpe = router.with(detail: "PE")
 #let mrp = router.with(detail: "P")
 #let xor-shape = (node, extrude, ..) => {
-  import "@preview/cetz:0.3.4": draw
   let (w, h) = node.size.map(i => i / 2 + extrude)
   draw.circle((0, 0), radius: (w, h), stroke: node.stroke, fill: node.fill)
   draw.line((0, -h), (0, h), stroke: node.stroke)
@@ -440,40 +439,32 @@
   ))
 }
 
-#let add-uml-fletcher-marks = () => fletcher.MARKS.update(m => {
-  import fletcher.cetz.draw
-  (
-    m
-      + (
-        "composition": (
-          draw: mark => {
-            draw.ortho(
-              draw.on-xz({
-                draw.rect((-10, -0), (0, 10))
-              }),
-            )
-          },
-        ),
-        "aggregation": (
-          // TODO: less hackiness
-          tip-end: mark => -14,
-          draw: mark => {
-            draw.ortho(
-              draw.on-xz({
-                draw.rect((-10, -0), (0, 10), fill: none)
-              }),
-            )
-          },
-        ),
-        "inheritance": (
-          tip-end: mark => -12,
-          draw: mark => {
-            draw.mark((0, 0), 0deg, symbol: ">", scale: 60, fill: none)
-          },
-        ),
-      )
-  )
-})
+#let m-composition = (
+  draw: mark => {
+    draw.ortho(
+      draw.on-xz({
+        draw.rect((-10, -0), (0, 10))
+      }),
+    )
+  },
+)
+#let m-aggregation = (
+  // TODO: less hackiness
+  tip-end: mark => -14,
+  draw: mark => {
+    draw.ortho(
+      draw.on-xz({
+        draw.rect((-10, -0), (0, 10), fill: none)
+      }),
+    )
+  },
+)
+#let m-inheritance = (
+  tip-end: mark => -12,
+  draw: mark => {
+    draw.mark((0, 0), 0deg, symbol: ">", scale: 60, fill: none)
+  },
+)
 
 #let fletcher-state-diag-elems(..node-args) = (
   start: node.with(
@@ -521,7 +512,6 @@
   ),
   actor: node.with(
     shape: (n, e) => {
-      import fletcher.deps.cetz: draw
       let r = n.corner-radius
       let (w, h) = n.size.map(i => i / 2 + e)
       // TODO:
@@ -542,7 +532,6 @@
   ),
   actor-ext: node.with(
     shape: (n, e) => {
-      import fletcher.deps.cetz: draw
       let r = n.corner-radius
       let (w, h) = n.size.map(i => i / 2 + e)
       draw.content(
@@ -576,7 +565,6 @@
   ),
   gate: node.with(
     shape: (node, extrude) => {
-      import "@preview/cetz:0.3.4": draw
       let r = node.corner-radius
       let (w, h) = node.size.map(i => i / 2 + extrude)
       draw.merge-path({
