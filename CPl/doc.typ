@@ -4502,7 +4502,57 @@ atomic counter.
 ==== Freeing
 
 Last ```cpp std::shared_ptr``` handle destroyed/reset will delete the allocated
-object. That introduces a problem if there are cyclic structures.
+object.
+
+#exbox(grid(
+  columns: (2.5fr, 3fr),
+  ```cpp
+  struct Light { };
+  auto main() -> int {
+    auto light =
+      std::make_shared<Light>();
+    auto same = light;
+    auto last = same;
+    light.reset();
+    same.reset();
+    last.reset();
+  }
+  ```,
+  {
+    let node = node.with(width: 5em)
+    diagram(
+      spacing: (1em, 0pt),
+      node((0, 0.25), ```cpp light```),
+      edge((1, 1), "-|>"),
+      node((0, 1), ```cpp same```),
+      edge((1, 1), "-|>"),
+      node((0, 1.75), ```cpp last```),
+      edge((1, 1), "-|>"),
+      node((1, 1), table[Light][ref: 3]),
+      node((0, 3), stroke: none, height: 1em),
+      node((0, 4.25), ```cpp light```),
+      node((0, 5), ```cpp same```),
+      node((0, 5.75), ```cpp last```),
+      edge((1, 5), "-|>"),
+      node((1, 5), table[Light][ref: 1]),
+
+      node((2, 0.25), ```cpp light```),
+      node((2, 1), ```cpp same```),
+      edge((3, 1), "-|>"),
+      node((2, 1.75), ```cpp last```),
+      edge((3, 1), "-|>"),
+      node((3, 1), table[Light][ref: 2]),
+      node((2, 3), stroke: none, height: 1em),
+      node((2, 4.25), ```cpp light```),
+      node((2, 5), ```cpp same```),
+      node((2, 5.75), ```cpp last```),
+      node((3, 5), fill: colors.comment, strike(
+        stroke: colors.red,
+        table[Light][ref: 0],
+      )),
+    )
+  },
+))
 
 #todo[If instances of a class hierarchy are always represented by a ```cpp std::shared_ptr<base>``` but created
   through ```cpp std::make_shared<concrete>()``` the destructor no longer needs to
@@ -4512,9 +4562,25 @@ object. That introduces a problem if there are cyclic structures.
   ```cpp std::make_shared<concrete>```.
 ]
 
-```cpp std::shared_ptr``` can lead to object cycles no longer cleared, because
-of circular dependency.
-```cpp std::weak_ptr``` breaks such cycles.
+#grid(
+  columns: 3,
+  [
+    ```cpp std::shared_ptr``` can lead to object cycles no longer cleared, because
+    of circular dependency. ```cpp std::weak_ptr``` breaks such cycles.
+  ],
+  ```cpp
+  struct Node {
+    std::shared_ptr<Node> n;
+  };
+  ```,
+
+  diagram(
+    node((0, 0), table[Node][ref: 1]),
+    edge("-|>", shift: 1),
+    edge("<|-", shift: -1),
+    node((1, 0), table[Node][ref: 1]),
+  ),
+)
 
 === ```cpp std::weak_ptr<T>```
 
@@ -4534,17 +4600,41 @@ described above. Weak pointers are a way to break the shared pointer cycles.
       std::shared_ptr<Person> child;
       std::weak_ptr<Person> parent;
     };
+
+    auto main() -> int {
+      auto daddy = std::make_shared<Person>();
+      auto uwu = std::make_shared<Person>();
+      daddy->child = uwu;
+      uwu->parent = daddy;
+      // ...
+      daddy.reset();
+    }
   ```,
   diagram(
     spacing: 2em,
-    node((0, 0), [parent : Person], width: 10em),
-    edge("-|>", shift: 1),
-    edge("<|--", shift: -1),
-    node((0, 1), [child : Person], width: 10em),
+    node((0, 0), ```cpp daddy```, width: 4em),
+    edge((1, 0), "-|>"),
+    node((0, 1), ```cpp uwu```, width: 4em),
+    edge((1, 1), "-|>"),
+    node((1, 0), table[Person][ref: 1], width: 6em),
+    edge("-|>", shift: .5),
+    edge("<|--", shift: -.5),
+    node((1, 1), table[Person][ref: 2], width: 6em),
+
+    node((0, 2), ```cpp daddy```, width: 4em),
+    node((0, 3), ```cpp uwu```, width: 4em),
+    edge((1, 3), "-|>"),
+    node(
+      (1, 2),
+      fill: colors.comment,
+      strike(stroke: colors.red, table[Person][ref: 0]),
+      width: 6em,
+    ),
+    edge("-|>", shift: .5),
+    edge("<|--", shift: -.5),
+    node((1, 3), table[Person][ref: 1], width: 6em),
   ),
 ))
-
-#todo[W11 S28]
 
 A ```cpp std::weak_ptr``` does not know whether the pointee is still alive.
 ```cpp std::weak_ptr::lock()``` returns a ```cpp std::shared_ptr``` that either
@@ -4558,9 +4648,128 @@ It internally stores a ```cpp std::weak_ptr``` to the ```cpp this``` object.
 
 #todo[W11 S30]
 
+/ Curiously Recurring Template Pattern (CRTP): When a class derives from a class
+  template instantiated with itself
+
 = Dynamic Polymorphism
 
+== Reasons for using inheritance
 
+Mix-in of functionality from empty base class
+- Often with own class as template argument (CRTP) e.g., ```cpp boost::equality_comparable<T>```
+- No inherited data members, only added functionality
+```cpp
+struct Date : boost::equality_comparable<Date> { /* ... */ };
+```
+Adapting concrete classes
+- No additional own data members
+- Convenient for inheriting member functions and constructors
+```cpp
+template<typename T, typename Compare>
+struct IndexableSet : std::set<T, Compare> { /* ... */ };
+```
+
+== Dynamic bindings
+
+#todo[W12 S9..]
+
+== Dynamic polymorphism
+
+C++' default mechanisms support value classes with copying/moving and
+deterministic lifetimes. Operator and function overloading and templates allow
+polymorphic behavior at compile time: This is often more efficient and avoids
+indirection at run-time.
+
+Dynamic polymorphism needs object references or (smart) pointers to work, which
+brings some syntax overhead. It also means that the base interface must be a good
+abstraction. Copying carries the danger of slicing (an object is only copied partially).
+
+#todo[
+  Implementing design patterns for run-time flexibility: i.e., Strategy, Composite, Decorator
+  Client code uses abstract interface and gets parameterized/called with reference to concrete instance
+  But: if run-time flexibility is not required, templates can implement many patterns with compile-
+  time flexibility as well
+]
+
+=== ```cpp virtual``` Member functions
+
+If a function is reimplemented in a derived class, it shadows its counterpart in
+the base class. However, if accessed through a declared base object, the
+shadowing function is ignored.
+
+#exbox(todo[W12 S15,16,17])
+
+Dynamic polymorphism requires base classes with ```cpp virtual``` member
+functions which are bound dynamically.
+```cpp virtual``` is inherited and can be omitted in the derived class.
+
+It is possible to mark an overriding function with ```cpp override```
+Similar to the Java annotation ```java @Override``` the compiler will produce
+an error if the annotated function does not override a member function in a base
+class.
+
+To override a ```cpp virtual``` function in the base class the signature must be the same.
+Constness of the member function belongs to the signature.
+
+Calling a ```cpp virtual``` member function can be done in multiple ways:
+```cpp
+struct Base {           virtual auto sayHello() const -> void; };
+struct Derived : Base {         auto sayHello() const -> void; };
+```
+#table(
+  columns: (1fr, 1fr),
+  [Value Object], [Reference],
+  [Class type determines function, regardless of virtual],
+  [Virtual member of derived class called through base class reference],
+
+  ```cpp
+  auto f(Base base) -> void {
+    // always calls Base::sayHello
+    base.sayHello();
+  }
+  ```,
+  ```cpp
+  auto f(Base const & base) -> void {
+    // calls sayHello of actual type
+    base.sayHello();
+  }
+  ```,
+)
+#table(
+  columns: (1fr, 1fr),
+  [Smart pointer], [Dumb pointer],
+  [Virtual member of derived class called through smart pointer to base class],
+  [Virtual member of derived class called through base class pointer],
+
+  ```cpp
+  auto f(std::unique_ptr<Base> base)
+                           -> void {
+    // calls sayHello of actual type
+    base->sayHello();
+  }
+  ```,
+  ```cpp
+  auto f(Base const * base) -> void {
+    // calls sayHello of actual type
+    base->sayHello();
+  }
+  ```,
+)
+#todo[W12 S21..]
+
+== Abstract base classes
+
+There are no interfaces in C++ but a pure virtual member function makes a class
+abstract. To mark a virtual member function as pure virtual it has to be zero
+assigned after its signature. No implementation needs to be provided for that
+function. Abstract classes cannot be instantiated.
+```cpp
+struct AbstractBase {
+  virtual void doitnow() = 0;
+};
+```
+
+#todo[W12 S23..]
 
 #pagebreak()
 #bibliography("./cit.bib")

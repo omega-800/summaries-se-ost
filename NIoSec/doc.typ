@@ -3928,11 +3928,39 @@ Enforcement: CE marking -- and fines of up to €15 million or 2.5% of worldwide
 
 == Radio Frequency (RF)
 
-Data bits are modulated onto a carrier and transmitted over a medium (e.g. air)
-before being received and demodulated (turned to the same frequency) on the
-other end.
-
-#todo[W11B S9]
+#{
+  let node = node.with(width: 14em)
+  align(center, diagram(
+    node((0, -1), stroke: none, [Sender]),
+    node((2, -1), stroke: none, [Receiver]),
+    node((1, 0), stroke: none, [same bits, if all went well]),
+    node((1, 1), stroke: none, [redundancy, error correction]),
+    node((1, 2), stroke: none, [bits $<->$ symbols]),
+    node((0, 0), [*Data bits*\ from Layer 2]),
+    edge("-|>"),
+    node((0, 1), [*Encoding*\ Format raw 1s and 0s into digital patterns so the
+      receiver can keep time and spot errors]),
+    edge("-|>"),
+    node((0, 2), [*Modulation*\
+      Put digital pattern onto a physical signal wave]),
+    edge("-|>"),
+    node((0, 3), [*Transmitter*\
+      Digital-analog converter, amplifier, antenna/laser]),
+    edge("-|>"),
+    node((1, 3), [*Medium*\ noise, attenuation]),
+    edge("-|>"),
+    node((2, 3), [*Receiver front end*\
+      Sensor, amplifier, filter, analog-digital converter]),
+    edge("-|>"),
+    node((2, 2), [*Detection*\
+      Recover clock, decide symbol]),
+    edge("-|>"),
+    node((2, 1), [*Decoding*\
+      Reverse encoding, correct errors, extract original bits]),
+    edge("-|>"),
+    node((2, 0), [*Data bits*\ to Layer 2]),
+  ))
+}
 
 / Shared medium: Every receiver in range gets the same signal – including the attacker.
 / Range depends on physics: Frequency, transmit power, antenna, walls and water decide how far a signal goes.
