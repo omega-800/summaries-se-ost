@@ -811,3 +811,78 @@ if (px == x) {}         // Not OK: tests for integer value 0
 ```
 
 #todo[summary S35..]
+
+= Hauptspeicher
+
+Der Speicher ist eine feste Menge an _Speicherzellen_, die jeweils einen Wert speichern
+können. Zugriff auf den Speicher geschieht über den _Speichercontroller_
+mit dem der Prozessor über den
+_Speicherbus_ kommuniziert
+
+/ Flüchtiger Speicher: verliert ohne Strom seinen Inhalt
+/ Nichtflüchtiger Speicher: behält ohne Strom seinen Inhalt
+
+== Lokalitätsprinzip
+
+Der Arbeitsbereich $W(t, Delta t)$ eines Programms sind alle Speicherstellen,
+die im Zeitraum $Delta t$ vor dem Zeitpunkt $t$ verwendet wurden, also im
+Zeit-Intervall $[t - Delta t, t]$.
+
+/ Zeitliche Lokalität: Dieselbe Speicherstelle bleibt längere Zeit im Arbeitsbereich.
+/ Räumliche Lokalität: Arbeitsbereich enthält nahe beieinander liegende
+  Speicherstellen.
+
+= Cache
+
+/ Adressen/Daten im Hauptspeicher:
+  *implizit* als Ort der Speicherzelle
+/ Adressen/Daten im Cache: Cache muss die (Hauptspeicher-)Adresse *explizit*
+  mit den Daten speichern
+
+#todo[
+  == Fully-Associative
+
+  == Direct-Mapped
+
+  == $k$-Way Set-Associative
+
+  == Mehrstufig
+]
+
+= Dynamischer Speicher
+
+== Heap
+
+Wünschenswerte Eigenschaften des Heaps:
+- Beliebige Grösse der Speicherblöcke
+- Minimaler Zeit-Overhead für Reservation und Rückgabe
+- Minimale Metadaten (Blockgrösse, Startadresse, Status: frei oder benutzt, etc)
+- Minimaler Daten-Overhead (Verschnitt)
+
+/ Implizite Speicherfreigabe: #tg[Keine direkten Speicherlecks],
+  #tr[Zeitverhalten wird indeterministisch, Zeit- und Speicheroverhead zur
+    Laufzeit, keine Kontrolle]
+/ Interne Fragmentierung: Falls die Heap-Implementierung grösseren Speicherblock als benötigt reserviert,
+  wird zusätzlicher Speicherbereich vom reservierenden Programm nicht verwendet,
+  kann aber auch für kein anderes Programm verwendet werden.
+/ Externe Fragmentierung:
+  Falls das Programm immer wieder Speicher reserviert und ihn unregelmässig wieder
+  freigibt, entsteht über längere Zeit ein Speicherbild, in dem es nur noch kleine
+  Löcher gibt.
+  Speicherreservationen für grössere Bereiche können dann nicht bedient werden, obwohl
+  die Summe der Löcher gross genug wäre.
+
+#todo[
+  === Mehrfache fester Blockgrösse
+
+  === Grössenklassen
+
+  === Buddy-System
+
+  === Objekt-Pools
+
+  === Kombination
+]
+
+= Virtueller Speicher
+

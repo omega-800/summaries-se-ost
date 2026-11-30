@@ -3918,7 +3918,7 @@ aufgeteilt. Freie Objekte werden in einer Freiliste vorgehalten, häufig auch in
   - Allokation und Freigabe erfolgen mit HeapAlloc und HeapFree
 ]
 
-= Virtueller Speicher
+= Virtueller Speicher (Hardware)
 
 == Prozesse
 
@@ -4533,3 +4533,459 @@ wird, ist sie ohnehin im TLB).
 #todo[W11 S46 diagram]
 
 #todo[W11 S47]
+
+= Virtueller Speicher (Software)
+
+== Intel x86
+
+Intel x86 = 32-Bit-Vorläufer der Intel 64 Architektur.
+Jeder Page-Table-Eintrag hat 32 Bit.
+
+Unterstes Bit = P-Bit ("Present"), entspricht dem Used-Bit von vorhin.
+
+Das P-Bit definiert das Layout der Page:
+#{
+  let node = node.with(width: 11em)
+  let mnode = node.with(corner-radius: 1em)
+  let xnode = node.with(stroke: none)
+  table(
+    columns: (1fr, 1fr),
+    [P = 1], [P = 0],
+    [Page ist im Hauptspeicher], [Page ist nicht im Hauptspeicher],
+    [MMU kann direkt übersetzen, Layout der Page ist MMU-spezifisch],
+    [MMU wirft Interrupt und schaut andere Bits nicht an],
+
+    todo[W12 S10 diagram], todo[W12 S11 diagram],
+    [
+      - MMU setzt A-Bit ("Accessed") bei jedem Zugriff auf Page
+      - MMU setzt D-Bit ("Dirty") bei jedem Schreibzugriff auf Page
+      - Nur das OS kann beide Bits löschen
+    ],
+    [
+      - OS kann frei bestimmen, was es speichert
+      - Page Location Information: Informationen, um Page im sekundären Speicher zu finden
+      - Wenn diese Informationen ungültig, dann Schutzverletzung ("Segmentation Fault")
+    ],
+  )
+}
+
+#todo({
+  [W12 S12]
+  let (start, end, decide, desc, next, yes, no) = fletcher-state-diag-elems(
+    height: 4em,
+    width: 10em,
+  )
+  align(center, diagram(
+    spacing: (5em, 4em),
+    start((0, 0), [Zugriff auf virtuelle\ Adresse]),
+    next(),
+    desc((0, 1), [Bestimme Page\ Table Eintrag E]),
+    next(),
+    decide((1, 1), [P-Bit in E auf 1?]),
+    yes(),
+    no((1, 2)),
+    desc((2, 1), [Übersetze virtuelle \ in reale Adresse, \
+      lege diese auf \ Speicherbus]),
+    decide((1, 2), [E gültig?]),
+    no(),
+    yes((0, 2)),
+    end((2, 2), [Fehler: Page nicht\ alloziert]),
+    desc((0, 2), [Entferne eine alte\ Page aus\ Hauptspeicher]),
+    next(),
+    desc((0, 3), [Lade fehlende Page\ in Hauptspeicher]),
+    next((0, 0)),
+  ))
+})
+
+== Paging
+
+Ablauf im Interrupt:
+- OS prüft, ob Lokalisierungsinformationen gültig sind (wenn nicht: Schutzverletzung)
+- Wenn Hauptspeicher voll: OS entscheidet, welche andere Page entfernt wird
+- OS initiiert Page-Transfer von sekundärem Speicher
+- In der Zwischenzeit können andere Prozesse laufen
+Sobald die Page geladen wurde:
+- OS setzt Prozess mit der Instruktion fort, wegen der die MMU den Interrupt warf
+- Prozess wiederholt Zugriff
+- MMU kann Zugriff nun bedienen, da Present-Bit gesetzt
+
+== Dreschen (Thrashing)
+
+Problem: Häufiges Pagen.
+Wenn der Hauptspeicher viel zu klein ist oder es zu viele Prozesse gibt,
+ist System mehr und mehr mit Pagen beschäftigt.
+
+#todo[W12 S14 diagrams]
+
+Das Dreschen kann vermindert werden durch:
+- mehr Hauptspeicher
+- Laststeuerung, z.B. Beschränkung der Anzahl der Prozesse
+- Paging-Strategien
+
+Es gibt verschiedene Paging-Teilstrategien:
+/ Ladestrategien (fetching policies): Welche Pages aufs Mal laden und wann?
+/ Entladestrategien (cleaning policies): Wann modifizierte Pages zurückschreiben?
+/ Verdrängungsstrategien (page replacement policies): Welche Page entfernen, wenn kein Platz mehr im Hauptspeicher?
+
+== Ladestrategien
+
+Entscheiden, welche Page wann geladen wird und beeinflussen somit die Häufigkeit von Page-Faults.
+
+Dabei gibt es auch verschiedene Strategien:
+- Demand Paging
+- Prepaging
+- Demand Paging with Prepaging
+- Zunehmend auch Heuristiken
+
+=== Demand Paging
+
+Pages werden nur dann geladen, wenn sie benötigt werden.
+Erfordert jedes Mal einen Interrupt.
+
+/ Vorteil: Minimaler Aufwand
+/ Nachteil: Lange Wartezeiten
+  (Prozess muss bei jedem Page-Fault angehalten werden)
+
+=== Prepaging
+
+Seiten werden frühzeitig geladen, vor ihrer Verwendung.
+System versucht zu ermitteln, welche Pages benötigt werden
+durch statische Systemanalyse oder dem Tracken eines Prozesses.
+In der Praxis in Reinform kaum anzutreffen
+
+=== Demand Paging mit Prepaging
+
+Wie Demand Paging aber benachbarte Pages werden mit geladen.
+Nach dem Lokalitätsprinzip: Wird eine Page benötigt, dann vermutlich auch ihre
+Nachbarn. Pages werden in Clustern geladen (z.B. 4 oder 8 Pages).
+/ Vorteil:
+  - Weniger Page-Faults
+  - Blocktransfer
+    - Sekundärer Speicher schneller bei Blöcken
+/ Nachteil: Möglicherweise nicht benötigte Pages werden mit geladen
+In der Praxis überwiegen die Vorteile.
+
+#todo[W12 S21 diagram]
+
+== Entladestrategien
+
+Entscheidet, wann modifizierte Pages zurückgeschreiben werden.
+Pages, die in Hauptspeicher und sekundärem Speicher gleich sind, müssen nicht mehr
+geschrieben werden. Beeinflusst Verzögerung bei Page-Fault.
+
+Dabei gibt es auch verschiedene Strategien:
+- Demand Cleaning
+- Precleaning, z.B. Page Buffering
+
+=== Demand Cleaning
+
+Entladen auf Nachfrage:
+Page wird zurückgeschrieben, wenn Frame wiederverwendet werden soll
+
+/ Vorteil: Minimaler Aufwand. Page wird nur geschrieben, wenn nötig
+/ Nachteil: Erhöhte Wartezeit. Prozess, der neue Page braucht, muss lange warten,
+  weil alte Page vor dem Laden noch geschrieben
+
+=== Precleaning
+
+Vorausschauendes Schreiben:
+Modifizierte Pages werden frühzeitig in den sekundären Speicher geschrieben.
+
+/ Vorteil: Reduzierte Wartezeit. Beim Page-Wechsel muss alte Page nicht mehr geschrieben werden
+  und neue Page kann sofort geladen werden
+/ Nachteil: Mehr Aufwand. Pages können nach dem Schreiben noch mal verändert werden, dann war das Schreiben vergebens
+
+#exbox(todo[W12 S25])
+
+== Verdrängungsstrategien
+
+Entscheided welche Page aus dem Hauptspeicher entfernt wird, sobald der Speicher
+knapp wird.
+
+Massiver Einfluss auf Systemperformance und somit aktives Forschungsthema.
+
+Dabei gibt es zahlreiche Strategien:
+- FIFO
+- Second Chance
+- Clock
+- Least Recently Used
+- Not Frequently Used
+- Working Set
+- Working Set mit Clock
+
+=== Grundlagen
+
+MMU setzt Statusbits, OS löscht sie
+/ Dirty-Bit: "Page im Hauptspeicher anders als im sekundären Speicher"
+  - MMU setzt es bei jedem Schreibzugriff
+  - OS soll es erst löschen, wenn Page tatsächlich zurückgeschrieben wurde
+/ Accessed-Bit: "Page wurde kürzlich im Prozess verwendet"
+  - MMU setzt es bei jedem Lese- oder Schreibzugriff
+  - OS soll es z.B. in Zeitintervallen löschen
+
+Mögliche Kombinationen:
+- A = 0, D = 0: Es gab seit längerer Zeit keinen Zugriff
+- A = 1, D = 0: Vor kurzer Zeit gelesen
+- A = 1, D = 1: Vor kurzer Zeit geschrieben
+- A = 0, D = 1: Vor längerer Zeit geschrieben
+"Saubere" Pages (D=0) werden bevorzugt ersetzt
+$=>$ OS muss Page nicht zurückschreiben
+
+#let vtbl = (r, h1, h2, h3, s1, s2, s3, p) => table(
+  columns: (auto, ..range(11).map(_ => 1fr)),
+  fill: (x, y) => if y == 1 { colors.comment } else if y > 1 and y < 5 {
+    colors-l.comment
+  },
+  [Schritt], ..range(11).map(x => [#{ x + 1 }]),
+  emph[Referenz auf], tr[2], tr[5], tr[6], tg[2], ..r.map(x => [#x]),
+  table.cell(rowspan: 3, emph[Hauptspeicher]),
+  tr[2], [2], [2], tg[2], ..h1.map(x => [#x]),
+  [], tr[5], [5], [5], ..h2.map(x => [#x]),
+  [], [], tr[6], [6], ..h3.map(x => [#x]),
+  table.cell(rowspan: 3, emph[Sekundärer\ Speicher]),
+  [], [], [], [], ..s1.map(x => [#x]),
+  [], [], [], [], ..s2.map(x => [#x]),
+  [], [], [], [], ..s3.map(x => [#x]),
+  emph[Page-Fault], [F], [F], [F], [], ..p,
+)
+
+=== Optimale Verdrängungsstrategie
+
+Idee: "Ersetze Seite, die am spätesten in der Zukunft gebraucht werden wird"
+
+In der Praxis quasi nicht umsetzbar
+- Nur wenn Zukunft völlig bekannt
+- Z.B. beim zweiten Lauf eines Programms
+- Z.B. bei abgeschlossenen Systemen
+Aber gut als theoretische Vergleichsbasis
+- Untere Grenze der Anzahl Page-Wechsel
+- Kein besseres Verfahren möglich, alle anderen müssen schlechter sein
+
+#exbox(vtbl(
+  (tr[1], tg[2], tg[5], tr[3], tg[2], tr[7], tg[2]),
+  (2, 5, 2, 2, tg[2], 2, tg[2]),
+  (5, tg[2], tg[5], tr[3], 3, 3, 3),
+  (tr[1], 1, 1, 5, 5, tr[7], 7),
+  (6, 6, 6, 1, 1, 5, 5),
+  ([], [], [], 6, 6, 1, 1),
+  ([], [], [], [], [], 6, 6),
+  ([F], [], [], [F], [], [F], []),
+))
+
+=== FIFO
+
+Idee: "Ersetze jeweils die älteste Seite"
+
+Page-Numbers liegen in einer Linked List in der Reihenfolge, in der sie geladen
+wurden. Beim Page-Wechsel wird der Kopf der Linked List entfernt. Benötigt keine
+Statusbits.
+
+/ Probleme: Alte, häufig benutzte Seiten Werden entfernt und gleich wieder
+  geladen.\ Béládys Anomalie: Grösserer Hauptspeicher kann zu mehr Page Faults führen
+
+#align(center, {
+  let node = node.with(width: 6em)
+  diagram(
+    node-shape: fletcher.shapes.pill,
+    node((0, -1), box(width: 12em)[Wird als nächstes entfernt], stroke: none),
+    node((3, -1), box(width: 12em)[Am letzten hinzugefügt], stroke: none),
+    node((0, 0), [Page 7]),
+    edge("-|>"),
+    node((1, 0), [Page 3]),
+    edge("-|>"),
+    node((2, 0), [Page 6]),
+    edge("-|>"),
+    node((3, 0), [Page 9]),
+  )
+})
+
+#exbox(vtbl(
+  (tr[1], tr[2], tr[5], tr[3], tg[2], tr[7], tr[2]),
+  (tr[1], tr[2], tr[5], tr[3], 3, tr[7], tr[2]),
+  (6, 1, 2, 5, 5, 3, 7),
+  (5, 6, 1, 2, tg[2], 5, 3),
+  (2, 5, 6, 1, 1, 2, 5),
+  ([], [], [], 6, 6, 1, 1),
+  ([], [], [], [], [], 6, 6),
+  ([F], [F], [F], [F], [], [F], [F]),
+))
+
+=== Second Chance
+
+Erweiterung von FIFO, Prüft zusätzlich A-Bit der ältesten Page:
+- Wenn 0: Page alt und nicht benutzt $=>$ weg
+- Wenn 1: OS löscht A-Bit und schiebt Page ans Ende der Linked-List, dann weiter mit nächster Page
+Entfernt älteste nicht verwendete Page.
+Wenn alle Pages verwendet wurden = FIFO.
+
+#align(center, {
+  let node = node.with(width: 8em)
+  let hl = highlight.with(fill: colors.comment)
+  diagram(
+    node-shape: fletcher.shapes.pill,
+    node((0, -1), box(width: 12em)[Wird als nächstes entfernt], stroke: none),
+    node((3, -1), box(width: 12em)[Am letzten hinzugefügt], stroke: none),
+    node((0, 0), [Page 7 #hl[A = 1]]),
+    edge((3, 1), "--|>", shift: (-.3, .3)),
+    edge("-|>"),
+    node((1, 0), [Page 3 #hl[A = 1]]),
+    edge("-|>"),
+    node((2, 0), [Page 6 #hl[A = 0]]),
+    edge("-|>"),
+    node((3, 0), [Page 9 #hl[A = 1]]),
+
+    node((0, 1), [Page 3 #hl[A = 1]]),
+    edge((3, 2), "--|>", shift: (-.25, .55)),
+    edge("-|>"),
+    node((1, 1), [Page 6 #hl[A = 0]]),
+    edge("-|>"),
+    node((2, 1), [Page 9 #hl[A = 1]]),
+    edge("-|>"),
+    node((3, 1), [Page 7 #hl[A = 0]]),
+
+    node((0, 2), [Page 6 #hl[A = 0]]),
+    edge("-|>"),
+    node((1, 2), [Page 9 #hl[A = 1]]),
+    edge("-|>"),
+    node((2, 2), [Page 7 #hl[A = 0]]),
+    edge("-|>"),
+    node((3, 2), [Page 3 #hl[A = 0]]),
+  )
+})
+
+=== Clock
+
+Effiziente Implementierung von Second-Chance: Linked-List wird zum Kreis (= Clock),
+Elemente werden nicht verschoben, sondern nur noch der Next-Pointer.
+
+#align(center, {
+  let node = node.with(width: 4.5em)
+  let hl = highlight.with(fill: colors.comment)
+  let nps = (
+    ((2, 0), (1, 0)),
+    ((1.75, 2), (1.75, 1)),
+    ((0, 2), (1, 2)),
+  )
+  let diag = i => diagram(
+    node-shape: fletcher.shapes.pill,
+    // spacing: .25em,
+    node(nps.at(i).at(0), [Next], stroke: none, width: 3em),
+    edge(nps.at(i).at(1), "-|>"),
+
+    node((0.25, 0), [Last], stroke: none, width: 3em),
+    edge((0.25, 1), "-|>"),
+    node((1, 0), [Page 7\ #hl[A = #if i < 1 [1] else [0]]]),
+    edge("-|>"),
+    node((1.75, 1), [Page 3\ #hl[A = #if i < 2 [1] else [0]]]),
+    edge("-|>"),
+    node((1, 2), [Page 6\ #hl[A = 0]]),
+    edge("-|>"),
+    node((0.25, 1), [Page 9\ #hl[A = 1]]),
+    edge((1, 0), "-|>"),
+  )
+  grid(
+    columns: (1fr, 1fr, 1fr),
+    ..range(3).map(diag)
+  )
+})
+
+=== Least Recently Used (LRU)
+
+Idee: Ersetze am längsten unbenutzte Page.
+Bei jedem Zugriff: MMU notiert
+Zeitpunkt T in Page-Eintrag in
+Page-Table.
+Page mit kleinstem T wird ersetzt.
+
+Sehr nah am Optimum, Erfordert abebr grossen Aufwand in HW:
+- Page-Einträge werden grösser $=>$ Page-Table und TLB werden grösser.
+- Zeit muss bei jedem Zugriff gemessen und notiert werden
+Viele MMUs sind dazu nicht in der Lage.
+
+#todo[W12 S35]
+
+#exbox(vtbl(
+  (tr[1], tg[2], tr[5], tr[3], tg[2], tr[7], tg[2]),
+  (tr[1], tg[2], tr[5], tr[3], tg[2], tr[7], tg[2]),
+  (2, 1, 2, 5, 3, 2, 7),
+  (6, 6, 1, 2, 5, 3, 3),
+  (5, 5, 6, 1, 1, 5, 5),
+  ([], [], [], 6, 6, 1, 1),
+  ([], [], [], [], [], 6, 6),
+  ([F], [], [F], [F], [], [F], []),
+))
+
+==== Interrupt
+
+Was kann man tun, wenn die HW die Zeit nicht messen kann?
+
+OS kann die Zeit messen:
+- OS registriert Timer-Interrupt (z.B. alle 20 ms)
+- OS kann im Timer-Interrupt A-Bits aller Pages auswerten und löschen
+Effektiv: Zeit in Intervalle aufgeteilt
+- OS sieht nur, ob Page in diesem Intervall benutzt wurde oder nicht
+- OS sieht nicht wie oft oder wann genau
+Tradeoff über Länge der Intervalle
+- Kleines Intervall: Mehr Laufzeit-Overhead
+- Grosses Intervall: Ungenauer
+
+=== Not Frequently Used (NFU)
+
+#grid(
+  columns: 2,
+  [
+    Benötigt zusätzliche Counter Table: Pro Page-Table-Eintrag ein Counter am selben
+    Index.
+
+    OS zählt Intervalle, in denen es Zugriff gab.
+    - Wenn es einen Zugriff gab, Counter erhöht
+    - Interrupt-Handler iteriert über alle Pages: \
+      Page.Counter = Page.Counter + Page.A;
+
+    Ersetzt Page mit niedrigstem Counter
+  ],
+  table(
+    columns: 3,
+    [Page Table], [Index], [Counter Table],
+    [PTE 0], [0], [Counter 0],
+    [PTE 1], [1], [Counter 1],
+    [PTE 2], [2], [Counter 2],
+    $ dots.v $, $ dots.v $, $ dots.v $,
+    [PTE n - 1], [n - 1], [Counter n - 1],
+  ),
+)
+
+#todo[W12 S39]
+
+Problem: Alte Pages können lange bleiben
+- Counter hängt u.a. vom Alter ab
+- Wenn Page früher oft verwendet wurde, ist ihr Counter sehr hoch
+- Jüngere Pages haben kleine Counter
+- Alte Page gewinnt noch sehr lange
+
+#exbox(todo[W12 S40])
+
+==== Aging
+
+#exbox(todo[W12 S41,42])
+
+=== Working Set
+
+Idee: Behalte Pages vom Working Set (mit Intervall T)
+
+Pro Page-Table-Eintrag ein Zeitstempel t
+
+Statt Timer-Interrupt: Scanne alle Pages im Fault-Interrupt
+- Wenn A = 1: Setze t = now und A = 0
+- Wenn A = 0:
+  - Wenn now - t < T: Page im Working Set und bleibt
+  - Wenn now - t >= T: Page nicht im Working Set und wird entfernt
+Wenn keine Page gefunden wird: Entferne älteste Page (bevorzuge saubere Page)
+
+#exbox(todo[W12 S44])
+
+=== WSClock
+
+#exbox(todo[W12 S45,46])
+
+#exbox(todo[W12 S47])
