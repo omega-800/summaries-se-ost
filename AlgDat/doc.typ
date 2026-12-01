@@ -3190,3 +3190,100 @@ Subgraph, welcher auch ein Wald ist.
     bnode((4, 1)),
   ),
 ))
+
+= Suchalgorithmen
+
+== Depth-First Search (DFS)
+
+Depth-First Search (DFS) ist eine allgemeine Technik für die Traversierung eines
+Graphen.
+
+Eine DFS Traversierung eines Graphen $G$
+- besucht alle Vertizes und Kanten von $G$
+- bestimmt, ob $G$ verbunden ist
+- berechnet / bestimmt die verbundenen Komponenten von $G$
+- berechnet einen aufspannenden Wald von $G$
+
+DFS kann man auch
+erweitern, um andere
+Graphenprobleme zu lösen:
+- Finden und Ausgeben eines Pfades zwischen zwei gegebenen Vertizes
+- Finden von Zyklen in Graphen
+
+Depth-First Search entspricht in etwa der Euler-Tour bei binären Bäumen.
+
+=== Algorithmus
+
+Der Algorithmus benutzt einen Mechanismus, um "Labels" auf Kanten und Vertizes zu setzen.
+
+#todo[W12 S3]
+
+#exbox(todo[W12 S4,5])
+
+=== Labyrinth
+
+#todo[W12 S6]
+
+=== Eigenschaften
+
+#todo[W12 S7]
+
+=== Analyse
+
+#todo[W12 S8]
+
+=== Pfade finden
+
+#todo[W12 S9]
+
+=== Zyklen finden
+
+#todo[W12 S10]
+
+=== Performance
+
+DFS auf einem Graphen mit $n$ Vertizes und $m$ Kanten benötigt $O(n + m)$ Zeit
+
+== Breadth-First Search (BFS)
+
+Breadth-First Search (BFS) ist eine generelle Technik für die Traversierung
+eines Graphen.
+
+Eine BFS Traversierung eines
+Graphen $G$
+- besucht alle Vertizes und alle Kanten von $G$
+- bestimmt, ob $G$ verbunden ist
+- berechnet / bestimmt die verbundene Komponenten von $G$
+- berechnet einen aufspannenden Wald von $G$
+
+BFS kann man auch erweitern, um andere Graphenprobleme zu lösen:
+- Finden und Ausgeben eines Pfades mit einer minimalen Anzahl Kanten zwischen zwei gegebenen Vertizes.
+- Finden von einfachen Zyklen, falls es solche gibt
+
+=== Algorithmus
+
+Der Algorithmus benutzt auch einen Mechanismus, um "Labels" auf Kanten und Vertizes zu setzen.
+
+#todo[W12 S3]
+
+#exbox(todo[W12 S4,5,6])
+
+=== Eigenschaften
+
+#todo[W12 S7]
+
+=== Analyse
+
+#todo[W12 S8]
+
+=== Applikationen
+
+#todo[W12 S9]
+
+=== Performance
+
+BFS auf einem Graphen mit $n$ Vertizes und $m$ Kanten benötigt $O(n + m)$ Zeit.
+
+== DFS vs BFS
+
+#todo[W12 S10,11]
