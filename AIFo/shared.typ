@@ -2575,6 +2575,11 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
         label: $AUC ≈ #str(calc.round(_auc, digits: 2))$,
       ),
       lq.line((0, 0), (1, 1), stroke: colors.comment),
+      lq.scatter((0.02,), (0.98,), size: 5pt, color: colors.black),
+      lq.place(0.06, 1.0, text(size: 0.75em, colors.black)[perfect classifier]),
+      lq.place(0.6, 0.56, text(size: 0.75em, colors.comment)[random guessing]),
+      lq.place(0.3, 0.95, text(size: 0.75em, colors.darkblue)[better]),
+      lq.place(0.72, 0.1, text(size: 0.75em, colors.darkblue)[worse]),
       lq.plot(w10-fpr, w10-tpr, mark: none, stroke: colors.darkblue + 1.2pt),
       lq.scatter(
         (_fpr5,),
@@ -2605,14 +2610,57 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
         scale: possc,
       )
       let (r3, neg) = suiji.normal(r2, loc: negloc, size: n, scale: negsc)
-      (ytrue: range(n).map(_ => 1.0) + range(n).map(_ => 0.0), proba: pos + neg)
+      (
+        ytrue: range(n).map(_ => 1.0) + range(n).map(_ => 0.0),
+        proba: pos + neg,
+        pos: pos,
+        neg: neg,
+      )
     }
     let ds = (
-      mk(2.5, 0.8, 0.0, 0.8),
-      mk(0.76, 0.45, 0.24, 0.45),
-      mk(0.5, 0.5, 0.5, 0.5),
+      mk(0.85, 0.09, 0.2, 0.09),
+      mk(0.66, 0.18, 0.38, 0.18),
+      mk(0.5, 0.3, 0.5, 0.3),
     )
     let labels = ("well separated", "overlapping", "no signal")
+    let hist = (scores, nbins: 16) => {
+      let counts = range(nbins).map(_ => 0)
+      for s in scores {
+        if s >= 0 and s <= 1 {
+          let i = calc.min(calc.floor(s * nbins), nbins - 1)
+          counts = counts
+            .enumerate()
+            .map(((k, c)) => if k == i { c + 1 } else { c })
+        }
+      }
+      counts
+    }
+    let centers = range(16).map(i => (i + 0.5) / 16)
+    let histpane = (d, title) => {
+      let pc = hist(d.pos)
+      let nc = hist(d.neg)
+      diagram2dbx(
+        width: 9em,
+        height: 8em,
+        title: title,
+        lq.bar(
+          centers,
+          pc,
+          width: 1 / 32,
+          offset: -1 / 64,
+          fill: colors.darkblue.transparentize(15%),
+          stroke: none,
+        ),
+        lq.bar(
+          centers,
+          nc,
+          width: 1 / 32,
+          offset: 1 / 64,
+          fill: colors.red.transparentize(15%),
+          stroke: none,
+        ),
+      )
+    }
     let rocpane = (d, title, showauc) => {
       let r = _roc-calc(d.ytrue, d.proba)
       let a = roc-auc(r)
@@ -2632,9 +2680,7 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
         } else { () },
       )
     }
-    let top = ds
-      .enumerate()
-      .map(it => rocpane(it.at(1), labels.at(it.at(0)), true))
+    let top = ds.enumerate().map(it => histpane(it.at(1), labels.at(it.at(0))))
     let bot = ds.map(d => {
       let a = roc-auc(_roc-calc(d.ytrue, d.proba))
       rocpane(d, [#("AUC = " + str(calc.round(a, digits: 2)))], false)
@@ -2770,6 +2816,29 @@ If we have more than two classes, we can use
   every point of the two classes on opposite sides, with no classification errors.
 
 #todo[W10B S8 diagram]
+#{
+  let species = ("setosa", "versicolor", "virginica")
+  let acc = (1.00, 0.67, 0.96)
+  grid(
+    columns: (1fr, 1fr, 1fr),
+    align: center,
+    ..range(3).map(pos => {
+      let col = _irlabs.map(l => if l == pos { colors.purple } else {
+        colors.comment
+      })
+      [
+        #diagram2dbx(
+          width: 12em,
+          height: 8em,
+          xlabel: "petal length (cm)",
+          ylabel: "petal width (cm)",
+          title: [#species.at(pos) vs rest],
+          lq.scatter(w10-ix, w10-iy, size: 3pt, color: col),
+        )
+        #align(center, text(size: 0.75em)[accuracy #acc.at(pos)])]
+    }),
+  )
+}
 
 A third feature can make the classes in the second diagram linearly separable:
 $ x_3 = x_1^2 + x_2^2 = "squared distance from the center" $
@@ -2822,47 +2891,57 @@ This is what the $k$NN Algorithm can provide.
 
 #todo[W10B S19 diagrams
   #{
-    let A = (3.0, 1.0)
-    let B = (1.0, 3.0)
-    let pane = mode => {
-      let content = ()
-      if mode == "euclid" {
-        content += (
-          lq.line((0, 0), A, stroke: colors.darkblue + 1pt),
-          lq.line((0, 0), B, stroke: colors.darkblue + 1pt),
-        )
-      } else {
-        content += (
-          lq.line((0, 0), (A.at(0), 0), stroke: colors.purple + 1pt),
-          lq.line((A.at(0), 0), A, stroke: colors.purple + 1pt),
-          lq.line((0, 0), (0, B.at(1)), stroke: colors.purple + 1pt),
-          lq.line((0, B.at(1)), B, stroke: colors.purple + 1pt),
-        )
-      }
-      content += (
-        lq.scatter(
-          (A.at(0), B.at(0)),
-          (A.at(1), B.at(1)),
-          size: 6pt,
-          color: colors.black,
-        ),
-        lq.place(A.at(0) + 0.1, A.at(1) + 0.1, [$A$]),
-        lq.place(B.at(0) + 0.1, B.at(1) + 0.1, [$B$]),
-        lq.place(0.05, 0.05, text(size: 1.1em)[★]),
-      )
-      diagram2dbx(
-        width: 10em,
-        height: 9em,
-        title: [#if mode == "euclid" [Euclidean] else [Manhattan]],
-        xaxis: (lim: (-0.3, 3.5), ticks: auto),
-        yaxis: (lim: (-0.3, 3.5), ticks: auto),
-        ..content,
-      )
-    }
+    let A = (1.0, 1.0)
+    let B = (4.0, 3.0)
+    let point = (p, label, col) => (
+      lq.scatter((p.at(0),), (p.at(1),), size: 6pt, color: col),
+      lq.place(p.at(0) + 0.12, p.at(1) + 0.12, [$label$]),
+    )
+    let euclid = diagram2dbx(
+      width: 10em,
+      height: 9em,
+      title: [Euclidean],
+      xaxis: (lim: (-0.3, 4.5), ticks: auto),
+      yaxis: (lim: (-0.3, 3.8), ticks: auto),
+      ..point(A, "A", colors.black),
+      ..point(B, "B", colors.black),
+      lq.line(A, B, stroke: colors.darkblue + 1.2pt),
+      lq.line((A.at(0), B.at(1)), B, stroke: colors.comment + 0.6pt),
+      lq.line(A, (A.at(0), B.at(1)), stroke: colors.comment + 0.6pt),
+      lq.place(2.1, 1.25, text(
+        size: 0.7em,
+        colors.darkblue,
+      )[$sqrt(13) approx 3.6$]),
+    )
+    let manhattan = diagram2dbx(
+      width: 10em,
+      height: 9em,
+      title: [Manhattan],
+      xaxis: (lim: (-0.3, 4.5), ticks: auto),
+      yaxis: (lim: (-0.3, 3.8), ticks: auto),
+      ..point(A, "A", colors.black),
+      ..point(B, "B", colors.black),
+      lq.line(A, (B.at(0), A.at(1)), stroke: colors.purple + 1.2pt),
+      lq.line((B.at(0), A.at(1)), B, stroke: colors.purple + 1.2pt),
+      lq.place(2.1, 1.25, text(size: 0.7em, colors.purple)[$4 + 2 = 6$]),
+    )
+    let diamond = diagram2dbx(
+      width: 10em,
+      height: 9em,
+      title: [Minkowski, $q = 1$],
+      xaxis: (lim: (-1.5, 1.5), ticks: auto),
+      yaxis: (lim: (-1.5, 1.5), ticks: auto),
+      lq.scatter((0,), (0,), size: 6pt, color: colors.black),
+      lq.line((0, 1), (1, 0), stroke: colors.purple + 1.2pt),
+      lq.line((1, 0), (0, -1), stroke: colors.purple + 1.2pt),
+      lq.line((0, -1), (-1, 0), stroke: colors.purple + 1.2pt),
+      lq.line((-1, 0), (0, 1), stroke: colors.purple + 1.2pt),
+      lq.place(0.15, 0.95, text(size: 0.7em, colors.purple)[distance 1]),
+    )
     grid(
-      columns: (1fr, 1fr),
+      columns: (1fr, 1fr, 1fr),
       align: center,
-      pane("euclid"), pane("manhattan"),
+      euclid, manhattan, diamond,
     )
   }
 ]
@@ -2902,57 +2981,62 @@ Prediction for a new $x$:
 
   #todo[W10B S12 diagram
     #{
-      let win-col = k => {
-        let c0 = _klabs.slice(0, k).filter(x => x == 0).len()
-        if c0 > k - c0 { colors.purple } else { colors.green }
-      }
-      let pane = k => {
-        let idx = _nearest-idx(_kpts, _kq, k)
-        let sx = idx.map(i => _kpts.at(i).at(0))
-        let sy = idx.map(i => _kpts.at(i).at(1))
-        let sc = idx.map(i => _kpc.at(i))
-        let win = win-col(k)
-        let extra = ()
-        for i in idx {
-          extra += (
-            lq.line(
-              _kq,
-              _kpts.at(i),
-              stroke: colors.black + 0.5pt,
-              label: none,
-            ),
-          )
-        }
-        diagram2dbx(
-          width: 10em,
-          height: 9em,
-          title: [$k = #k$],
-          xaxis: (lim: (0.6, 3.5), ticks: auto),
-          yaxis: (lim: (1.0, 3.3), ticks: auto),
-          ..extra,
-          lq.scatter(_kpx, _kpy, size: 4pt, color: _kpc),
-          lq.scatter(sx, sy, size: 4pt, color: sc, stroke: colors.red + 1pt),
-          lq.place(_kq.at(0), _kq.at(1), text(size: 1.2em)[★]),
-        )
-      }
-      grid(
-        columns: (1fr, 1fr),
-        align: center,
-        pane(3), pane(5),
-      )
+      let idx3 = _nearest-idx(_kpts, _kq, 3)
+      let idx5 = _nearest-idx(_kpts, _kq, 5)
+      let r3 = distance-euclid(_kq, _kpts.at(idx3.at(2)))
+      let r5 = distance-euclid(_kq, _kpts.at(idx5.at(4)))
+      align(center, diagram2dbx(
+        width: 12em,
+        height: 10em,
+        legend: (position: bottom),
+        xaxis: (lim: (0.6, 3.5), ticks: auto),
+        yaxis: (lim: (1.0, 3.3), ticks: auto),
+        lq.ellipse(
+          _kq.at(0),
+          _kq.at(1),
+          width: 2 * r3,
+          height: 2 * r3,
+          fill: colors.purple.transparentize(85%),
+          stroke: colors.purple + 1pt,
+          label: [3 nearest: purple (2:1)],
+        ),
+        lq.ellipse(
+          _kq.at(0),
+          _kq.at(1),
+          width: 2 * r5,
+          height: 2 * r5,
+          fill: colors.green.transparentize(85%),
+          stroke: colors.green + 1pt,
+          label: [5 nearest: green (3:2)],
+        ),
+        lq.scatter(_kpx, _kpy, size: 4pt, color: _kpc),
+        lq.place(_kq.at(0), _kq.at(1), text(size: 1.3em)[★]),
+      ))
     }
   ]
 
   #todo[W10B S18 diagram
     #{
-      let idx = _nearest-idx(_kpts, _kq, 3)
-      let sx = idx.map(i => _kpts.at(i).at(0))
-      let sy = idx.map(i => _kpts.at(i).at(1))
-      let sc = idx.map(i => _kpc.at(i))
+      let idx3 = _nearest-idx(_kpts, _kq, 3)
+      let sx = idx3.map(i => _kpts.at(i).at(0))
+      let sy = idx3.map(i => _kpts.at(i).at(1))
+      let sc = idx3.map(i => _kpc.at(i))
       let extra = ()
-      for i in idx {
+      for i in range(_kpts.len()) {
         extra += (
           lq.line(_kq, _kpts.at(i), stroke: colors.black + 0.5pt, label: none),
+        )
+      }
+      let lab = ()
+      for i in range(_kpts.len()) {
+        let p = _kpts.at(i)
+        let d = distance-euclid(_kq, p)
+        lab += (
+          lq.place(
+            (_kq.at(0) + p.at(0)) / 2 + 0.07,
+            (_kq.at(1) + p.at(1)) / 2 + 0.07,
+            text(size: 0.6em)[#(str(calc.round(d, digits: 1)))],
+          ),
         )
       }
       align(center, diagram2dbx(
@@ -2962,10 +3046,14 @@ Prediction for a new $x$:
         xaxis: (lim: (0.6, 3.5), ticks: auto),
         yaxis: (lim: (1.0, 3.3), ticks: auto),
         ..extra,
+        ..lab,
         lq.scatter(_kpx, _kpy, size: 4pt, color: _kpc),
         lq.scatter(sx, sy, size: 4pt, color: sc, stroke: colors.red + 1pt),
         lq.place(_kq.at(0), _kq.at(1), text(size: 1.2em)[★]),
       ))
+      align(center)[
+        3. vote: purple 2, green 1 → purple (brute-force: $n$ distances per query)
+      ]
     }
   ]
 ]
@@ -3021,14 +3109,29 @@ Prediction for a new $x$:
       let sx = nei.map(i => xs.at(i))
       let sy = nei.map(i => ys.at(i))
       let sc = nei.map(i => _i4col.at(i))
-      let extra = ()
-      for i in nei {
-        extra += (
-          lq.line(
-            (qx, qy),
-            (xs.at(i), ys.at(i)),
-            stroke: colors.red + 0.6pt,
-            label: none,
+      let mean = a => a.sum() / a.len()
+      let std = a => {
+        let m = mean(a)
+        calc.sqrt(a.map(x => (x - m) * (x - m)).sum() / a.len())
+      }
+      let planes = ()
+      for cls in range(3) {
+        let pts = _i4labs
+          .enumerate()
+          .filter(((i, l)) => l == cls)
+          .map(((i, l)) => (xs.at(i), ys.at(i)))
+        let cx = mean(pts.map(p => p.at(0)))
+        let cy = mean(pts.map(p => p.at(1)))
+        let csx = std(pts.map(p => p.at(0)))
+        let csy = std(pts.map(p => p.at(1)))
+        planes += (
+          lq.ellipse(
+            cx,
+            cy,
+            width: 2.6 * csx,
+            height: 2.6 * csy,
+            fill: color-cycle.at(cls).transparentize(80%),
+            stroke: none,
           ),
         )
       }
@@ -3036,9 +3139,8 @@ Prediction for a new $x$:
         width: 10em,
         height: 9em,
         title: [#if raw { [no scaler] } else { [StandardScaler] }],
+        ..planes,
         lq.scatter(xs, ys, size: 3pt, color: _i4col),
-        ..extra,
-        lq.scatter(sx, sy, size: 3pt, color: sc, stroke: colors.red + 1pt),
         lq.place(qx, qy, text(size: 1.2em)[★]),
       )
     }
@@ -3444,20 +3546,21 @@ center with probability proportional to its squared distance to the nearest exis
 
 #todo[W11A S33 diagrams
   #{
-    let (r2, area) = suiji.normal(
-      suiji.gen-rng-f(3),
+    let (r33, _a0) = suiji.normal(
+      suiji.gen-rng-f(30),
       loc: 2000,
-      size: 300,
-      scale: 400,
+      size: 100,
+      scale: 150,
     )
-    let beds = area.map(a => calc.min(5.0, calc.max(
-      2.0,
-      2.0 + (3 * (a - 1200) / 1600),
-    )))
-    let hx = area
-    let hy = beds
-    let hsx = zscore(area)
-    let hsy = zscore(beds)
+    let (r33, _b0) = suiji.normal(r33, loc: 3, size: 100, scale: 0.4)
+    let (r33, _a1) = suiji.normal(r33, loc: 2600, size: 100, scale: 150)
+    let (r33, _b1) = suiji.normal(r33, loc: 4, size: 100, scale: 0.4)
+    let (r33, _a2) = suiji.normal(r33, loc: 3200, size: 100, scale: 150)
+    let (r33, _b2) = suiji.normal(r33, loc: 5, size: 100, scale: 0.4)
+    let hx = _a0 + _a1 + _a2
+    let hy = _b0 + _b1 + _b2
+    let hsx = zscore(hx)
+    let hsy = zscore(hy)
     let pane = raw => {
       let (xs, ys) = if raw { (hx, hy) } else { (hsx, hsy) }
       let X = xs.zip(ys)
