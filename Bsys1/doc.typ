@@ -4986,22 +4986,22 @@ Tradeoff über Länge der Intervalle
   ),
 )
 
-#let vscvs = (c, ..args) => exbox(align(center, canvas(length: .4cm, {
+#let vscvs = (f: false, c, ..args) => exbox(align(center, canvas(length: .4cm, {
   import cetz.draw: *
   let ctrs = (0, 8, 16, 24, 32).zip(c)
   let rs = (0, 2, 8, 10, 16, 24, 26, 32).zip((0, 1, 0, 1, 0, 0, 1, 0))
   let es = (1, 3, 5, 7, 9, 15, 23, 25, 27, 31).zip((
-    [A],
-    [A],
-    [A],
-    [T],
-    [A],
-    [T],
-    [T],
-    [A],
-    [A],
-    [T],
-  ))
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    1,
+    0,
+    0,
+    1,
+  ).map(i => if i == 0 [A] else if f [F] else [T]))
   content((-4, 4), [Counter])
   ctrs.map(((i, c)) => content((i, 4), [*#c*], padding: .2)).join()
   content((-4, 2), [A Bit])
@@ -5014,6 +5014,8 @@ Tradeoff über Länge der Intervalle
   content((32, -3), [Time])
   args.pos().join()
 })))
+
+#todo[check all diagrams]
 
 #vscvs((0, 1, 2, 2, 3))
 
@@ -5054,7 +5056,23 @@ Statt Timer-Interrupt: Scanne alle Pages im Fault-Interrupt
   - Wenn now - t >= T: Page nicht im Working Set und wird entfernt
 Wenn keine Page gefunden wird: Entferne älteste Page (bevorzuge saubere Page)
 
-#vscvs(([0], [8], [13], [13], [35]))
+#{
+  import cetz.draw: *
+  vscvs(
+    f: true,
+    ([0], [8], [13], [13], [35]),
+    content((1, -2), [2]),
+    content((7, -2), [8]),
+    content((15, -2), [13]),
+    content((23, -2), [18]),
+    content((31, -2), [35]),
+    content((24, 7), [
+      Time - Timestamp = 5.
+      Page will\ be removed if limit set $<=$ 5
+    ]),
+    line((24, 6), (24, 4.5)),
+  )
+}
 
 === WSClock
 
