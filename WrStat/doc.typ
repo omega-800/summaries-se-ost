@@ -3128,6 +3128,33 @@ $100$". Ein $p$-Wert von $0.03$ bedeutet: Falls der wahre Mittelwert tatsächlic
 $100$ ist, läge die Wahrscheinlichkeit bei $3%$, Daten zu erhalten, die mindestens
 so widersprüchlich zur Nullhypothese sind wie die beobachteten.
 
+
+== Bernoulli-Experiment
+
+Gegeben: $n, p$ \
+$
+    X = & "Anzahl" A \
+  X_1 = & "Anzahl" A = X \
+  X_2 = & "Anzahl" overline(A) = n - X_1 \
+$
+mit Wahrscheinlichkeiten $p_1 = p$ und $p_2 = 1 - p$ \
+Kritischer wert: $x_"krit"$ \
+Testgrösse (Standardisierte Abweichung): $ T = (X - n p)/sqrt(n p (1 - p)) $
+Verwerfen, falls: $T > x_"krit"$ \
+Teststatistik sollte symmetrisch in $p_1$ und $p_2$ sein:
+$
+  T^2 = & (X - n p)^2/(n p (1 - p)) \
+      = & (X - n p)^2/n (1/p + 1/(1 - p)) \
+      = & (X - n p)^2/(n p) + (X - n p)^2/(n(1 - p)) \
+      = & (X_1 - n p_1)^2/(n p_1) + (X_2 - n p_2)^2/(n p_2)
+$
+Verallgemeinerung auf $k$ Versuchsausgänge: $ sum_(i=1)^k (X_i - n p_i)^2/(n p_i) = D space "(Diskrepanz)" $ ist $chi^2$-Verteilt mit $k=d-1$ Freiheitsgraden\
+$X_i =$ Beobachtete Anzahl \
+$n p_i =$ Erwartete Anzahl \
+
+Schätzen nicht nötig, da keine Parameter. Kritischer Wert: $D_"krit"$, abzulesen
+aus @chi2tabelle
+
 == $chi^2$-Test
 
 Test einer diskreten Verteilung mit $P(X = i) = p_i, i = 1, ... , d$
@@ -3137,27 +3164,27 @@ Test einer diskreten Verteilung mit $P(X = i) = p_i, i = 1, ... , d$
   Versuchen ist (muss sich ungefähr wie Normalverteilung verhalten $=>$ Anzahl
   Versuche $n_i >= 5$, Zentraler Grenzwertsatz)
 
-Werte sind auszulesen aus @chi2tabelle
+Kritischer Wert $D_"krit"$ ist auszulesen aus @chi2tabelle
 
 #todo[W11 S20..]
+#exbox[
+  Diskrete Verteilung $P(X = x_i) = p_i$ mit $n_i$ Beobachtungen für jeden Wert.
+  + $H_0$: Die beobachteten Häufigkeiten $n_i$ entsprechen den Wahrscheinlichkeiten
+    $p_i$
+  + Messgrösse: Diskrepanz $ D = sum_(i=1)^d (n_i - n p_i)^2/(n p_i) $
+  + Verteilung: $chi^2$-Verteilung mit $k − 1$ Freiheitsgraden
+  + Schätzen: nicht nötig
+  + Kritischer Wert: $D_"krit"$ aus der $chi^2$-Tabelle
+  + $H_0$ verwerfen wenn $D > D_"krit"$
+  Einschränkung: $n_i >= 5$ (zentraler Grenzwertsatz)
 
-#todo(exbox(title: "Bernoulli-Experiment")[
-  Gegeben: $n, p$ \
-  Kritischer wert: $x_"krit"$ \
-  Testgrösse: $(X - n p)/sqrt(n p (1 - p))$ \
-  Verwerfen, falls: $(X - n p)/sqrt(n p (1 - p)) > x_"krit"$ \
-  $X = quad X_1, X_2 = n - X_1$ \
-  $T^2 = (X - n p)^2/(n p (1 - p)) = (X - n p)^2/n (1/p + 1/(1 - p)) = (X - n p)^2/(n p) + (X - n p)^2/(n(1 - p))
-  = (X_1 - n p_1)^2/(n p_1) + (X_2 - n p_2)^2/(n p_2)$ \
-  Verallgemeinerung auf $k$ Versuchsausgänge: $sum_(i=1)^k
-  (X_i - n p_i)^2/(n
-  p_i) = D space "(Diskrepanz)"$ ist $chi^2$-Verteilt mit $k=d-1$ Freiheitsgraden\
-  $X_i =$ Beobachtete Anzahl
-  $n p_i =$ Erwartete Anzahl \
+  #todo[concrete example]
+]
 
-  Schätzen nicht nötig, da keine Parameter. Kritischer Wert: $D_"krit"$. Ablesen
-  aus @chi2tabelle
-])
+#todo[W12 S11
+
+  Ausgänge an den Enden der Verteilung haben nur wenige Einträge ($n < 5$)
+]
 
 == $chi^2$-Verteilung
 
@@ -3173,7 +3200,10 @@ $
   chi_n^2 + chi_m^2 = & chi_(n+m)^2 \
 $
 
-#todo[W111 S27]
+#todo[W11 S27]
+#todo[W12 S4,5,6]
+#exbox(todo[W12 S7])
+#todo[W12 S12,13,14]
 
 // #{
 //   let xs = lq.linspace(0, 3, num: 100)
@@ -3181,6 +3211,77 @@ $
 //     lq.plot(xs, range(100).map(chi-sq(xs).at(0))),
 //   )
 // }
+
+== Einseitig vs Zweiseitig
+
+#todo[W12 S9]
+
+== Verteilung von $F(X)$
+
+#todo[
+  W12 S13
+
+  Wenn man auf eine Zufallsvariable $X$ ihre Verteilungsfunktion $G(x)$
+  anwendet, wirds zu einer Gleichverteilung. Falls beobachtete Werte wenig von
+  der Geraden abweichen, dann hat man die richtige Verteilung gefunden.
+]
+
+#todo[https://github.com/KROIA/OST_WrStat/tree/main]
+
+== Test stetiger Verteilungen
+
+#todo[W12 S16,17]
+
+== Kolmogorov-Smirnov-Test
+
+/ Teststatistik: Abweichung der empirischen Verteilungsfunktion von der
+  Verteilungsfunktion: $ K_n^+ = & sqrt(n) max_x (F_"empirisch" (x) - F(x)) = sqrt(n) max_j (j/n - F(x_j)) \
+  K_n^- = & sqrt(n) max_x (F(x) - F_"empirisch" (x)) = sqrt(n) max_j (F(x_j) - (j-1)/n) \ $
+/ Faktor $sqrt(n)$: $
+    "Abweichung" tilde & "Summe von" n "Abweichungen" O(1/n) \
+    tilde & 1/sqrt(n) dot "Summe von" n "Abweichungen" O(1/sqrt(n)) \
+    tilde & 1/sqrt(n) dot "Standardnormalverteilung") \
+    sqrt(n) dot "Abweichung" tilde & "Standardnormalverteilung" \
+  $
+
+@kgtabelle
+
+#todo[W12 S23..]
+
+== $F$-Test
+
+#todo[]
+
+Gegeben seien $X_i$ normalverteilte "Erträge" mit verschiedenen "Behandlungen".
+$var(X_i) = & sigma^2$. Frage: Sind die $mu_i = E(X_i)$ verschieden?
+
+/ Nullhypothese: $mu_i = mu_j forall i,j$
+/ Nullhypothese$'$: Randomisiertes Experiment $X$ hat Varianz $sigma^2$
+
+Durchführung:
++ Messungen für alle $i$ mehrfach messen: $x_(i j)$
++ Berechne empirische Varianz für alle Gruppen und für die Gruppe $i$
++ Teststatistik: $ F = ("Varianz über alle" i)/("Varianz in der Gruppe" i) $
++ Nullhypothese: $F = 1$
++ Verteilung von $F$: Fisher $F$-Verteilung
+
+#todo[W12B S1..]
+
+== Shapiro-Wilk-Test
+
+Zum testen, ob $x_1, ... , x_n$ eine normalverteilte Stichprobe ist.
+
+- Varianz ist proportional zur Steigung im QQ-Diagramm
+- Varianz wird grösser, wenn "etwas nicht stimmt"
+- Varianzen vergleichen: empirische Varianz der Stichprobe und Varianz einer normalverteilten Stichprobe
+
+/ Teststatistik: $
+      W = & b^2/((n-1) s^2) \
+    s^2 = & 1/(n-1) sum_(k=1)^n (x_i - overline(x))^2 \
+      b = & a_1 (x_n - x_1) + a_2 (x_n - x_2) + ...
+  $
+- Funktioniert gut für kleine Stichproben
+- Bestimmung der kritischen Werte $W$ ist nichttrivial: Monte-Carlo-Simulation
 
 = Anhang
 
@@ -3711,4 +3812,495 @@ $
     $0.82099$, $1.06117$,
     $1.21180$, $1.50458$,
   ),
-)
+) <kgtabelle>
+
+
+#figure(
+  caption: [Quantilen der $F$-Verteilung],
+  table(
+    columns: (auto, auto, ..range(8).map(_ => 1fr)),
+    table.cell(colspan: 2, $F^alpha_(n,m)$),
+    table.cell(colspan: 8, $m$),
+    $n$, $alpha [%]$, $1$, $2$, $3$, $4$, $5$, $6$, $7$,
+    $8$,
+    table.cell(rowspan: 6, $1$),
+    $25.0$,
+    $5.828$,
+    $7.500$,
+    $8.200$,
+    $8.581$,
+    $8.820$,
+    $8.983$,
+    $9.102$,
+
+    $9.192$,
+    $10.0$,
+    $39.86$,
+    $49.50$,
+    $53.59$,
+    $55.83$,
+    $57.24$,
+    $58.20$,
+    $58.91$,
+    $59.44$,
+
+    $5.0$,
+    $161.4$,
+    $199.5$,
+    $215.7$,
+    $224.6$,
+    $230.2$,
+    $234.0$,
+    $236.8$,
+    $238.9$,
+    $2.5$,
+
+    $647.8$,
+    $799.5$,
+    $864.2$,
+    $899.6$,
+    $921.8$,
+    $937.1$,
+    $948.2$,
+    $956.7$,
+    $1.0$, $4052$,
+    $5000$,
+
+    $5403$,
+    $5625$,
+    $5764$,
+    $5859$,
+    $5928$,
+    $5981$,
+    $0.5$,
+    $162.1 e 2$,
+    $200.0 e 2$,
+    $216.1 e 2$,
+
+    $225.0 e 2$,
+    $230.6 e 2$,
+    $234.4 e 2$,
+    $237.1 e 2$,
+    $239.3 e 2$,
+    table.cell(rowspan: 6, $2$),
+    $25.0$,
+    $2.571$,
+    $3.000$,
+    $3.153$,
+
+    $3.232$,
+    $3.280$,
+    $3.312$,
+    $3.335$,
+    $3.353$,
+    $10.0$,
+    $8.526$,
+    $9.000$,
+    $9.162$,
+    $9.243$,
+
+    $9.293$,
+    $9.326$,
+    $9.349$,
+    $9.367$,
+    $5.0$,
+    $18.51$,
+    $19.00$,
+    $19.16$,
+    $19.25$,
+    $19.30$,
+
+    $19.33$,
+    $19.35$,
+    $19.37$,
+    $2.5$,
+    $38.51$,
+    $39.00$,
+    $39.17$,
+    $39.25$,
+    $39.30$,
+    $39.33$,
+
+    $39.36$,
+    $39.37$,
+    $1.0$,
+    $98.50$,
+    $99.00$,
+    $99.17$,
+    $99.25$,
+    $99.30$,
+    $99.33$,
+    $99.36$,
+
+    $99.37$,
+    $0.5$,
+    $198.5$,
+    $199.0$,
+    $199.2$,
+    $199.2$,
+    $199.3$,
+    $199.3$,
+    $199.4$,
+    $199.4$,
+
+    table.cell(rowspan: 6, $3$),
+    $25.0$,
+    $2.024$,
+    $2.280$,
+    $2.356$,
+    $2.390$,
+    $2.409$,
+    $2.422$,
+    $2.430$,
+    $2.436$,
+
+    $10.0$,
+    $5.538$,
+    $5.462$,
+    $5.391$,
+    $5.343$,
+    $5.309$,
+    $5.285$,
+    $5.266$,
+    $5.252$,
+    $5.0$,
+
+    $10.13$,
+    $9.552$,
+    $9.277$,
+    $9.117$,
+    $9.013$,
+    $8.941$,
+    $8.887$,
+    $8.845$,
+    $2.5$,
+    $17.44$,
+
+    $16.04$,
+    $15.44$,
+    $15.10$,
+    $14.88$,
+    $14.73$,
+    $14.62$,
+    $14.54$,
+    $1.0$,
+    $34.12$,
+    $30.82$,
+
+    $29.46$,
+    $28.71$,
+    $28.24$,
+    $27.91$,
+    $27.67$,
+    $27.49$,
+    $0.5$,
+    $55.55$,
+    $49.80$,
+    $47.47$,
+
+    $46.19$,
+    $45.39$,
+    $44.84$,
+    $44.43$,
+    $44.13$,
+    table.cell(rowspan: 6, $4$),
+    $25.0$,
+    $1.807$,
+    $2.000$,
+    $2.047$,
+
+    $2.064$,
+    $2.072$,
+    $2.077$,
+    $2.079$,
+    $2.080$,
+    $10.0$,
+    $4.545$,
+    $4.325$,
+    $4.191$,
+    $4.107$,
+
+    $4.051$,
+    $4.010$,
+    $3.979$,
+    $3.955$,
+    $5.0$,
+    $7.709$,
+    $6.944$,
+    $6.591$,
+    $6.388$,
+    $6.256$,
+
+    $6.163$,
+    $6.094$,
+    $6.041$,
+    $2.5$,
+    $12.22$,
+    $10.65$,
+    $9.979$,
+    $9.605$,
+    $9.364$,
+    $9.197$,
+
+    $9.074$,
+    $8.980$,
+    $1.0$,
+    $21.20$,
+    $18.00$,
+    $16.69$,
+    $15.98$,
+    $15.52$,
+    $15.21$,
+    $14.98$,
+
+    $14.80$,
+    $0.5$,
+    $31.33$,
+    $26.28$,
+    $24.26$,
+    $23.15$,
+    $22.46$,
+    $21.97$,
+    $21.62$,
+    $21.35$,
+  ),
+) <ftabelle1>
+
+#figure(
+  caption: [Quantilen der $F$-Verteilung],
+  table(
+    columns: (auto, auto, ..range(8).map(_ => 1fr)),
+    table.cell(colspan: 2, $F^alpha_(n,m)$),
+    table.cell(colspan: 8, $m$),
+    $n$, $alpha [%]$,
+    $9$,
+    $10$,
+    $11$,
+    $12$,
+    $15$,
+    $20$,
+    $24$,
+    $30$,
+    table.cell(rowspan: 6, $1$),
+    $25.0$,
+    $9.263$,
+    $9.320$,
+    $9.367$,
+    $9.406$,
+    $9.493$,
+    $9.581$,
+    $9.625$,
+    $9.670$,
+    $10.0$,
+    $59.86$,
+    $60.19$,
+    $60.47$,
+    $60.71$,
+    $61.22$,
+    $61.74$,
+    $62.00$,
+    $62.26$,
+    $5.0$,
+    $240.5$,
+    $241.9$,
+    $243.0$,
+    $243.9$,
+    $245.9$,
+    $248.0$,
+    $249.1$,
+    $250.1$,
+    $2.5$,
+    $963.3$,
+    $968.6$,
+    $973.0$,
+    $976.7$,
+    $984.9$,
+    $993.1$,
+    $997.2$,
+    $1001$,
+    $1.0$, $6022$,
+    $6056$,
+    $6083$,
+    $6106$,
+    $6157$,
+    $6209$,
+    $6235$,
+    $6261$,
+    $0.5$,
+    $240.9 e 2$,
+    $242.2 e 2$,
+    $243.3 e 2$,
+    $244.3 e 2$,
+    $246.3 e 2$,
+    $248.4 e 2$,
+    $249.4 e 2$,
+    $250.4 e 2$,
+    table.cell(rowspan: 6, $2$),
+    $25.0$,
+    $3.366$,
+    $3.377$,
+    $3.386$,
+    $3.393$,
+    $3.410$,
+    $3.426$,
+    $3.435$,
+    $3.443$,
+    $10.0$,
+    $9.381$,
+    $9.392$,
+    $9.401$,
+    $9.408$,
+    $9.425$,
+    $9.441$,
+    $9.450$,
+    $9.458$,
+    $5.0$,
+    $19.38$,
+    $19.40$,
+    $19.40$,
+    $19.41$,
+    $19.43$,
+    $19.45$,
+    $19.45$,
+    $19.46$,
+    $2.5$,
+    $39.39$,
+    $39.40$,
+    $39.41$,
+    $39.41$,
+    $39.43$,
+    $39.45$,
+    $39.46$,
+    $39.46$,
+    $1.0$,
+    $99.39$,
+    $99.40$,
+    $99.41$,
+    $99.42$,
+    $99.43$,
+    $99.45$,
+    $99.46$,
+    $99.47$,
+    $0.5$,
+    $199.4$,
+    $199.4$,
+    $199.4$,
+    $199.4$,
+    $199.4$,
+    $199.4$,
+    $199.5$,
+    $199.5$,
+    table.cell(rowspan: 6, $3$),
+    $25.0$,
+    $2.441$,
+    $2.445$,
+    $2.448$,
+    $2.450$,
+    $2.455$,
+    $2.460$,
+    $2.463$,
+    $2.465$,
+    $10.0$,
+    $5.240$,
+    $5.230$,
+    $5.222$,
+    $5.216$,
+    $5.200$,
+    $5.184$,
+    $5.176$,
+    $5.168$,
+    $5.0$,
+    $8.812$,
+    $8.786$,
+    $8.763$,
+    $8.745$,
+    $8.703$,
+    $8.660$,
+    $8.639$,
+    $8.617$,
+    $2.5$,
+    $14.47$,
+    $14.42$,
+    $14.37$,
+    $14.34$,
+    $14.25$,
+    $14.17$,
+    $14.12$,
+    $14.08$,
+    $1.0$,
+    $27.35$,
+    $27.23$,
+    $27.13$,
+    $27.05$,
+    $26.87$,
+    $26.69$,
+    $26.60$,
+    $26.50$,
+    $0.5$,
+    $43.88$,
+    $43.69$,
+    $43.52$,
+    $43.39$,
+    $43.08$,
+    $42.78$,
+    $42.62$,
+    $42.47$,
+    table.cell(rowspan: 6, $4$),
+    $25.0$,
+    $2.081$,
+    $2.082$,
+    $2.082$,
+    $2.083$,
+    $2.083$,
+    $2.083$,
+    $2.083$,
+    $2.082$,
+    $10.0$,
+    $3.936$,
+    $3.920$,
+    $3.907$,
+    $3.896$,
+    $3.870$,
+    $3.844$,
+    $3.831$,
+    $3.817$,
+    $5.0$,
+    $5.999$,
+    $5.964$,
+    $5.936$,
+    $5.912$,
+    $5.858$,
+    $5.803$,
+    $5.774$,
+    $5.746$,
+    $2.5$,
+    $8.905$,
+    $8.844$,
+    $8.794$,
+    $8.751$,
+    $8.657$,
+    $8.560$,
+    $8.511$,
+    $8.461$,
+    $1.0$,
+    $14.66$,
+    $14.55$,
+    $14.45$,
+    $14.37$,
+    $14.20$,
+    $14.02$,
+    $13.93$,
+    $13.84$,
+    $0.5$,
+    $21.14$,
+    $20.97$,
+    $20.82$,
+    $20.70$,
+    $20.44$,
+    $20.17$,
+    $20.03$,
+    $19.89$,
+  ),
+) <ftabelle2>
+
+#todo[rest of the tables]

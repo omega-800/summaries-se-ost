@@ -2,8 +2,256 @@
 #import "./info.typ": info
 
 #show: cheatsheet.with(..info)
+#let hd = highlight.with(fill: colors-l.darkblue)
+#let hg = highlight.with(fill: colors-l.green)
+#let hp = highlight.with(fill: colors-l.purple)
+#let hc = highlight.with(fill: colors-l.comment)
 
-#todo[listen to BMTH and reconsider life choices]
+= TLS
+
+#todo[CySec, summary]
 
 #tr(box([Encryption]))\_#td(box([KEX]))\_#tg(box([Signature]))\_WITH\_#tp(box([Bulk
   encryption]))\_#ty(box([MAC]))
+
+= Cyptography
+
+#todo[CySec, summary]
+
+== Quantum cryptography
+
+
+/ Quantum Cryptography: Using quantum effects to do cryptography, All parties
+  have access to quantum systems. Example: Quantum Key Exchange BB84
+/ Post-Quantum Cryptography: Cryptography secure even if quantum computers
+  exist, the adversary has access to a quantum computer, honest parties are
+  (often) classic. Example: ML-KEM
+
+A big enough quantum computer could #tr[break *asymmetric*] schemes but
+#tg[not break *symmetric*] schemes.
+
+QKD's security is based on physical properties of quantum systems instead of
+math problems.
+
+/ No cloning theorem: No photons duplication, prevents MitM
+/ Simplified protocol: For $1..k$:
+  + Alice selects random bit $b$
+  + Alice sends $b$ using random base (+ or x)
+  + Bob measures photon with random base (+ or x)
+  Bob and Alice exchange information on used bases over authentic channel.
+  They know which photons Bob measured correctly.
+  They have a common bit-string. Errors imply listeners.
+  Without Eavesdropping Theoretical error rate is 0%, otherwise 25%
+
+#todo[diagrams?]
+
+= IPsec
+
+Protocols that allow secure communication over IP networks.
+Confidentiality and/or authenticity & integrity of IP packets.
+
+/ ICV: Integrity Check Value
+/ Authentication Header (AH): Protocol to protect the
+  #hd[integrity/authenticity] of both payload and header data.
+  Provides (optional) replay protection, no confidentiality.
+/ Encapsulating Security Payload (ESP): Protocol to protect the
+  #hg[confidentiality] and #hd[integrity/authenticity] (ICV) of payload data.
+  Provides (optional) replay protection.
+/ Transport mode: Protects IP packets directly.
+  - The IP traffic is intended for the IPsec endpoints
+  - End-to-end security, but transparent for applications
+/ Tunnel mode: IP packets are packed into a new IP packet (as payload) which is
+  then protected.
+#todo[difficulties transport/tunnel mode, shorten this
+
+  === ESP Tunnel Mode
+
+  / Site-to-Site VPN:
+    - Tunnel between two IPsec gateways
+    - Transparent for endpoints. Independent of application
+    - Internal IP addresses remain confidential
+    - E.g. VPN tunnel between corporate networks
+
+  / Client-to-Site VPN:
+    - Tunnel between an IPsec client and an IPsec gateway
+    - Internal IP addresses remain confidential
+    - E.g. Remote access to corporate network
+]
+/ Security Association (SA): For IPsec communication the peers need to share
+  information on Cipher Suite, Protocol, etc. which is stored in a SA, identified by a
+  _Security Parameters Index (SPI)_.
+  Separate SAs for each communication direction, separate SAs for AH and ESP.
+/ Security Policy Database (SPD): decides how to handle an IP packet
+  (#tr[Discard], #tg[Bypass], #to[Protect]).
+  Based on selectors: IP addresses, Next Layer Protocol, ...
+/ Security Association Database (SAD): holds all the SAs
+  - Incoming: SPI and possibly IP address point to SAD entry
+  - Outgoing: SPD entry points to SA
+#todo[summary S19]
+
+== Internet Key Exchange v2 (IKEv2)
+
+Protocol for key exchange. Creates SA for IKE transport (IKE-SA) and ESP or AH
+traffic (CHILD-SA), per Initiator and Responder. Transmitted over UDP:500.
+
+#todo[shorten
+
+  / IKE_AUTH:
+    - The identity of peers is verified by means of
+      - Signatures (Certificates are sent in the messages)
+      - Symmetric MAC if using a pre-shared-key
+    - The authenticity of the IKE_INIT messages is verified as well
+    - Instead of AUTH one can use Extensible Authentication (EAP)
+      - Initiator omits the AUTH field to indicate this mode
+      - Normally used to authenticate an initiator
+      - Uses an additional exchange IKE_AUTH messages
+  / Child SA Exchange: Happens on new Child-SA or Rekeying of a Child-SA/IKE-SA.
+    Based on existing key material, optionally rekeying using DH.
+  / INFORMATIONAL: Ctrl msgs, event notify, SA deletion
+]
+
+
+/ PRF: Pseudo Random Function
+/ KDF: Key Derivation Function
+IKEv2 uses PRF to derive key material (depends on cipher suite, e.g.
+AES-CMAC). PRF inputs comes from Existing key material, Nonce, DH
+key exchange (ephemeral key).
+
+#todo[summary S21,22]
+
+== NAT
+
+AH is incompatible as IP addr. are authenticated.
+In ESP:
+- PAT: The payload (UDP/TCP) is encrypted and cannot be changed by the NAT.
+- 1to1 NAT: TCP (and UDP in IPv6) has checksums that break when swapping
+  out IP
+
+In IKE: Using IP addresses as an identifier (IKEv1) causes issues.
+IKE responder needs to accept packets from a non 500 port.
+
+=== NAT-T and IPsec
+
+#rfc(3948): UDP-Encapsulation of IPsec ESP Packets:
+- UDP-Header between IP-Header and ESP-Header
+- Source und destination port: 4500
+IP Hdr #hc[UDP Hdr] #hp[ESP Hdr] Payload #hp[ESP Trailer] #hp[ICV]
+
+#rfc(4306): IKEv2 can (implementation optional)
+- Detect NAT (NAT_DETECTION_SOURCE_IP and NAT_DETECTION_DESTINATION_IP in
+  INIT-msg)
+- Negotiate UDP-Encapsulation for IKE and ESP
+- Source und dst. port: 4500, reply to arbitrary port
+
+IP Hdr #hc[UDP Hdr] #hp[Non-ESP Marker] #hp[IKE]
+
+= Wireguard
+
+Fast, Modern, Secure, Free, Open Source VPN Tunnel.
+
+Symmetric:
+- ChaCha20 for symmetric encryption, authenticated with Poly1305, using #rfc(7539)'s AEAD construction
+- BLAKE2s for hashing and keyed hashing
+- SipHash24 for hashtable keys
+- HKDF for key derivation
+Asymmetric:
+- Curve25519 for ECDH, public and private keys are for DH
+
+#todo[summary S23]
+
+== Comparison to IKEv2/IPsec
+
+#table(
+  columns: 3,
+  table-header([Aspect], [IKEv2/IPsec], [WireGuard]),
+  [Connectivity],
+  [Connection-oriented],
+
+  [Connectionless], [On Top Of], [IP (alt. UPD)],
+  [UDP], [Config Complexity], [Medium],
+  [Low (static keys)], [Config Possibilities], [Wide],
+  [Limited], [Speed], [Fast],
+  [Generally faster], [Quantum Resistant], [Yes (Right Config)],
+  [Yes (if PSK enabled)],
+  [Which one to pick?],
+  [Mobile Roaming, Enterprise/Legacy Hardware, Regulatory Compliance],
+
+  [High-Perf Streaming/Gaming, Resource-Constrained Hardware],
+)
+
+= DNS Security Extensions (DNSSEC)
+
+End-to-end protection through digital signatures created by responding zone
+administrators and verified by a recipient's resolver software.
+Avoids the need to trust intermediate name servers and resolvers
+
+/ RRset: Group records by *type* and *name* into a _resource
+  record set_. RRset gets signed (no individual DNS records).
+/ ZSK: Each zone in DNSSEC has a zone-signing key pair,
+  privkey digitally signs each RRset in the zone,
+  pubkey verifies the signature. \
+  A zone operator creates RRSIG for each RRset using
+  private ZSK. RRSIG is stored in the name server as a RRSIG record.
+  he also needs to make public ZSK available by adding it to the name server
+  in a DNSKEY record.
+/ KSK: Key-signing key. KSK validates DNSKEY
+  records in the same way as ZSK secures RRsets. The name server
+  publishes the public KSK in another DNSKEY record.
+/ DS: Delegation Signer records: for transfering trust from the parent to child
+  zone. Hash the DNSKEY record containing the public KSK and publish it as a DS
+  record to parent zone. \
+  To check the validity of the child zone's public KSK, the resolver hashes it and
+  compares it to the DS record from the parent.
+  $->$ Chain of trust in DNSSEC.
+/ Denial of existence: Authenticate non-existent domain resp.
+  / NSEC: Next Owner Name: #tr[allows enumerating zone data]
+  / NSEC3: NSEC in hashed order: #tg[prevents enumerating]
+/ DANE: DNS-Based Authentication of Named Entities. Browser can check the TLSA
+  record for public fingerprint of a certificate that user has marked as safe.
+  Allows X.509 certificates to be bound to DNS names using DNSSEC
+  to authenticate TLS client and server entities without a CA.
+
+#todo[summary S25,26 diagram?]
+#todo[summary S27,28]
+
+= Network Access Control (NAC)
+
+
+#pagebreak()
+
+#todo[
+  = Exam questions
+  == 1
+  - What is a use case / problem where one needs more than TLS?
+  - A TLS connection uses the following cipher suite TLS_DHE_RSA_EXPORT_WITH_DES40_CBC_SHA.
+    1. Explain the type of algorithms used.
+    2. Is this a good choice of cipher suite?
+  == 2
+  - Alice encrypts a message using AES in ECB mode. The adversary sees the same ciphertext block twice. What does that mean for the message? Is there a better AES mode?
+  - Do we need authentic channels in Diffie-Hellman?
+  == 3
+  - Why is it important to have authentic channels for the BB84 key exchange protocol?
+  == 4
+  - For IPSec solution you need to config the IKEv2 cipher suites. For DH the following groups are selectable:
+    - Integer groups:  modp1024, modp4096
+    - Elliptic curve: curve25519 (256 bits)
+    - Which of the three options provide enough security? Justify your answer.
+  == 5
+  - W5S3
+  == 6
+  - What is the role of an authenticator in IEEE 802.1X and why is the name a bit misleading?
+  == 7
+  - Consider a state-less packet-filtering firewall protecting a DMZ. A web-sever inside the DMZ is allowed to get HTTP traffic from the outside.
+    - Can this firewall prevent an SQL injection attack via HTTP GET?
+  == 8
+  - W8S3
+  == 9
+  - You are tasked with protecting an IoT system. What is your first step?
+  == 10
+  - A hospital installs 500 connected infusion pumps. All pumps ship with the same admin password, and Telnet is enabled for maintenance.
+    - Name two threats to these pumps (asset → threat → impact). Why is a Mirai-style attack  realistic?
+  == 11
+  - A company uses WPA2-Personal. An attacker sits in the parking lot and does not know the passphrase.
+    - What can she do to learn the passphrase – and why does WPA3-SAE prevent it?
+  - In WPA2-Enterprise, where does the PMK come from, and which component from \#6 NAC delivers it to the access point?
+]

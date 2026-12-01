@@ -423,6 +423,13 @@
   (x - a) / (b - a)
 }
 
+// strirling approximation
+#let Gamma-fn = z => (
+  calc.sqrt(2 * calc.pi) * calc.pow(z, z + 1 / 2) * calc.exp(-z)
+)
+// TODO:
+#let gamma-fn = z => z
+
 // TODO: median?
 #let distributions = (
   equal: (a, b) => (
@@ -483,11 +490,15 @@
       0
     },
   ),
-  chi-sq: xs => (
-    x => x,
-    xs.len(),
+  chi-sq: k => (
+    x => (
+      (calc.pow(x, k / 2 - 1) * calc.exp(-x / 2))
+        / (calc.pow(2, k / 2) * Gamma-fn(k / 2))
+    ),
+    x => gamma-fn(k / 2, x / 2) / Gamma-fn(k / 2),
     //
-    2 * xs.len(),
+    k,
+    2 * k,
   ),
 )
 
