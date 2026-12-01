@@ -2558,49 +2558,53 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
   threshold. A perfect classifier has a curve going straight up and then across:
   $TPR = 1 and FPR = 0$
 
-#todo[W10A S29 diagram labels
-  #{
-    let diag = diagram2d(
-      legend: (position: (100%, 0%)),
-      width: 15em,
-      height: 12em,
-      xlabel: "FPR",
-      ylabel: "TPR",
-      lq.fill-between(
-        w10-fpr,
-        w10-tpr,
-        y2: w10-fpr.map(_ => 0),
-        fill: colors.darkblue.transparentize(80%),
-        stroke: none,
-        label: $AUC ≈ #str(calc.round(_auc, digits: 2))$,
-      ),
-      lq.line((0, 0), (1, 1), stroke: colors.comment),
-      lq.scatter((0.02,), (0.98,), size: 5pt, color: colors.black),
-      lq.place(0.06, 1.0, text(size: 0.75em, colors.black)[perfect classifier]),
-      lq.place(0.6, 0.56, text(size: 0.75em, colors.comment)[random guessing]),
-      lq.place(0.3, 0.95, text(size: 0.75em, colors.darkblue)[better]),
-      lq.place(0.72, 0.1, text(size: 0.75em, colors.darkblue)[worse]),
-      lq.plot(w10-fpr, w10-tpr, mark: none, stroke: colors.darkblue + 1.2pt),
-      lq.scatter(
-        (_fpr5,),
-        (_tpr5,),
-        size: 6pt,
-        color: colors.red,
-        label: $tau=0.5$,
-      ),
-      lq.line((_fpr5, 0), (_fpr5, _tpr5), stroke: colors.red + 0.8pt),
-      lq.line((0, _tpr5), (_fpr5, _tpr5), stroke: colors.red + 0.8pt),
-    )
-    align(center, diag)
-  }
-]
+#{
+  let diag = diagram2dbx(
+    legend: (position: (105%, 0%)),
+    width: 6cm,
+    height: 6cm,
+    xaxis: (ticks: (0, .5, 1)),
+    yaxis: (ticks: (0, .5, 1)),
+    xlabel: "FPR",
+    ylabel: "TPR",
+    lq.fill-between(
+      w10-fpr,
+      w10-tpr,
+      y2: w10-fpr.map(_ => 0),
+      fill: colors.darkblue.transparentize(80%),
+      stroke: none,
+      label: $AUC ≈ #str(calc.round(_auc, digits: 2))$,
+    ),
+    lq.line((0, 0), (1, 1), stroke: (paint: colors.fg, dash: "dashed")),
+    lq.scatter(
+      (0.02,),
+      (0.98,),
+      size: 1em,
+      color: colors.green,
+      label: [perfect classifier],
+    ),
+    lq.place(0.45, 0.55, rotate(-45deg)[random guessing]),
+    lq.place(0.3, 0.7, rotate(-45deg)[better\ $arrow.t$]),
+    lq.place(0.7, 0.3, rotate(-45deg)[$arrow.b$\ worse]),
+    lq.plot(w10-fpr, w10-tpr, mark: none, stroke: colors.darkblue + 1.2pt),
+    lq.scatter(
+      (_fpr5,),
+      (_tpr5,),
+      size: 1em,
+      color: colors.red,
+      label: $tau=0.5$,
+    ),
+    lq.line((_fpr5, 0), (_fpr5, _tpr5), stroke: colors.red + 1.5pt),
+    lq.line((0, _tpr5), (_fpr5, _tpr5), stroke: colors.red + 1.5pt),
+  )
+  align(center, diag)
+}
 
 / AUC: Area Under the (ROC) Curve. It measures ranking ability: "Does the model
   put positive cases above negative cases?" \
   $AUC = 1$: perfect separation \
   $AUC = 0.5$: no better than random guessing \
   $AUC < 0.5$: worse than random
-#todo[W10A S30
   #{
     let mk = (posloc, possc, negloc, negsc, n: 200) => {
       let (r2, pos) = suiji.normal(
@@ -2640,15 +2644,18 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
       let pc = hist(d.pos)
       let nc = hist(d.neg)
       diagram2dbx(
-        width: 9em,
-        height: 8em,
+        width: 10em,
+        height: 10em,
         title: title,
+        xaxis: (ticks: (0, 0.5, 1)),
+        yaxis: (ticks: auto),
+        ylabel: [count],
         lq.bar(
           centers,
           pc,
           width: 1 / 32,
           offset: -1 / 64,
-          fill: colors.darkblue.transparentize(15%),
+          fill: colors.green.transparentize(15%),
           stroke: none,
         ),
         lq.bar(
@@ -2661,33 +2668,36 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
         ),
       )
     }
-    let rocpane = (d, title, showauc) => {
+    let rocpane = (d, title) => {
       let r = _roc-calc(d.ytrue, d.proba)
       let a = roc-auc(r)
       diagram2dbx(
-        width: 9em,
-        height: 8em,
+        xaxis: (ticks: (0, 0.5, 1)),
+        yaxis: (ticks: (0, 0.5, 1)),
+        ylabel: [TPR],
+        xlabel: [FPR],
+        width: 10em,
+        height: 10em,
         title: title,
-        lq.line((0, 0), (1, 1), stroke: colors.comment),
-        lq.plot(r.fpr, r.tpr, mark: none, stroke: colors.darkblue + 1.1pt),
-        ..if showauc {
-          (
-            lq.place(0.6, 0.15, text(
-              size: 0.75em,
-              colors.black,
-            )[AUC = #str(calc.round(a, digits: 2))]),
-          )
-        } else { () },
+        lq.line((0, 0), (1, 1), stroke: (paint: colors.fg, dash: "dashed")),
+        lq.plot(r.fpr, r.tpr, mark: none, stroke: colors.darkblue + 1.5pt),
+
+        lq.fill-between(
+          r.fpr,
+          r.tpr,
+          y2: r.fpr.map(_ => 0),
+          fill: colors.darkblue.transparentize(80%),
+          stroke: none,
+        ),
       )
     }
     let top = ds.enumerate().map(it => histpane(it.at(1), labels.at(it.at(0))))
     let bot = ds.map(d => {
       let a = roc-auc(_roc-calc(d.ytrue, d.proba))
-      rocpane(d, [#("AUC = " + str(calc.round(a, digits: 2)))], false)
+      rocpane(d, [#("AUC = " + str(calc.round(a, digits: 2)))])
     })
     grid(columns: (1fr, 1fr, 1fr), align: center, ..top, ..bot)
   }
-]
 
 === scikit-learn
 
@@ -2815,30 +2825,30 @@ If we have more than two classes, we can use
 / Linearly separable: one straight line (2D), plane (3D), or hyperplane places
   every point of the two classes on opposite sides, with no classification errors.
 
-#todo[W10B S8 diagram]
-#{
-  let species = ("setosa", "versicolor", "virginica")
-  let acc = (1.00, 0.67, 0.96)
-  grid(
-    columns: (1fr, 1fr, 1fr),
-    align: center,
-    ..range(3).map(pos => {
-      let col = _irlabs.map(l => if l == pos { colors.purple } else {
-        colors.comment
-      })
-      [
-        #diagram2dbx(
-          width: 12em,
-          height: 8em,
-          xlabel: "petal length (cm)",
-          ylabel: "petal width (cm)",
-          title: [#species.at(pos) vs rest],
-          lq.scatter(w10-ix, w10-iy, size: 3pt, color: col),
-        )
-        #align(center, text(size: 0.75em)[accuracy #acc.at(pos)])]
-    }),
-  )
-}
+#todo[W10B S8 diagram
+  #{
+    let species = ("setosa", "versicolor", "virginica")
+    let acc = (1.00, 0.67, 0.96)
+    grid(
+      columns: (1fr, 1fr, 1fr),
+      align: center,
+      ..range(3).map(pos => {
+        let col = _irlabs.map(l => if l == pos { colors.purple } else {
+          colors.comment
+        })
+        [
+          #diagram2dbx(
+            width: 12em,
+            height: 8em,
+            xlabel: "petal length (cm)",
+            ylabel: "petal width (cm)",
+            title: [#species.at(pos) vs rest],
+            lq.scatter(w10-ix, w10-iy, size: 3pt, color: col),
+          )
+          #align(center, text(size: 0.75em)[accuracy #acc.at(pos)])]
+      }),
+    )
+  }]
 
 A third feature can make the classes in the second diagram linearly separable:
 $ x_3 = x_1^2 + x_2^2 = "squared distance from the center" $
@@ -2889,62 +2899,65 @@ This is what the $k$NN Algorithm can provide.
                q = & 1 : "Manhattan" \
                q = & 2 : "Euclidean" \ $
 
-#todo[W10B S19 diagrams
   #{
     let A = (1.0, 1.0)
     let B = (4.0, 3.0)
     let point = (p, label, col) => (
-      lq.scatter((p.at(0),), (p.at(1),), size: 6pt, color: col),
-      lq.place(p.at(0) + 0.12, p.at(1) + 0.12, [$label$]),
+      lq.scatter((p.at(0),), (p.at(1),), size: .75em, color: col),
+      lq.place(p.at(0) + 0.3, p.at(1) - 0.3, [$label$]),
     )
-    let euclid = diagram2dbx(
-      width: 10em,
-      height: 9em,
+    let diag = diagram2dbx.with(
+      width: 4cm,
+      height: 4cm,
+      xaxis: (lim: (0, 5), ticks: range(6), subticks: none),
+      yaxis: (lim: (0, 5), ticks: range(6), subticks: none),
+    )
+    let euclid = diag(
       title: [Euclidean],
-      xaxis: (lim: (-0.3, 4.5), ticks: auto),
-      yaxis: (lim: (-0.3, 3.8), ticks: auto),
-      ..point(A, "A", colors.black),
-      ..point(B, "B", colors.black),
       lq.line(A, B, stroke: colors.darkblue + 1.2pt),
-      lq.line((A.at(0), B.at(1)), B, stroke: colors.comment + 0.6pt),
-      lq.line(A, (A.at(0), B.at(1)), stroke: colors.comment + 0.6pt),
-      lq.place(2.1, 1.25, text(
-        size: 0.7em,
+      lq.place(3, 1, text(
         colors.darkblue,
       )[$sqrt(13) approx 3.6$]),
+      ..point(A, "A", colors.fg),
+      ..point(B, "B", colors.fg),
     )
-    let manhattan = diagram2dbx(
-      width: 10em,
-      height: 9em,
+    let manhattan = diag(
       title: [Manhattan],
-      xaxis: (lim: (-0.3, 4.5), ticks: auto),
-      yaxis: (lim: (-0.3, 3.8), ticks: auto),
-      ..point(A, "A", colors.black),
-      ..point(B, "B", colors.black),
-      lq.line(A, (B.at(0), A.at(1)), stroke: colors.purple + 1.2pt),
-      lq.line((B.at(0), A.at(1)), B, stroke: colors.purple + 1.2pt),
-      lq.place(2.1, 1.25, text(size: 0.7em, colors.purple)[$4 + 2 = 6$]),
+      lq.line(A, (B.at(0), A.at(1)), stroke: colors.purple + 1.5pt),
+      lq.line((B.at(0), A.at(1)), B, stroke: colors.purple + 1.5pt),
+      lq.place(2.5, 2, text(colors.purple)[$4 + 2 = 6$]),
+      ..point(A, "A", colors.fg),
+      ..point(B, "B", colors.fg),
     )
     let diamond = diagram2dbx(
-      width: 10em,
-      height: 9em,
-      title: [Minkowski, $q = 1$],
-      xaxis: (lim: (-1.5, 1.5), ticks: auto),
-      yaxis: (lim: (-1.5, 1.5), ticks: auto),
-      lq.scatter((0,), (0,), size: 6pt, color: colors.black),
-      lq.line((0, 1), (1, 0), stroke: colors.purple + 1.2pt),
-      lq.line((1, 0), (0, -1), stroke: colors.purple + 1.2pt),
-      lq.line((0, -1), (-1, 0), stroke: colors.purple + 1.2pt),
-      lq.line((-1, 0), (0, 1), stroke: colors.purple + 1.2pt),
-      lq.place(0.15, 0.95, text(size: 0.7em, colors.purple)[distance 1]),
+      legend: (position: (105%, 0%)),
+      width: 4cm,
+      height: 4cm,
+      title: [Minkowski],
+      xaxis: (lim: (-1.5, 1.5), ticks: (-1, 0, 1), subticks: none),
+      yaxis: (lim: (-1.5, 1.5), ticks: (-1, 0, 1), subticks: none),
+      lq.scatter((0,), (0,), size: .75em, color: colors.fg),
+      lq.line((0, 1), (1, 0), stroke: colors.purple + 1.5pt),
+      lq.line((1, 0), (0, -1), stroke: colors.purple + 1.5pt),
+      lq.line((0, -1), (-1, 0), stroke: colors.purple + 1.5pt),
+      lq.line((-1, 0), (0, 1), stroke: colors.purple + 1.5pt, label: $q=1$),
+      lq.place(0, 0.5, text(colors.purple)[1]),
+      lq.ellipse(
+        0,
+        0,
+        height: 2,
+        width: 2,
+        align: center,
+        stroke: colors.darkblue + 1.5pt,
+        label: $q=2$,
+      ),
     )
     grid(
-      columns: (1fr, 1fr, 1fr),
+      columns: (1fr, 1fr, 1.5fr),
       align: center,
       euclid, manhattan, diamond,
     )
   }
-]
 
 == Algorithm
 
@@ -2978,45 +2991,43 @@ Prediction for a new $x$:
       ))
       .slice(0, k)
   )
-
-  #todo[W10B S12 diagram
-    #{
+  #grid(
+    columns: (1fr, 1fr),
+    {
       let idx3 = _nearest-idx(_kpts, _kq, 3)
       let idx5 = _nearest-idx(_kpts, _kq, 5)
       let r3 = distance-euclid(_kq, _kpts.at(idx3.at(2)))
       let r5 = distance-euclid(_kq, _kpts.at(idx5.at(4)))
       align(center, diagram2dbx(
-        width: 12em,
-        height: 10em,
+        width: 6cm,
+        height: 6cm,
         legend: (position: bottom),
-        xaxis: (lim: (0.6, 3.5), ticks: auto),
-        yaxis: (lim: (1.0, 3.3), ticks: auto),
+        xaxis: (lim: (0.5, 3.5), ticks: range(4)),
+        yaxis: (lim: (0.5, 3.5), ticks: range(4)),
         lq.ellipse(
           _kq.at(0),
           _kq.at(1),
+          align: center,
           width: 2 * r3,
           height: 2 * r3,
           fill: colors.purple.transparentize(85%),
           stroke: colors.purple + 1pt,
-          label: [3 nearest: purple (2:1)],
         ),
         lq.ellipse(
           _kq.at(0),
           _kq.at(1),
+          align: center,
           width: 2 * r5,
           height: 2 * r5,
           fill: colors.green.transparentize(85%),
           stroke: colors.green + 1pt,
-          label: [5 nearest: green (3:2)],
         ),
-        lq.scatter(_kpx, _kpy, size: 4pt, color: _kpc),
-        lq.place(_kq.at(0), _kq.at(1), text(size: 1.3em)[★]),
+        lq.scatter(_kpx, _kpy, size: 1em, color: _kpc),
+        lq.scatter((_kq.at(0),), (_kq.at(1),), color: colors.red, size: 1em),
       ))
-    }
-  ]
+    },
 
-  #todo[W10B S18 diagram
-    #{
+    {
       let idx3 = _nearest-idx(_kpts, _kq, 3)
       let sx = idx3.map(i => _kpts.at(i).at(0))
       let sy = idx3.map(i => _kpts.at(i).at(1))
@@ -3033,124 +3044,42 @@ Prediction for a new $x$:
         let d = distance-euclid(_kq, p)
         lab += (
           lq.place(
-            (_kq.at(0) + p.at(0)) / 2 + 0.07,
-            (_kq.at(1) + p.at(1)) / 2 + 0.07,
-            text(size: 0.6em)[#(str(calc.round(d, digits: 1)))],
+            (_kq.at(0) + p.at(0)) - 1.85,
+            (_kq.at(1) + p.at(1)) - 1.85,
+            text(size: 0.75em)[#(str(calc.round(d, digits: 1)))],
           ),
         )
       }
       align(center, diagram2dbx(
-        width: 11em,
-        height: 9em,
-        title: [$k = 3$, Euclidean],
-        xaxis: (lim: (0.6, 3.5), ticks: auto),
-        yaxis: (lim: (1.0, 3.3), ticks: auto),
+        width: 6cm,
+        height: 6cm,
+        xaxis: (lim: (0.5, 3.5), ticks: range(4)),
+        yaxis: (lim: (0.5, 3.5), ticks: range(4)),
         ..extra,
         ..lab,
-        lq.scatter(_kpx, _kpy, size: 4pt, color: _kpc),
-        lq.scatter(sx, sy, size: 4pt, color: sc, stroke: colors.red + 1pt),
-        lq.place(_kq.at(0), _kq.at(1), text(size: 1.2em)[★]),
+        lq.scatter(_kpx, _kpy, size: 1em, color: _kpc),
+        lq.scatter(
+          sx,
+          sy,
+          size: 2em,
+          color: white.transparentize(100%),
+          stroke: colors.fg + 1pt,
+        ),
+        lq.scatter((_kq.at(0),), (_kq.at(1),), size: 1em, color: colors.red),
       ))
-      align(center)[
-        3. vote: purple 2, green 1 → purple (brute-force: $n$ distances per query)
-      ]
-    }
-  ]
+    },
+    [
+      $k = 5$ nearest $=>$ #tg[green] (#tg[3] vs #tp[2]) \
+      $k = 3$ nearest $=>$ #tp[purple] (#tp[2] vs #tg[1])
+    ],
+
+    [$k = 3$ votes: #tp[purple 2], #tg[green 1] $=>$ point is #tp[purple]],
+  )
 ]
 
 === Scaling
 
-#todo[W10B S23 diagram
-  #let (r23, _ssep) = suiji.normal(
-    suiji.gen-rng-f(12),
-    loc: 50,
-    size: 50,
-    scale: 3,
-  )
-  #let (r23, _spet) = suiji.normal(r23, loc: 0.25, size: 50, scale: 0.06)
-  #let (r23, _vsep) = suiji.normal(r23, loc: 59, size: 50, scale: 3)
-  #let (r23, _vpet) = suiji.normal(r23, loc: 1.3, size: 50, scale: 0.15)
-  #let (r23, _isep) = suiji.normal(r23, loc: 66, size: 50, scale: 3)
-  #let (r23, _ipet) = suiji.normal(r23, loc: 2.0, size: 50, scale: 0.15)
-  #let _sepmm = _ssep + _vsep + _isep
-  #let _petcm = _spet + _vpet + _ipet
-  #let _i4labs = (
-    range(50).map(_ => 0) + range(50).map(_ => 1) + range(50).map(_ => 2)
-  )
-  #let _i4col = _i4labs.map(l => color-cycle.at(l))
-  #let _star = (59.0, 0.3)
-  #{
-    let sepz = zscore(_sepmm)
-    let petz = zscore(_petcm)
-    let sep-mean = _sepmm.sum() / _sepmm.len()
-    let sep-std = calc.sqrt(
-      _sepmm.map(x => (x - sep-mean) * (x - sep-mean)).sum() / _sepmm.len(),
-    )
-    let pet-mean = _petcm.sum() / _petcm.len()
-    let pet-std = calc.sqrt(
-      _petcm.map(x => (x - pet-mean) * (x - pet-mean)).sum() / _petcm.len(),
-    )
-    let stz = (
-      (_star.at(0) - sep-mean) / sep-std,
-      (_star.at(1) - pet-mean) / pet-std,
-    )
-    let raw-nei = _nearest-idx(
-      _sepmm.zip(_petcm),
-      (_star.at(0), _star.at(1)),
-      5,
-    )
-    let sc-nei = _nearest-idx(sepz.zip(petz), stz, 5)
-    let pane = raw => {
-      let (xs, ys, nei, qx, qy) = if raw {
-        (_sepmm, _petcm, raw-nei, _star.at(0), _star.at(1))
-      } else {
-        (sepz, petz, sc-nei, stz.at(0), stz.at(1))
-      }
-      let sx = nei.map(i => xs.at(i))
-      let sy = nei.map(i => ys.at(i))
-      let sc = nei.map(i => _i4col.at(i))
-      let mean = a => a.sum() / a.len()
-      let std = a => {
-        let m = mean(a)
-        calc.sqrt(a.map(x => (x - m) * (x - m)).sum() / a.len())
-      }
-      let planes = ()
-      for cls in range(3) {
-        let pts = _i4labs
-          .enumerate()
-          .filter(((i, l)) => l == cls)
-          .map(((i, l)) => (xs.at(i), ys.at(i)))
-        let cx = mean(pts.map(p => p.at(0)))
-        let cy = mean(pts.map(p => p.at(1)))
-        let csx = std(pts.map(p => p.at(0)))
-        let csy = std(pts.map(p => p.at(1)))
-        planes += (
-          lq.ellipse(
-            cx,
-            cy,
-            width: 2.6 * csx,
-            height: 2.6 * csy,
-            fill: color-cycle.at(cls).transparentize(80%),
-            stroke: none,
-          ),
-        )
-      }
-      diagram2dbx(
-        width: 10em,
-        height: 9em,
-        title: [#if raw { [no scaler] } else { [StandardScaler] }],
-        ..planes,
-        lq.scatter(xs, ys, size: 3pt, color: _i4col),
-        lq.place(qx, qy, text(size: 1.2em)[★]),
-      )
-    }
-    grid(
-      columns: (1fr, 1fr),
-      align: center,
-      pane(true), pane(false),
-    )
-  }
-]
+#todo[W10B S23 diagram]
 
 #todo[W10B S31..33
   #{
@@ -3544,49 +3473,7 @@ center with probability proportional to its squared distance to the nearest exis
 
 === Scaling
 
-#todo[W11A S33 diagrams
-  #{
-    let (r33, _a0) = suiji.normal(
-      suiji.gen-rng-f(30),
-      loc: 2000,
-      size: 100,
-      scale: 150,
-    )
-    let (r33, _b0) = suiji.normal(r33, loc: 3, size: 100, scale: 0.4)
-    let (r33, _a1) = suiji.normal(r33, loc: 2600, size: 100, scale: 150)
-    let (r33, _b1) = suiji.normal(r33, loc: 4, size: 100, scale: 0.4)
-    let (r33, _a2) = suiji.normal(r33, loc: 3200, size: 100, scale: 150)
-    let (r33, _b2) = suiji.normal(r33, loc: 5, size: 100, scale: 0.4)
-    let hx = _a0 + _a1 + _a2
-    let hy = _b0 + _b1 + _b2
-    let hsx = zscore(hx)
-    let hsy = zscore(hy)
-    let pane = raw => {
-      let (xs, ys) = if raw { (hx, hy) } else { (hsx, hsy) }
-      let X = xs.zip(ys)
-      let km = mltyp.k-means(X, 3, rng: suiji.gen-rng-f(20)).at(1)
-      let col = km.labels.map(l => color-cycle.at(l))
-      let cen = km.centers
-      diagram2dbx(
-        width: 10em,
-        height: 9em,
-        title: [#if raw { [unscaled] } else { [standardized] }],
-        lq.scatter(xs, ys, size: 3pt, color: col),
-        lq.scatter(
-          cen.map(c => c.at(0)),
-          cen.map(c => c.at(1)),
-          size: 6pt,
-          color: colors.black,
-        ),
-      )
-    }
-    grid(
-      columns: (1fr, 1fr),
-      align: center,
-      pane(true), pane(false),
-    )
-  }
-]
+#todo[W11A S33 diagrams]
 
 === scikit-learn
 
