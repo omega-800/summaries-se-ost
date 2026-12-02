@@ -3803,6 +3803,36 @@ for K in range(2, 11):
   - Then refit once with the chosen K and inspect ```py cluster_centers_``` and the cluster sizes.
 ]
 
+= Decision trees
+
+== Anatomy
+
+/ root node: the top node, where prediction begins
+/ internal node: asks a yes/no question about one feature, such as "Is petal
+  width $<=$ 0.8 cm?" Yes $->$ left; no $->$ right
+/ leaf: predicts the majority class among the training samples reaching that leaf
+/ tree depth: the largest number of questions on a path from the root to a leaf; here, two
+/ samples: number of training observations reaching the node.
+/ value: class counts, ordered as setosa, versicolor, virginica.
+
+#exbox(todo[W12A S8])
+
+== Functionality
+
+- Each axis is a feature; each point is a flower.
+- Each question cuts one region parallel to an axis. Each leaf gives the same predicted class and probability vector throughout its region.
+- With two features, leaf regions are rectangles. With more features, they are higher-dimensional regions.
+
+#todo[W12A S9 diagram]
+
+=== Impurity
+
+Impurity is a numerical measure of how mixed a node is.
+
+#exbox(todo[W12 S11])
+
+
+
 = Project
 
 #todo[put into appropriate sections, add pipeline (MathFML?)]
