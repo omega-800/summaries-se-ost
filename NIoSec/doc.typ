@@ -4514,3 +4514,110 @@ Today: Matter smart-home devices are commissioned via BLE and then join Wi-Fi or
 )
 
 #todo[W11 S48..]
+
+= Privacy and Anonymity
+
+/ The Internet is public: Machines on the LAN may see your traffic, Routers see all traffic passing through them
+/ Routing information is public: IP headers identify source and destination, Even a passive observer sees who talks to whom
+/ Web surfing leaves traces: Logs on web servers and mail transfer agents, ISP
+  monitoring, often mandated by law, Transit monitoring by routers and gateways
+/ Encryption hides no identities: Hides the payload, not the routing
+  information. IPsec tunnel mode still reveals the gateways' IP addresses
+
+Consequence: encryption alone does not hide who talks to whom.
+
+== Privacy
+
+Privacy is the right of the individual to control his/her personal data.
+
+=== Privacy under threat
+
+Personal data is valuable – it can be used to profile, target and influence people.
+
+/ Profiling: Cambridge Analytica (2018): harvested data of up to 87 million
+  Facebook users via a quiz app, Built psychological profiles and sold them to political campaigns
+/ Targeted advertising: Traits like age, gender, income and education assign you
+  to a target group with the promise to reach the right audience with fewer resources
+/ Trolls and fake accounts: Fake "genuine" users spread false information and push a political
+  agenda. Red flags: new account, short history, no personal info, many posts in a short time
+
+=== Context
+
+Regulations:
+- EU Regulation 2016/679 (General Data Protection Regulation, GDPR)
+- Bundesgesetz über den Datenschutz (DSG, SR 235.1) of 19 June 1992, totally revised version in force since 1 September 2023
+
+/ Data Minimization ("Hard" Privacy): Subject provides as little data as possible, reduce as
+  much as possible the need to trust other entities, example: anonymity
+/ Trusted Controller ("Soft" Privacy): Data subject provides his/her data, data controller
+  responsible for its protection
+
+=== EU General Data Protection Regulation (EU GDPR)
+
+Two categories of compliance for companies under the GDPR (companies doing
+business in or collecting/processing data from the EU):
+
+/ Data Protection: Keeping data safe from unauthorized access.
+/ Data Privacy: Empowering users to decide who can process their data and for what purpose.
+
+If you process personal data, you must follow seven principles (Art. 5):
+#table(
+  columns: (auto, 1fr),
+  [Principle], [What it means],
+  [Lawfulness, fairness, transparency],
+  [Processing must be lawful, fair and transparent to the data subject.],
+
+  [Purpose limitation],
+
+  [Process data only for the legitimate purposes stated explicitly at collection.],
+  [Data minimization],
+
+  [Collect and process only as much data as necessary for those purposes.],
+  [Accuracy],
+
+  [Keep personal data accurate and up to date.], [Storage limitation],
+  [Store identifying data only as long as necessary for the purpose.],
+  [Integrity and confidentiality],
+
+  [Ensure appropriate security, integrity and confidentiality (e.g., encryption).],
+  [Accountability],
+
+  [The controller must be able to demonstrate compliance with all principles.],
+)
+
+
+#table(
+  columns: (auto, 1fr),
+  table.cell(colspan: 2)[Data subjects have the right],
+
+  [to be informed],
+  [Concise, clear and plain language; info per Art. 13/14 (incl. automated decisions, profiling)],
+  [of access],
+  [Confirmation and a copy of one’s data (Art. 15)],
+  [to rectification],
+  [Have inaccurate data corrected (Art. 16)],
+  [to erasure],
+  [Have data deleted – “right to be forgotten” (Art. 17)],
+  [to restrict processing],
+  [Limit processing, e.g., while accuracy is disputed (Art. 18)],
+  [to data portability],
+  [Common, machine-readable format; transfer to another controller, even a competitor (Art. 20)],
+  [to object],
+  [Object to processing, e.g., for direct marketing (Art. 21)],
+  [on automated decision-making],
+  [No decision based solely on automated processing with significant effects (Art. 22)],
+)
+
+=== Consent
+
+/ Freely given, specific, informed, unambiguous: The four conditions of valid consent.
+/ Clear request: Clearly distinguishable from other matters, in clear and plain language.
+/ Withdrawable at any time: You must honor it – you can’t switch to another legal basis instead.
+/ Children: Under 16 (13–16, depending on the member state): parental consent needed.
+
+=== EU-US Data Privacy Framework
+
+Framework for transferring personal data from the EU to the US.
+Idea: transfers are allowed if the level of protection is as good as in the EU.
+
+#todo[W12 S16..]
