@@ -43,11 +43,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795622601,
-        "narHash": "sha256-BKbKQmnuLLzjLNubU8Bz+RUHFwOo4NS2hr0D7Oc0/xE=",
+        "lastModified": 1796219276,
+        "narHash": "sha256-6lkZ5reG5ZuePpe0xjT8WD7//Zx3+QuNptusJW2Uzz0=",
         "owner": "omega-800",
         "repo": "mltyp",
-        "rev": "07d3ba23522493160a5307b2e46960e8ba0fbb59",
+        "rev": "0d51149a87842d6c64389ce52c1894d6db65d67d",
         "type": "github"
       },
       "original": {

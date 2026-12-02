@@ -2564,11 +2564,11 @@ Iterator-Methoden:
     align: center + horizon,
     diagram(
       spacing: 2em,
-      ccn((1, 0), $v$),
+      bnode((1, 0), $v$),
       edge(label: $a$),
       edge((2, 1), label: $b$, label-side: left),
-      ccn((0, 1), $u$),
-      ccn((2, 1), $w$),
+      bnode((0, 1), $u$),
+      bnode((2, 1), $w$),
     ),
     {
       let cnode = node.with(
@@ -2694,11 +2694,11 @@ iterieren, um die Inzidenten zu finden.
     align: center + horizon,
     diagram(
       spacing: 2em,
-      ccn((1, 0), $v$),
+      bnode((1, 0), $v$),
       edge(label: $a$),
       edge((2, 1), label: $b$, label-side: left),
-      ccn((0, 1), $u$),
-      ccn((2, 1), $w$),
+      bnode((0, 1), $u$),
+      bnode((2, 1), $w$),
     ),
     {
       let cnode = node.with(
@@ -2862,11 +2862,11 @@ Erweitert die Kantenlisten Struktur mit:
     align: center + horizon,
     diagram(
       spacing: 2em,
-      ccn((1, 0), $v$),
+      bnode((1, 0), $v$),
       edge(label: $a$),
       edge((2, 1), label: $b$, label-side: left),
-      ccn((0, 1), $u$),
-      ccn((2, 1), $w$),
+      bnode((0, 1), $u$),
+      bnode((2, 1), $w$),
     ),
     {
       let cnode = node.with(
@@ -3190,3 +3190,751 @@ Subgraph, welcher auch ein Wald ist.
     bnode((4, 1)),
   ),
 ))
+
+= Suchalgorithmen
+
+== Depth-First Search (DFS)
+
+Depth-First Search (DFS) ist eine allgemeine Technik für die Traversierung eines
+Graphen.
+
+Eine DFS Traversierung eines Graphen $G$
+- besucht alle Vertizes und Kanten von $G$
+- bestimmt, ob $G$ verbunden ist
+- berechnet / bestimmt die verbundenen Komponenten von $G$
+- berechnet einen aufspannenden Wald von $G$
+
+DFS kann man auch
+erweitern, um andere
+Graphenprobleme zu lösen:
+- Finden und Ausgeben eines Pfades zwischen zwei gegebenen Vertizes
+- Finden von Zyklen in Graphen
+
+Depth-First Search entspricht in etwa der Euler-Tour bei binären Bäumen.
+
+=== Algorithmus
+
+Der Algorithmus benutzt einen Mechanismus, um "Labels" auf Kanten und Vertizes zu setzen.
+
+```java
+void dfs(Graph<V> graph) {
+  for (Vertex<V> u : graph.vertices())
+    vertexMap.put(u, VertexLabelDFS.UNEXPLORED);
+  for (Edge e : graph.edges())
+    edgeMap.put(e, EdgeLabelDFS.UNEXPLORED);
+  for (Vertex<V> v : graph.vertices())
+    if (vertexMap.get(v) == VertexLabelDFS.UNEXPLORED)
+      dfs(graph, v);
+}
+void dfs(Graph<V> graph, Vertex<V> v) {
+  vertexMap.put(v, VertexLabelDFS.VISITED);
+  for (Edge e : graph.incidentEdges(v)) {
+    if (edgeMap.get(e) != EdgeLabelDFS.UNEXPLORED) continue;
+    Vertex<V> o = graph.opposite(v, e);
+    if (vertexMap.get(o) == VertexLabelDFS.VISITED) {
+      edgeMap.put(e, EdgeLabelDFS.BACK);
+      continue;
+    }
+    edgeMap.put(e, EdgeLabelDFS.DISCOVERY);
+    dfs(graph, o);
+  }
+}
+```
+
+#exbox(breakable: true, grid(
+  columns: 4,
+  grid(
+    columns: 2,
+    align: horizon,
+    grid.cell(stroke: 1pt, [A], inset: .5em), [unexplored vertex],
+    grid.cell(stroke: 1pt, fill: colors-l.darkblue, [A], inset: .5em),
+    [visited vertex],
+    [*$-$*], [unexplored edge],
+    [*$td(->)$*], [discovery edge],
+    [*$tg(->)$*], [back edge],
+  ),
+
+  ..(
+    diagram(
+      bnode((0, 1), [B]),
+      edge((1, 0), stroke: colors.darkblue, "<|-"),
+      edge((1, 2)),
+      bbn((1, 0), [A]),
+      edge((4, 1), shift: .1),
+      edge((1, 2)),
+      edge((2, 1)),
+      bnode((1, 2), [C]),
+      edge((4, 1), shift: -.1),
+      edge((2, 1)),
+      bnode((2, 1), [D]),
+      bnode((4, 1), [E]),
+    ),
+    diagram(
+      bbn((0, 1), [B]),
+      edge((1, 0), stroke: colors.darkblue, "<|-"),
+      edge((1, 2), stroke: colors.darkblue, "-|>"),
+      bbn((1, 0), [A]),
+      edge((4, 1), shift: .1),
+      edge((1, 2)),
+      edge((2, 1)),
+      bnode((1, 2), [C]),
+      edge((4, 1), shift: -.1),
+      edge((2, 1)),
+      bnode((2, 1), [D]),
+      bnode((4, 1), [E]),
+    ),
+    diagram(
+      bbn((0, 1), [B]),
+      edge((1, 0), stroke: colors.darkblue, "<|-"),
+      edge((1, 2), stroke: colors.darkblue, "-|>"),
+      bbn((1, 0), [A]),
+      edge((4, 1), shift: .1),
+      edge((1, 2), stroke: colors.green, "<|--"),
+      edge((2, 1)),
+      bbn((1, 2), [C]),
+      edge((4, 1), shift: -.1),
+      edge((2, 1)),
+      bnode((2, 1), [D]),
+      bnode((4, 1), [E]),
+    ),
+    diagram(
+      bbn((0, 1), [B]),
+      edge((1, 0), stroke: colors.darkblue, "<|-"),
+      edge((1, 2), stroke: colors.darkblue, "-|>"),
+      bbn((1, 0), [A]),
+      edge((4, 1), shift: .1),
+      edge((1, 2), stroke: colors.green, "<|--"),
+      edge((2, 1)),
+      bbn((1, 2), [C]),
+      edge((4, 1), shift: -.1),
+      edge((2, 1), stroke: colors.darkblue, "-|>"),
+      bnode((2, 1), [D]),
+      bnode((4, 1), [E]),
+    ),
+    diagram(
+      bbn((0, 1), [B]),
+      edge((1, 0), stroke: colors.darkblue, "<|-"),
+      edge((1, 2), stroke: colors.darkblue, "-|>"),
+      bbn((1, 0), [A]),
+      edge((4, 1), shift: .1),
+      edge((1, 2), stroke: colors.green, "<|--"),
+      edge((2, 1), stroke: colors.green, "<|--"),
+      bbn((1, 2), [C]),
+      edge((4, 1), shift: -.1),
+      edge((2, 1), stroke: colors.darkblue, "-|>"),
+      bbn((2, 1), [D]),
+      bnode((4, 1), [E]),
+    ),
+    diagram(
+      bbn((0, 1), [B]),
+      edge((1, 0), stroke: colors.darkblue, "<|-"),
+      edge((1, 2), stroke: colors.darkblue, "-|>"),
+      bbn((1, 0), [A]),
+      edge((4, 1), shift: .1),
+      edge((1, 2), stroke: colors.green, "<|--"),
+      edge((2, 1), stroke: colors.green, "<|--"),
+      bbn((1, 2), [C]),
+      edge((4, 1), stroke: colors.darkblue, "-|>", shift: -.1),
+      edge((2, 1), stroke: colors.darkblue, "-|>"),
+      bbn((2, 1), [D]),
+      bnode((4, 1), [E]),
+    ),
+    diagram(
+      bbn((0, 1), [B]),
+      edge((1, 0), stroke: colors.darkblue, "<|-"),
+      edge((1, 2), stroke: colors.darkblue, "-|>"),
+      bbn((1, 0), [A]),
+      edge((4, 1), stroke: colors.green, "<|--", shift: .1),
+      edge((1, 2), stroke: colors.green, "<|--"),
+      edge((2, 1), stroke: colors.green, "<|--"),
+      bbn((1, 2), [C]),
+      edge((4, 1), stroke: colors.darkblue, "-|>", shift: -.1),
+      edge((2, 1), stroke: colors.darkblue, "-|>"),
+      bbn((2, 1), [D]),
+      bbn((4, 1), [E]),
+    ),
+  )
+    .enumerate()
+    .map(((i, e)) => [#e\ #align(center, text(size: 1.5em, [#{ i + 1 }]))]),
+))
+
+=== Labyrinth
+
+Der DFS Algorithmus ähnelt der klassischen Strategie zur Erkundung eines
+Labyrinths.
+- wir markieren jede besuchte Kreuzung, Ecke und Sackgasse (Vertex)
+- wir markieren jeden besuchten Korridor (Kante)
+- wir notieren den Rückweg zum Eingang (Start Vertex) ($->$ Rekursion auf dem Stack)
+
+#todo[W12 S6]
+
+=== Eigenschaften
+
+$"DFS"(G, v)$ besucht alle Vertizes und Kanten in der verbundenen Komponente
+von $G$ beginnend bei $v$.
+
+Die von $"DFS"(G, v)$ markierten, besuchten Kanten bilden einen aufspannenden Baum für die
+verbundene Komponente von $G$ beginnend bei $v$.
+
+=== Analyse
+
+Setzen/Lesen eines Vertex-/Kanten-Labels benötigt $O(1)$ Zeit.
+
+Jeder Vertex wird zweimal markiert:
+- zuerst als UNEXPLORED
+- dann als #td[VISITED]
+
+Jede Kante wird zweimal markiert:
+- zuerst als UNEXPLORED
+- dann als #td[DISCOVERY] oder #tg[BACK]
+
+Die Methode ```java incidentEdges()``` wird pro Vertex einmal aufgerufen.
+
+DFS benötigt $O(n + m)$ Zeit, sofern der Graph mithilfe seiner
+Adjazenzlisten-Struktur dargestellt wird.
+Es gilt: $sum_v deg(v) = 2 m$.
+
+#todo[W12 S8]
+
+=== Pfade finden
+
+Wir können den DFS Algorithmus spezialisieren, um einen Pfad zwischen zwei
+gegebenen Vertizes $u$ und $z$ zu finden:
+- Zuerst rufen wir $"DFS"(G, u)$ mit $u$ als Startvertex auf.
+- Mithilfe eines Stacks $S$ merken wir uns den Pfad zwischen
+  dem Startvertex und dem aktuellen Vertex.
+- Sobald wir den Zielvertex $z$ gefunden haben, geben wir
+  den Pfad mithilfe des Stacks aus.
+
+#todo[W12 S9 code]
+
+=== Zyklen finden
+
+Wir können den DFS Algorithmus spezialisieren, um einfache Zyklen zu finden:
+- Mithilfe eines Stacks $S$ merken wir uns den Pfad zwischen dem Startvertex und dem aktuellen Vertex.
+- Sobald wir auf eine $"Back-Edge"(v, w)$ treffen, geben wir den Zyklus als Teil des Stacks aus:
+  vom obersten Stackelement bis zum Vertex $w$.
+
+#todo[W12 S10 code]
+
+// === Performance
+//
+// DFS auf einem Graphen mit $n$ Vertizes und $m$ Kanten benötigt $O(n + m)$ Zeit
+
+== Breadth-First Search (BFS)
+
+Breadth-First Search (BFS) ist eine generelle Technik für die Traversierung
+eines Graphen.
+
+Eine BFS Traversierung eines
+Graphen $G$
+- besucht alle Vertizes und alle Kanten von $G$
+- bestimmt, ob $G$ verbunden ist
+- berechnet / bestimmt die verbundene Komponenten von $G$
+- berechnet einen aufspannenden Wald von $G$
+
+BFS kann man auch erweitern, um andere Graphenprobleme zu lösen:
+- Finden und Ausgeben eines Pfades mit einer minimalen Anzahl Kanten zwischen zwei gegebenen Vertizes.
+- Finden von einfachen Zyklen, falls es solche gibt
+
+=== Algorithmus
+
+Der Algorithmus benutzt auch einen Mechanismus, um "Labels" auf Kanten und Vertizes zu setzen.
+
+```java
+void bfs(Graph<V> graph) {
+  for (Vertex<V> u : graph.vertices())
+    vertexMap.put(u, VertexLabelBFS.UNEXPLORED);
+  for (Edge e : graph.edges())
+    edgeMap.put(e, EdgeLabelBFS.UNEXPLORED);
+  for (Vertex<V> v : graph.vertices())
+    if (vertexMap.get(v) == VertexLabelBFS.UNEXPLORED)
+      dfs(graph, v);
+}
+void dfs(Graph<V> graph, Vertex<V> s) {
+  ArrayList<LinkedList<Vertex<V>>> lists = new ArrayList<>();
+  LinkedList<Vertex<V>> cur = new LinkedList<>();
+  vertexMap.put(s, VertexLabelBFS.VISITED);
+  cur.add(s);
+  lists.add(cur);
+  while (true) {
+    LinkedList<Vertex<V>> l = new LinkedList<>();
+    for (Vertex<V> v : cur)
+      for (Edge e : graph.incidentEdges(v)) {
+        if (edgeMap.get(e) != EdgeLabelBFS.UNEXPLORED) continue;
+        Vertex<V> o = graph.opposite(v, e);
+        if (vertexMap.get(o) == VertexLabelBFS.VISITED) {
+          edgeMap.put(e, EdgeLabelBFS.CROSS);
+          continue;
+        }
+        edgeMap.put(e, EdgeLabelBFS.DISCOVERY);
+        l.add(o);
+      }
+    if (l.size() > 0) lists.add(l);
+    else break;
+    cur = l;
+  }
+}
+```
+
+#exbox(breakable: true, grid(
+  columns: 3,
+  grid(
+    columns: 2,
+    align: horizon,
+    grid.cell(stroke: 1pt, [A], inset: .5em), [unexplored vertex],
+    grid.cell(stroke: 1pt, fill: colors-l.darkblue, [A], inset: .5em),
+    [visited vertex],
+    [*$-$*], [unexplored edge],
+    [*$td(->)$*], [discovery edge],
+    [*$tg(->)$*], [back edge],
+  ),
+
+  ..(
+    diagram(
+      nbn((0, 0), $L_0$),
+      node(
+        enclose: ((0, 0), <a>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((-1, 1), $L_1$),
+      node(
+        enclose: ((-1, 1), <b>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+
+      bbn((0, 1), [B], name: <b>),
+      edge(<b>, <c>),
+      edge(<b>, <a>, stroke: colors.darkblue, "<|-"),
+      edge(<b>, <e>),
+      bbn((1, 0), [A], name: <a>),
+      edge(<a>, <d>, shift: .1),
+      edge(<a>, <c>),
+      bnode((1, 2), [E], name: <e>),
+      edge(<e>, <c>),
+      bnode((3, 2), [F], name: <f>),
+      edge(<f>, <c>),
+      edge(<f>, <d>),
+      bnode((2, 1), [C], name: <c>),
+      edge(<c>, <d>),
+      bnode((4, 1), [D], name: <d>),
+    ),
+
+    diagram(
+      nbn((0, 0), $L_0$),
+      node(
+        enclose: ((0, 0), <a>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((-1, 1), $L_1$),
+      node(
+        enclose: ((-1, 1), <b>, <c>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+
+      bbn((0, 1), [B], name: <b>),
+      edge(<b>, <c>),
+      edge(<b>, <a>, stroke: colors.darkblue, "<|-"),
+      edge(<b>, <e>),
+      bbn((1, 0), [A], name: <a>),
+      edge(<a>, <d>, shift: .1),
+      edge(<a>, <c>, stroke: colors.darkblue, "-|>"),
+      bnode((1, 2), [E], name: <e>),
+      edge(<e>, <c>),
+      bnode((3, 2), [F], name: <f>),
+      edge(<f>, <c>),
+      edge(<f>, <d>),
+      bbn((2, 1), [C], name: <c>),
+      edge(<c>, <d>),
+      bnode((4, 1), [D], name: <d>),
+    ),
+
+    diagram(
+      nbn((0, 0), $L_0$),
+      node(
+        enclose: ((0, 0), <a>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((-1, 1), $L_1$),
+      node(
+        enclose: ((-1, 1), <b>, <c>, <d>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+
+      bbn((0, 1), [B], name: <b>),
+      edge(<b>, <c>),
+      edge(<b>, <a>, stroke: colors.darkblue, "<|-"),
+      edge(<b>, <e>),
+      bbn((1, 0), [A], name: <a>),
+      edge(<a>, <d>, stroke: colors.darkblue, "-|>", shift: .1),
+      edge(<a>, <c>, stroke: colors.darkblue, "-|>"),
+      bnode((1, 2), [E], name: <e>),
+      edge(<e>, <c>),
+      bnode((3, 2), [F], name: <f>),
+      edge(<f>, <c>),
+      edge(<f>, <d>),
+      bbn((2, 1), [C], name: <c>),
+      edge(<c>, <d>),
+      bbn((4, 1), [D], name: <d>),
+    ),
+    diagram(
+      nbn((0, 0), $L_0$),
+      node(
+        enclose: ((0, 0), <a>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((-1, 1), $L_1$),
+      node(
+        enclose: ((-1, 1), <b>, <c>, <d>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+
+      bbn((0, 1), [B], name: <b>),
+      edge(<b>, <c>, stroke: colors.green, "--|>"),
+      edge(<b>, <a>, stroke: colors.darkblue, "<|-"),
+      edge(<b>, <e>),
+      bbn((1, 0), [A], name: <a>),
+      edge(<a>, <d>, stroke: colors.darkblue, "-|>", shift: .1),
+      edge(<a>, <c>, stroke: colors.darkblue, "-|>"),
+      bnode((1, 2), [E], name: <e>),
+      edge(<e>, <c>),
+      bnode((3, 2), [F], name: <f>),
+      edge(<f>, <c>),
+      edge(<f>, <d>),
+      bbn((2, 1), [C], name: <c>),
+      edge(<c>, <d>),
+      bbn((4, 1), [D], name: <d>),
+    ),
+    diagram(
+      nbn((0, 0), $L_0$),
+      node(
+        enclose: ((0, 0), <a>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((-1, 1), $L_1$),
+      node(
+        enclose: ((-1, 1), <b>, <c>, <d>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((0, 2), $L_2$),
+      node(
+        enclose: ((0, 2), <e>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+
+      bbn((0, 1), [B], name: <b>),
+      edge(<b>, <c>, stroke: colors.green, "--|>"),
+      edge(<b>, <a>, stroke: colors.darkblue, "<|-"),
+      edge(<b>, <e>, stroke: colors.darkblue, "-|>"),
+      bbn((1, 0), [A], name: <a>),
+      edge(<a>, <d>, stroke: colors.darkblue, "-|>", shift: .1),
+      edge(<a>, <c>, stroke: colors.darkblue, "-|>"),
+      bbn((1, 2), [E], name: <e>),
+      edge(<e>, <c>),
+      bnode((3, 2), [F], name: <f>),
+      edge(<f>, <c>),
+      edge(<f>, <d>),
+      bbn((2, 1), [C], name: <c>),
+      edge(<c>, <d>),
+      bbn((4, 1), [D], name: <d>),
+    ),
+    diagram(
+      nbn((0, 0), $L_0$),
+      node(
+        enclose: ((0, 0), <a>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((-1, 1), $L_1$),
+      node(
+        enclose: ((-1, 1), <b>, <c>, <d>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((0, 2), $L_2$),
+      node(
+        enclose: ((0, 2), <e>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+
+      bbn((0, 1), [B], name: <b>),
+      edge(<b>, <c>, stroke: colors.green, "--|>"),
+      edge(<b>, <a>, stroke: colors.darkblue, "<|-"),
+      edge(<b>, <e>, stroke: colors.darkblue, "-|>"),
+      bbn((1, 0), [A], name: <a>),
+      edge(<a>, <d>, stroke: colors.darkblue, "-|>", shift: .1),
+      edge(<a>, <c>, stroke: colors.darkblue, "-|>"),
+      bbn((1, 2), [E], name: <e>),
+      edge(<e>, <c>),
+      bnode((3, 2), [F], name: <f>),
+      edge(<f>, <c>),
+      edge(<f>, <d>),
+      bbn((2, 1), [C], name: <c>),
+      edge(<c>, <d>, stroke: colors.green, "--|>"),
+      bbn((4, 1), [D], name: <d>),
+    ),
+    diagram(
+      nbn((0, 0), $L_0$),
+      node(
+        enclose: ((0, 0), <a>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((-1, 1), $L_1$),
+      node(
+        enclose: ((-1, 1), <b>, <c>, <d>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((0, 2), $L_2$),
+      node(
+        enclose: ((0, 2), <e>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+
+      bbn((0, 1), [B], name: <b>),
+      edge(<b>, <c>, stroke: colors.green, "--|>"),
+      edge(<b>, <a>, stroke: colors.darkblue, "<|-"),
+      edge(<b>, <e>, stroke: colors.darkblue, "-|>"),
+      bbn((1, 0), [A], name: <a>),
+      edge(<a>, <d>, stroke: colors.darkblue, "-|>", shift: .1),
+      edge(<a>, <c>, stroke: colors.darkblue, "-|>"),
+      bbn((1, 2), [E], name: <e>),
+      edge(<e>, <c>, stroke: colors.green, "<|--"),
+      bnode((3, 2), [F], name: <f>),
+      edge(<f>, <c>),
+      edge(<f>, <d>),
+      bbn((2, 1), [C], name: <c>),
+      edge(<c>, <d>, stroke: colors.green, "--|>"),
+      bbn((4, 1), [D], name: <d>),
+    ),
+    diagram(
+      nbn((0, 0), $L_0$),
+      node(
+        enclose: ((0, 0), <a>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((-1, 1), $L_1$),
+      node(
+        enclose: ((-1, 1), <b>, <c>, <d>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((0, 2), $L_2$),
+      node(
+        enclose: ((0, 2), <e>, <f>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+
+      bbn((0, 1), [B], name: <b>),
+      edge(<b>, <c>, stroke: colors.green, "--|>"),
+      edge(<b>, <a>, stroke: colors.darkblue, "<|-"),
+      edge(<b>, <e>, stroke: colors.darkblue, "-|>"),
+      bbn((1, 0), [A], name: <a>),
+      edge(<a>, <d>, stroke: colors.darkblue, "-|>", shift: .1),
+      edge(<a>, <c>, stroke: colors.darkblue, "-|>"),
+      bbn((1, 2), [E], name: <e>),
+      edge(<e>, <c>, stroke: colors.green, "<|--"),
+      bbn((3, 2), [F], name: <f>),
+      edge(<f>, <c>, stroke: colors.darkblue, "<|-"),
+      edge(<f>, <d>),
+      bbn((2, 1), [C], name: <c>),
+      edge(<c>, <d>, stroke: colors.green, "--|>"),
+      bbn((4, 1), [D], name: <d>),
+    ),
+
+    diagram(
+      nbn((0, 0), $L_0$),
+      node(
+        enclose: ((0, 0), <a>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((-1, 1), $L_1$),
+      node(
+        enclose: ((-1, 1), <b>, <c>, <d>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+      nbn((0, 2), $L_2$),
+      node(
+        enclose: ((0, 2), <e>, <f>),
+        inset: 3pt,
+        fill: colors-l.comment,
+        stroke: .5pt,
+      ),
+
+      bbn((0, 1), [B], name: <b>),
+      edge(<b>, <c>, stroke: colors.green, "--|>"),
+      edge(<b>, <a>, stroke: colors.darkblue, "<|-"),
+      edge(<b>, <e>, stroke: colors.darkblue, "-|>"),
+      bbn((1, 0), [A], name: <a>),
+      edge(<a>, <d>, stroke: colors.darkblue, "-|>", shift: .1),
+      edge(<a>, <c>, stroke: colors.darkblue, "-|>"),
+      bbn((1, 2), [E], name: <e>),
+      edge(<e>, <c>, stroke: colors.green, "<|--"),
+      bbn((3, 2), [F], name: <f>),
+      edge(<f>, <c>, stroke: colors.darkblue, "<|-"),
+      edge(<f>, <d>, stroke: colors.green, "<|--"),
+      bbn((2, 1), [C], name: <c>),
+      edge(<c>, <d>, stroke: colors.green, "--|>"),
+      bbn((4, 1), [D], name: <d>),
+    ),
+  )
+    .enumerate()
+    .map(((i, e)) => [#e\ #align(center, text(size: 1.5em, [#{ i + 1 }]))]),
+))
+
+=== Eigenschaften
+
+/ $G_s$: verbundene Komponente von $s$ ($s$: Start-Vertex)
+
+$"BFS"(G, s)$ besucht alle Vertizes und Kanten in $G_s$.
+
+Die Discovery-Kanten von $"BFS"(G, s)$ bilden einen aufspannenden Baum $T_s$ von $G_s$.
+
+Für jeden Vertex $v$ in $L_i$ gilt:
+- der Pfad in $T_s$ von $s$ nach $v$ besitzt $i$ Kanten.
+- jeder Pfad von $s$ nach $v$ in $G_s$ besitzt mindestens $i$ Kanten.
+
+=== Analyse
+
+Setzen/Lesen eines Vertex-/Kanten-Labels benötigt $O(1)$ Zeit.
+
+Jeder Vertex wird zweifach markiert:
+- als UNEXPLORED
+- oder als #td[VISITED]
+
+Jede Kante wird zweifach markiert:
+- als UNEXPLORED
+- oder als #td[DISCOVERY] oder #tg[BACK]
+
+Jeder Vertex wird einmal in die Sequenz $L_i$ eingetragen.
+
+Die Methode ```java incidentEdges()``` wird pro Vertex einmal aufgerufen.
+
+BFS benötigt $O(n + m)$ Zeit, sofern der Graph mithilfe seiner
+Adjazenzlisten-Struktur dargestellt wird.
+Es gilt: $sum_v deg(v) = 2 m$.
+
+=== Applikationen
+
+Wir können die BFS Traversierung eines Graphen $G$ benutzen, um folgende Probleme
+in $O(n + m)$ Zeit zu lösen:
+
+- bestimmen der verbundenen Komponenten von $G$
+- bestimmen eines aufspannenden Waldes von $G$
+- bestimmen eines einfachen Zyklus in $G$, oder bestimmen, ob $G$ ein Wald ist.
+- bei zwei gegebenen Vertizes von $G$: finden eines Pfades in $G$ zwischen den
+  beiden Vertizes mit minimaler Anzahl Kanten oder bestimmen, ob ein solcher Pfad existiert.
+
+// === Performance
+//
+// BFS auf einem Graphen mit $n$ Vertizes und $m$ Kanten benötigt $O(n + m)$ Zeit.
+
+== DFS vs BFS
+
+#todo[W12 S10,11]
+
+#table(
+  columns: (auto, 1fr, 1fr),
+  [Anwendung], [DFS], [BFS],
+  [Aufspannender Wald, Verbundene Komponenten, Pfade, Zyklen], cg, cg,
+
+  [Kürzester Pfad], cr, cg,
+)
+
+/ Rückwärtskante (DFS): Back Edge $(v, w)$ -- $w$ ist ein Vorfahre von $v$ im
+  Baum der der Suchkanten \
+  #diagram(
+    bbn((0, 1), [B]),
+    edge((1, 0), stroke: colors.darkblue, "<|-"),
+    edge((1, 2), stroke: colors.darkblue, "-|>"),
+    bbn((1, 0), [A]),
+    edge((4, 1), stroke: colors.green, "<|--", shift: .1),
+    edge((1, 2), stroke: colors.green, "<|--"),
+    edge((2, 1), stroke: colors.green, "<|--"),
+    bbn((1, 2), [C]),
+    edge((4, 1), stroke: colors.darkblue, "-|>", shift: -.1),
+    edge((2, 1), stroke: colors.darkblue, "-|>"),
+    bbn((2, 1), [D]),
+    bbn((4, 1), [E]),
+  )
+/ Kreuzungskante (BFS): Cross Edge $(v, w)$ -- $w$ ist auf der selben Stufe wie
+  $v$ oder auf dem nächsten Level im Discovery-Kantenbaum \
+  #diagram(
+    nbn((0, 0), $L_0$),
+    node(
+      enclose: ((0, 0), <a>),
+      inset: 3pt,
+      fill: colors-l.comment,
+      stroke: .5pt,
+    ),
+    nbn((-1, 1), $L_1$),
+    node(
+      enclose: ((-1, 1), <b>, <c>, <d>),
+      inset: 3pt,
+      fill: colors-l.comment,
+      stroke: .5pt,
+    ),
+    nbn((0, 2), $L_2$),
+    node(
+      enclose: ((0, 2), <e>, <f>),
+      inset: 3pt,
+      fill: colors-l.comment,
+      stroke: .5pt,
+    ),
+
+    bbn((0, 1), [B], name: <b>),
+    edge(<b>, <c>, stroke: colors.green, "--|>"),
+    edge(<b>, <a>, stroke: colors.darkblue, "<|-"),
+    edge(<b>, <e>, stroke: colors.darkblue, "-|>"),
+    bbn((1, 0), [A], name: <a>),
+    edge(<a>, <d>, stroke: colors.darkblue, "-|>", shift: .1),
+    edge(<a>, <c>, stroke: colors.darkblue, "-|>"),
+    bbn((1, 2), [E], name: <e>),
+    edge(<e>, <c>, stroke: colors.green, "<|--"),
+    bbn((3, 2), [F], name: <f>),
+    edge(<f>, <c>, stroke: colors.darkblue, "<|-"),
+    edge(<f>, <d>, stroke: colors.green, "<|--"),
+    bbn((2, 1), [C], name: <c>),
+    edge(<c>, <d>, stroke: colors.green, "--|>"),
+    bbn((4, 1), [D], name: <d>),
+  )

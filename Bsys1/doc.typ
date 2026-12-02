@@ -4542,7 +4542,6 @@ Intel x86 = 32-Bit-Vorläufer der Intel 64 Architektur.
 Jeder Page-Table-Eintrag hat 32 Bit.
 
 Unterstes Bit = P-Bit ("Present"), entspricht dem Used-Bit von vorhin.
-
 Das P-Bit definiert das Layout der Page:
 #{
   let node = node.with(width: 11em)
@@ -4555,7 +4554,29 @@ Das P-Bit definiert das Layout der Page:
     [MMU kann direkt übersetzen, Layout der Page ist MMU-spezifisch],
     [MMU wirft Interrupt und schaut andere Bits nicht an],
 
-    todo[W12 S10 diagram], todo[W12 S11 diagram],
+    align(center, {
+      diagram(
+        spacing: (0pt, .5em),
+        hbn((0, 0), width: 8em, height: 2em, [Frame Number]),
+        hbn((1, 0), width: 2em, height: 2em, [...]),
+        hbn((3, 0), width: 1em, height: 2em),
+        hbn((4, 0), width: 1em, height: 2em, [D]),
+        hbn((5, 0), width: 1em, height: 2em, [A]),
+        hbn((6, 0), width: 1em, height: 2em),
+        hbn((7, 0), width: 1em, height: 2em),
+        hbn((8, 0), width: 1em, height: 2em),
+        hbn((9, 0), width: 1em, height: 2em),
+        hbn((10, 0), width: 1em, height: 2em, [1], fill: colors-l.darkblue),
+      )
+    }),
+    align(center, {
+      diagram(
+        spacing: (0pt, .5em),
+        hbn((1, 0), width: 16em, height: 2em, [Page Location Information]),
+        hbn((2, 0), width: 1em, height: 2em, [0], fill: colors-l.darkblue),
+      )
+    }),
+
     [
       - MMU setzt A-Bit ("Accessed") bei jedem Zugriff auf Page
       - MMU setzt D-Bit ("Dirty") bei jedem Schreibzugriff auf Page
@@ -4569,33 +4590,46 @@ Das P-Bit definiert das Layout der Page:
   )
 }
 
-#todo({
-  [W12 S12]
+#{
   let (start, end, decide, desc, next, yes, no) = fletcher-state-diag-elems(
     height: 4em,
     width: 10em,
   )
+  let decide = decide.with(height: 3em, width: 8em)
   align(center, diagram(
-    spacing: (5em, 4em),
-    start((0, 0), [Zugriff auf virtuelle\ Adresse]),
+    spacing: (6em, 3em),
+    node((-.75, 0), rotate(-90deg, reflow: true)[*Prozess*], stroke: none),
+    node((-.75, 1), rotate(-90deg, reflow: true)[*MMU*], stroke: none),
+    node((-.75, 2.5), rotate(-90deg, reflow: true)[*OS*], stroke: none),
+    node(enclose: ((-.75, 0), (2, 0))),
+    node(enclose: ((-.75, 1), (2, 1))),
+    node(enclose: ((-.75, 2.5), (0, 3), (2, 2))),
+
+    start((0, 0), [Zugriff auf virtuelle\ Adresse], name: <z>),
+    next(<z>, <b>),
+    desc((0, 1), [Bestimme Page\ Table Eintrag E], name: <b>),
     next(),
-    desc((0, 1), [Bestimme Page\ Table Eintrag E]),
-    next(),
-    decide((1, 1), [P-Bit in E auf 1?]),
+    decide((1, 1), [P-Bit in E auf 1?], name: <p>),
     yes(),
-    no((1, 2)),
-    desc((2, 1), [Übersetze virtuelle \ in reale Adresse, \
-      lege diese auf \ Speicherbus]),
-    decide((1, 2), [E gültig?]),
+    no(<p>, <e>),
+    desc(
+      (2, 1),
+      [Übersetze virt. in \ reale Adresse,
+        lege \ sie auf Speicherbus],
+      name: <u>,
+    ),
+    next(<u>, <f>),
+    end((2, 0), [Führe Zugriff durch], name: <f>),
+    decide((1, 2), [E gültig?], name: <e>),
     no(),
     yes((0, 2)),
     end((2, 2), [Fehler: Page nicht\ alloziert]),
     desc((0, 2), [Entferne eine alte\ Page aus\ Hauptspeicher]),
     next(),
     desc((0, 3), [Lade fehlende Page\ in Hauptspeicher]),
-    next((0, 0)),
+    next((0, 3), (-.6, 3), (-.6, 0), (0, 0)),
   ))
-})
+}
 
 == Paging
 
@@ -4613,7 +4647,7 @@ Sobald die Page geladen wurde:
 
 Problem: Häufiges Pagen.
 Wenn der Hauptspeicher viel zu klein ist oder es zu viele Prozesse gibt,
-ist System mehr und mehr mit Pagen beschäftigt.
+ist das System immer mehr und mehr mit dem Pagen beschäftigt.
 
 #todo[W12 S14 diagrams]
 
@@ -4658,10 +4692,7 @@ In der Praxis in Reinform kaum anzutreffen
 Wie Demand Paging aber benachbarte Pages werden mit geladen.
 Nach dem Lokalitätsprinzip: Wird eine Page benötigt, dann vermutlich auch ihre
 Nachbarn. Pages werden in Clustern geladen (z.B. 4 oder 8 Pages).
-/ Vorteil:
-  - Weniger Page-Faults
-  - Blocktransfer
-    - Sekundärer Speicher schneller bei Blöcken
+/ Vorteil: Weniger Page-Faults, Sekundärer Speicher schneller bei Blöcken
 / Nachteil: Möglicherweise nicht benötigte Pages werden mit geladen
 In der Praxis überwiegen die Vorteile.
 
@@ -4955,7 +4986,38 @@ Tradeoff über Länge der Intervalle
   ),
 )
 
-#todo[W12 S39]
+#let vscvs = (f: false, c, ..args) => exbox(align(center, canvas(length: .4cm, {
+  import cetz.draw: *
+  let ctrs = (0, 8, 16, 24, 32).zip(c)
+  let rs = (0, 2, 8, 10, 16, 24, 26, 32).zip((0, 1, 0, 1, 0, 0, 1, 0))
+  let es = (1, 3, 5, 7, 9, 15, 23, 25, 27, 31).zip((
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    1,
+    0,
+    0,
+    1,
+  ).map(i => if i == 0 [A] else if f [F] else [T]))
+  content((-4, 4), [Counter])
+  ctrs.map(((i, c)) => content((i, 4), [*#c*], padding: .2)).join()
+  content((-4, 2), [A Bit])
+  rs.map(((i, c)) => content((i, 2), [#c], padding: .2, frame: "circle")).join()
+  content((-4, 0), [Event])
+  es.map(((i, c)) => content((i, 0), [#c], padding: .3, frame: "rect")).join()
+  line((-1.5, -1.5), (34, -1.5), mark: (end: ">"), fill: colors.fg)
+  line((-1.5, -1.5), (-1.5, 5))
+  content((8, -3), [A = Access to Page, T = Timer Interrupt])
+  content((32, -3), [Time])
+  args.pos().join()
+})))
+
+#todo[check all diagrams]
+
+#vscvs((0, 1, 2, 2, 3))
 
 Problem: Alte Pages können lange bleiben
 - Counter hängt u.a. vom Alter ab
@@ -4963,11 +5025,23 @@ Problem: Alte Pages können lange bleiben
 - Jüngere Pages haben kleine Counter
 - Alte Page gewinnt noch sehr lange
 
-#exbox(todo[W12 S40])
-
 ==== Aging
 
-#exbox(todo[W12 S41,42])
+Aging: Counter gewichtet nach Zeit
+- Pro Page ein n-Bit Counter
+- Im Timer-Interrupt: Füge A oben an und verliere ältestes Bit, also:
+  $
+    "Counter" =
+    "Counter"/2 + A dot 2^(n−1) <=>
+    "Counter" = ("Counter" >> 1) + (A << (n - 1))
+  $
+Effektiv: Counter entspricht Verlauf
+- Counter-Bits geben an, in welchem Intervall es Zugriff gab
+- Bit n – 1 = letztes Intervall (t)
+- Bit n – 2 = vorletztes Intervall (t - 1)
+- Bit 0 = Intervall t - n + 1
+
+#vscvs(([0000], [1000], [1100], [0110], [1011]))
 
 === Working Set
 
@@ -4982,10 +5056,38 @@ Statt Timer-Interrupt: Scanne alle Pages im Fault-Interrupt
   - Wenn now - t >= T: Page nicht im Working Set und wird entfernt
 Wenn keine Page gefunden wird: Entferne älteste Page (bevorzuge saubere Page)
 
-#exbox(todo[W12 S44])
+#{
+  import cetz.draw: *
+  vscvs(
+    f: true,
+    ([0], [8], [13], [13], [35]),
+    content((1, -2), [2]),
+    content((7, -2), [8]),
+    content((15, -2), [13]),
+    content((23, -2), [18]),
+    content((31, -2), [35]),
+    content((24, 7), [
+      Time - Timestamp = 5.
+      Page will\ be removed if limit set $<=$ 5
+    ]),
+    line((24, 6), (24, 4.5)),
+  )
+}
 
 === WSClock
 
-#exbox(todo[W12 S45,46])
+Clock mit Working Set Information: Speichert den Zeitstempel t.
+Vermeidet den Aufwand von WS: Muss nicht durch alle PTEs suchen.
+Praxistauglich.
+
+Statt Timer-Interrupt: Iteriere über Clock im Fault-Interrupt
+- Wenn A = 1:
+  - Setze t = now und A = 0
+- Wenn A = 0:
+  - Wenn now - t < T: Page im Working Set und bleibt
+  - Wenn now - t >= T: Page nicht im Working Set und wird entfernt
+- Wenn keine Page gefunden wird: Entferne älteste Page (bevorzuge saubere Page)
+
+#todo[W12 S46]
 
 #exbox(todo[W12 S47])

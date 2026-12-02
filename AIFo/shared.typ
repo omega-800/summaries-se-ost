@@ -2477,18 +2477,10 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
 #let _w10roc = _roc-calc(w10-y, w10-proba)
 #let w10-fpr = _w10roc.fpr
 #let w10-tpr = _w10roc.tpr
-#let _w10iris = (
-  mltyp
-    .make-blobs(
-      n-samples: 150,
-      centers: ((1.5, 0.3), (4.3, 1.4), (5.5, 2.0)),
-      cluster-std: 0.32,
-      rng: suiji.gen-rng-f(11),
-    )
-    .at(1)
-)
-#let w10-ix = _w10iris.x.map(p => p.at(0))
-#let w10-iy = _w10iris.x.map(p => p.at(1))
+#let _w10iris = mltyp.make-iris().at(1)
+#let w10-ix = _w10iris.data.map(p => p.at(2))
+#let w10-iy = _w10iris.data.map(p => p.at(3))
+#let w10-pts = w10-ix.zip(w10-iy)
 
 #let roc-auc(r) = (
   range(r.tpr.len() - 1)
@@ -2507,7 +2499,7 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
 #let _fp5 = w10-ham.filter(x => x >= 0.5).len()
 #let _tpr5 = _tp5 / w10-spam.len()
 #let _fpr5 = _fp5 / w10-ham.len()
-#let _irlabs = mltyp.assign-centers(_w10iris.x, _w10iris.centers)
+#let _irlabs = _w10iris.target
 #let _nearest-idx = (X, q, k) => (
   range(X.len())
     .sorted(by: (i, j) => (
@@ -2763,7 +2755,7 @@ If we have more than two classes, we can use
   - Macro average: plain mean over the classes, macro precision = (0.81 + 0.77 + 0.80)/3 = 0.79
 ]
 
-= KNN
+= kNN
 
 #let cx = i => calc.sin(i * 2 * calc.pi)
 #let cy = i => calc.cos(i * 2 * calc.pi)
@@ -2802,6 +2794,7 @@ If we have more than two classes, we can use
     ylabel: "feature 1",
     xlabel: "feature 2",
   )
+
   grid(
     columns: (1fr, 1fr, 1fr),
     diag(
@@ -3235,7 +3228,7 @@ Prediction for a new $x$:
           px += (xi,)
           py += (yi,)
           pc += (
-            color-cycle.at(_knn-predict(_w10iris.x, _w10iris.y, (xi, yi), k)),
+            color-cycle.at(_knn-predict(w10-pts, _irlabs, (xi, yi), k)),
           )
         }
       }
@@ -3326,18 +3319,10 @@ without requiring labels.
 )
 
 // ==== W11 clustering diagrams: data helpers ====
-#let _iris = (
-  mltyp
-    .make-blobs(
-      n-samples: 150,
-      centers: ((1.5, 0.3), (4.3, 1.4), (5.5, 2.0)),
-      cluster-std: 0.32,
-      rng: suiji.gen-rng-f(11),
-    )
-    .at(1)
-)
-#let _irisx = _iris.x.map(p => p.at(0))
-#let _irisy = _iris.x.map(p => p.at(1))
+#let _iris = mltyp.make-iris().at(1)
+#let _irisx = _iris.data.map(p => p.at(2))
+#let _irisy = _iris.data.map(p => p.at(3))
+#let _irpts = _irisx.zip(_irisy)
 #let _squares = (
   (0, 0),
   (0, 1),
@@ -3362,7 +3347,7 @@ Goal: split the points into $K$ groups (_clusters_); each point belongs to one
 cluster. Each cluster has a center $mu_k$: the mean of its points
 
 #{
-  let labs = mltyp.assign-centers(_iris.x, _iris.centers)
+  let labs = _iris.target
   let col = labs.map(l => color-cycle.at(l))
   let diag = diagram2dbx.with(
     width: 13em,
@@ -3641,7 +3626,7 @@ K in k-means is not k in KNN
 / K in k-means: how many groups we split the data into
 
 #{
-  let X = _iris.x
+  let X = _irpts
   let kms = (2, 3, 4).map(k => mltyp
     .k-means(X, k, rng: suiji.gen-rng-f(40 + k))
     .at(1))
@@ -3940,6 +3925,397 @@ for K in range(2, 11):
   - ```py inertia_``` = WCSS of the fitted model; silhouette_score needs the data and the cluster labels.
   - Then refit once with the chosen K and inspect ```py cluster_centers_``` and the cluster sizes.
 ]
+
+= Decision trees
+
+Idea: classify data by asking yes/no questions.
+
+== Anatomy
+
+/ root node: the top node, where prediction begins
+/ internal node: asks a yes/no question about one feature, such as "Is petal
+  width $<=$ 0.8 cm?" Yes $->$ left; no $->$ right
+/ leaf: predicts the majority class among the training samples reaching that leaf
+/ tree depth: the largest number of questions on a path from the root to a leaf; here, two
+/ samples: number of training observations reaching the node.
+/ value: class counts, ordered as setosa, versicolor, virginica.
+
+#exbox[
+  A new iris flower has a sepal length of 6.0 cm and a petal width of 1.5 cm.
+  + Petal width ≤ 0.8 cm? No → go right.
+  + Petal width ≤ 1.75 cm? Yes → go left.
+  We reach leaf (0, 49, 5): 54 training flowers.
+  Prediction: versicolor, the majority class.
+  Estimate class probabilities from the leaf
+  proportions: $ (0, 49/54, 5/54) approx (0, 0.91, 0.09) $
+  Setosa: 0%; versicolor: 91%; virginica: 9%.
+  In scikit-learn, ```py predict_proba``` returns this probability
+  vector.
+  #align(center, diagram(
+    spacing: (1em, 2em),
+    node((1, 0), [```
+    petal_width <= 0.8
+    samples     =  150
+    value       =  [50, 50, 50]
+    ```]),
+    edge("-|>", label: "yes"),
+    edge((1.7, 1), "-|>", label: "no"),
+    node((0.3, 1), fill: colors-l.green, [```
+    samples = 50
+    value   = [50, 0, 0]
+    class   = setosa
+    ```]),
+    node((1.7, 1), [```
+    petal_width <= 1.75
+    samples     =  100
+    value       =  [0, 50, 50]
+    ```]),
+    edge("-|>", label: "yes"),
+    edge((2.4, 2), "-|>", label: "no"),
+    node((1, 2), fill: colors-l.purple, [```
+    samples = 54
+    value   = [0, 49, 5]
+    class   = versicolor
+    ```]),
+    node((2.4, 2), fill: colors-l.darkblue, [```
+    samples = 46
+    value   = [0, 1, 45]
+    class   = virginica
+    ```]),
+  ))
+]
+
+== Functionality
+
+- Each axis is a feature; each point is a flower.
+- Each question cuts one region parallel to an axis. Each leaf gives the same predicted class and probability vector throughout its region.
+- With two features, leaf regions are rectangles. With more features, they are higher-dimensional regions.
+
+#todo[W12A S9 diagram]
+
+=== Impurity
+
+/ Pure child: $G = 0$, a group containing only one class (e.g. $(50, 0, 0)$).
+/ Mixed child: $G > 0$, a group containing only multiple classess (e.g. $(0, 49, 5)$)
+
+Impurity is a numerical measure of how mixed a node is. A fair comparison must consider both children and their sizes.
+
+#exbox(todo[W12 S12 diagrams])
+
+_Gini_ impurity is the probability that the two class labels differ. Lower Gini
+means a purer node. With $n$ class shares $q_1, q_2, ..., q_n$ the probability of
+matching labels is $sum_(i=1)^n q_i^2$. $ G = 1 - sum_(i=1)^n q_i^2 $
+E.g. for 80% / 20%: $G= 1 −(0.8^2 + 0.2^2) = 0.32$.
+Maximum Gini: 0.5 for two classes; approximately 0.667 for three classes, etc.
+
+=== Scoring the splits
+
+We can compare candidate splits by calculating Gini impurity and using Gini reduction.
+
+/ Split score: average child Gini, weighted by child sizes. $ G_"split" = n_L/n G_L + n_R/n G_R $
+/ Gini reduction: parent Gini minus split score.
+
+#todo[W12A S15]
+#exbox(todo[W12A S17])
+The lowest weighted split score wins.
+
+=== Thresholds
+
+Each question tests one feature; its threshold divides the node into two children.
+For each feature, sort the distinct values in the current node.
+
+#exbox[
+  #grid(
+    columns: 10,
+    [Feature $x_1$:], $[0.2,$, $$, $0.4,$, $$, $0.6,$, $$, $1.0,$, $$, $1.2]$,
+    [Threshold
+      (midpoints):],
+    $[$,
+    $0.3,$,
+    $$,
+    $0.5,$,
+    $$,
+    $0.8,$,
+    $$,
+    $1.1,$,
+    align(right, $]$),
+  )
+
+  For example: $(0.6+1.0)/2 = 0.8$. This is a candidate, not necessarily the best threshold.
+]
+
+- Moving the threshold within the same gap does not change how the training data
+  is divided
+- A valid split never leaves a child empty
+- For every feature, score the valid candidate splits using weighted child Gini. Choose the split with the lowest score
+Class labels are needed to score the splits; measurements alone cannot identify the best threshold.
+
+#todo[W12A S19..21]
+
+=== From counts to probabilities
+
+Use the leaves of the tree. Divide each class count by the total number of training
+data in that leaf. The predicted class has the largest count. The probability vector gives all class proportions.
+
+#exbox(table(
+  columns: (2fr, 2fr, 1fr, 3fr),
+  [predicted class], [training counts], [total], [class probabilities],
+  [Setosa], $(50, 0, 0)$, $50$, $ (50/50, 0/50, 0/50) = (1, 0, 0) $,
+  [Versicolor],
+  $(0, 49, 5)$,
+  $54$,
+  $ ( 0/54, 49/54, 5/54) approx (0, 0.907, 0.093) $,
+
+  [Virginica],
+  $(0, 1, 45)$,
+  $46$,
+  $ ( 0/46, 1/46, 45/46) approx (0, 0.022, 0.978) $,
+))
+
+=== Depth limit
+
+#todo[W12A S23]
+
+#todo[W12A S25]
+
+#todo[W12A S26..28]
+
+=== Standardization
+
+- No feature standardization is required. Standardization preserves the order of feature values, so the same candidate groups can be formed.
+- Split scores depend on the observations in those groups, rather than distances between feature values.
+- Scaling matters for KNN's distances and Ridge/Lasso's coefficient penalties.
+E.g. Petal width ≤ 0.8 cm and petal width ≤ 8 mm separate exactly the same flowers.
+
+=== Overfitting
+
+#todo[W12A S31]
+
+#todo[W12A S32]
+
+=== Pruning
+
+Overfitting can be combatted using pruning. There are two ways we can prune our tree:
+
+/ Stop early (pre-pruning): Allow a split only if it satisfies the chosen depth or leaf-size limits.
+/ Prune afterwards (post-pruning): First grow a larger tree, then remove selected branches.
+  Remove a question and its descendant branches, replacing them with one leaf.
+
+#exbox(todo[W12A S33])
+
+Control complexity while the tree grows or by pruning it afterwards. Use cross-validation to choose the
+settings.
+
+Listed below are some pre-pruning controls: set before fitting and checked during growth.
+Tune them with cross-validation; use the test set for the final evaluation.
+#table(
+  columns: (auto, 1fr, auto),
+  [hyperparameter], [growth restriction], [larger value],
+  ```py max_depth```, [maximum questions on a path], [allows deeper trees],
+  ```py min_samples_split```,
+  [minimum samples in a parent],
+  [fewer nodes can split],
+
+  ```py min_samples_leaf```,
+  [minimum samples in each child],
+  [requires larger leaves],
+
+  ```py max_leaf_nodes```, [maximum number of leaves], [allows more leaves],
+  ```py min_impurity_decrease```,
+  [minimum weighted impurity reduction],
+  [requires stronger gains],
+)
+
+#todo[W12A S35..40]
+
+== scikit-learn
+
+=== Decision trees
+
+```py
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.tree import DecisionTreeClassifier
+
+iris = load_iris(as_frame=True)
+X = iris.data[["sepal length (cm)", "petal width (cm)"]]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, iris.target, test_size=0.2, stratify=iris.target, random_state=0)
+grid = {"max_depth": [1, 2, 3, 4, 6, None], "min_samples_leaf": [1, 5, 10]}
+search = GridSearchCV(DecisionTreeClassifier(random_state=0), grid, cv=5)
+search.fit(X_train, y_train)
+print(search.best_params_, search.best_score_,
+      search.score(X_test, y_test))
+```
+#todo(notbox[
+  - tunes the pre-pruning settings. Best: max_depth=2, min_samples_leaf=1; deeper trees tie, and the simplest is returned
+  - other impurity measure: DecisionTreeClassifier(criterion="entropy")
+  - for new observations X_new: search.predict(X_new) returns classes; search.predict_proba(X_new)
+  returns estimated class probabilities (the class proportions in the leaf)
+  - ```py from sklearn.tree import plot_tree; plot_tree(search.best_estimator_, filled=True)``` shows this
+    fit: same thresholds as earlier, but the counts come from the 120 training flowers
+  - numeric target (regression): DecisionTreeRegressor, same hyperparameters,
+    scoring="neg_mean_squared_error" (negated, so larger is better)
+])
+
+=== Choosing $alpha$
+
+```py
+from sklearn.model_selection import StratifiedKFold
+
+base = DecisionTreeClassifier(random_state=0)
+alphas = base.cost_complexity_pruning_path(X_train, y_train).ccp_alphas
+cv = StratifiedKFold(5, shuffle=True, random_state=0)
+search = GridSearchCV(base, {"ccp_alpha": alphas}, cv=cv,
+                      scoring="accuracy")
+search.fit(X_train, y_train)
+print(search.best_params_, search.best_score_)
+print(search.score(X_test, y_test))
+```
+#todo[W12A S42]
+
+= Ensembles
+
+Idea: a majority vote is more accurate than one classifier.
+
+#todo[W12B S5,6,7]
+
+== Creating model diversity
+
+We want useful models that make different errors.
+
+#table(
+  columns: (1fr, auto),
+  [source of diversity], [method],
+  [Different algorithms or model settings], [Models combined by voting],
+  [Different bootstrap samples], [Bagging],
+  [Bootstrap samples and random feature choices at each split],
+  [Random forests],
+
+  [Train sequentially so later models address errors left by earlier models],
+  [Boosting, e.g. AdaBoost],
+)
+
+== Voting
+
+#todo[
+  E12C X4 The cut at petal width 0.8 cm survives every seed; the small rectangles in the overlap zone move around. The vote of 100 bootstrap trees (bagging, Part B) keeps the stable cuts and smooths the rest.
+]
+#todo[E12P X2b]
+
+=== Hard and soft voting UwU
+
+/ Hard voting: use threshold 0.5 to turn each probability into a class prediction. The class with the most votes wins.
+/ Soft voting: average the three estimated probabilities equally, then compare the average with 0.5.
+
+#exbox(todo[W12B S10])
+
+=== Weighted voting
+
+Idea: give the classifiers different voting weights
+
+/ Weighted hard: add the weights supporting each predicted class; choose the class with the larger total.
+/ Weighted soft: average estimated probabilities using these weights, then
+  compare with 0.5. $ hat(p) = & (sum_t v_t hat(p)_t)/(sum_t v_t) \ $ where
+  $v_t =$ classifier $t$'s weight and
+  $hat(p)_t =$ its estimated probability \
+
+#exbox(todo[W12B S12])
+
+== Bagging
+
+Idea: train each tree on a different bootstrap sample to ensure independent
+errors.
+
+Bagging (bootstrap aggregating): train one tree per bootstrap sample, then combine their predictions.
+Here, the numbers 1-8 identify eight training observations.
+#todo[W12B S13 diagram]
+- Draw eight observations with replacement: after each draw, put the observation back before drawing again.
+- Each sample contains eight draws; some observations repeat and others are omitted.
+Classification: vote. Regression: average predictions.
+
+Bagging can reduce prediction variance by averaging trees trained on different samples.
+
+#todo[W12B S14..16]
+
+== Random forests
+
+Idea: hide the best feature, let each split only see a random subset of the
+features, so the trees and thus their errors differ.
+
+With bagging all 20 trees start with all features, so their errors are
+correlated.
+With random forest every split chooses from a random subset of features
+(```py max_features```).
+
+#todo[W12B S17]
+
+== Boosting
+
+Using AdaBoost we can sequentially train the classifiers learning from the
+mistakes of the previous ones.
+
+In our worked example, the base classifiers are decision stumps: one question, two leaves.
++ Assign equal weights to every training observation (instance weights).
++ Train a base classifier using the current instance weights.
++ Calculate its weighted training accuracy and assign its predictor weight. More accurate classifiers receive more voting weight.
++ Increase the instance weights of misclassified observations, giving them more influence when training the next classifier.
++ Stop once the chosen number of classifiers has been trained; otherwise, return to step 2 with the updated weights.
++ Make the ensemble's prediction by combining the classifiers’ votes using their predictor weights.
+Instance weights affect training. Predictor weights affect the final vote.
+
+#todo[W12B S19..20]
+
+#exbox[
+  #todo[W12B S21..23]
+  #todo[E12C X7]
+  #grid(
+    columns: (1fr, 1fr, 1fr),
+  )
+]
+
+#todo[W12B S24..27]
+
+=== Comparison with bagging
+
+No method wins on every data set: compare candidates with cross-validation.
+
+#table(
+  columns: (auto, 1fr, 1fr),
+  [], [bagging, random forest], [boosting (AdaBoost)],
+  emph[members],
+  [deep trees: low bias, high variance],
+  [stumps, shallow trees: high bias],
+
+  emph[training],
+  [in parallel, plain vote or average],
+  [in sequence, weighted vote],
+
+  emph[lowers], [variance], [bias],
+)
+
+== scikit-learn
+
+/ VotingRegressor: average numerical predictions from different regressors; equal weights here.
+
+```py
+from sklearn.ensemble import (VotingClassifier, VotingRegressor,
+                              RandomForestRegressor, AdaBoostRegressor)
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.naive_bayes import BernoulliNB
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeRegressor
+
+vote = VotingClassifier([("lr", LogisticRegression()),
+                         ("nb", BernoulliNB()),
+                         ("knn", KNeighborsClassifier(5))],
+                        voting="soft", weights=[0.2, 0.6, 0.2])
+vote_reg = VotingRegressor([("linear", LinearRegression()),
+                            ("tree", DecisionTreeRegressor(max_depth=3))])
+forest = RandomForestRegressor(n_estimators=200, oob_score=True)
+ada = AdaBoostRegressor(DecisionTreeRegressor(max_depth=3),
+                        n_estimators=300)
+```
 
 = Project
 
