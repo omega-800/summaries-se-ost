@@ -2564,11 +2564,11 @@ Iterator-Methoden:
     align: center + horizon,
     diagram(
       spacing: 2em,
-      ccn((1, 0), $v$),
+      bnode((1, 0), $v$),
       edge(label: $a$),
       edge((2, 1), label: $b$, label-side: left),
-      ccn((0, 1), $u$),
-      ccn((2, 1), $w$),
+      bnode((0, 1), $u$),
+      bnode((2, 1), $w$),
     ),
     {
       let cnode = node.with(
@@ -2694,11 +2694,11 @@ iterieren, um die Inzidenten zu finden.
     align: center + horizon,
     diagram(
       spacing: 2em,
-      ccn((1, 0), $v$),
+      bnode((1, 0), $v$),
       edge(label: $a$),
       edge((2, 1), label: $b$, label-side: left),
-      ccn((0, 1), $u$),
-      ccn((2, 1), $w$),
+      bnode((0, 1), $u$),
+      bnode((2, 1), $w$),
     ),
     {
       let cnode = node.with(
@@ -2862,11 +2862,11 @@ Erweitert die Kantenlisten Struktur mit:
     align: center + horizon,
     diagram(
       spacing: 2em,
-      ccn((1, 0), $v$),
+      bnode((1, 0), $v$),
       edge(label: $a$),
       edge((2, 1), label: $b$, label-side: left),
-      ccn((0, 1), $u$),
-      ccn((2, 1), $w$),
+      bnode((0, 1), $u$),
+      bnode((2, 1), $w$),
     ),
     {
       let cnode = node.with(
@@ -3816,9 +3816,66 @@ in $O(n + m)$ Zeit zu lösen:
 
 #table(
   columns: (auto, 1fr, 1fr),
-  [], [DFS], [BFS],
-  [Aufspannender Wald, Verbundene Komponenten, Pfade, Zyklen], [], [],
+  [Anwendung], [DFS], [BFS],
+  [Aufspannender Wald, Verbundene Komponenten, Pfade, Zyklen], cg, cg,
 
-  [Kürzester Pfad], [], [],
-  [], [], [],
+  [Kürzester Pfad], cr, cg,
 )
+
+/ Rückwärtskante (DFS): Back Edge $(v, w)$ -- $w$ ist ein Vorfahre von $v$ im
+  Baum der der Suchkanten \
+  #diagram(
+    bbn((0, 1), [B]),
+    edge((1, 0), stroke: colors.darkblue, "<|-"),
+    edge((1, 2), stroke: colors.darkblue, "-|>"),
+    bbn((1, 0), [A]),
+    edge((4, 1), stroke: colors.green, "<|--", shift: .1),
+    edge((1, 2), stroke: colors.green, "<|--"),
+    edge((2, 1), stroke: colors.green, "<|--"),
+    bbn((1, 2), [C]),
+    edge((4, 1), stroke: colors.darkblue, "-|>", shift: -.1),
+    edge((2, 1), stroke: colors.darkblue, "-|>"),
+    bbn((2, 1), [D]),
+    bbn((4, 1), [E]),
+  )
+/ Kreuzungskante (BFS): Cross Edge $(v, w)$ -- $w$ ist auf der selben Stufe wie
+  $v$ oder auf dem nächsten Level im Discovery-Kantenbaum \
+  #diagram(
+    nbn((0, 0), $L_0$),
+    node(
+      enclose: ((0, 0), <a>),
+      inset: 3pt,
+      fill: colors-l.comment,
+      stroke: .5pt,
+    ),
+    nbn((-1, 1), $L_1$),
+    node(
+      enclose: ((-1, 1), <b>, <c>, <d>),
+      inset: 3pt,
+      fill: colors-l.comment,
+      stroke: .5pt,
+    ),
+    nbn((0, 2), $L_2$),
+    node(
+      enclose: ((0, 2), <e>, <f>),
+      inset: 3pt,
+      fill: colors-l.comment,
+      stroke: .5pt,
+    ),
+
+    bbn((0, 1), [B], name: <b>),
+    edge(<b>, <c>, stroke: colors.green, "--|>"),
+    edge(<b>, <a>, stroke: colors.darkblue, "<|-"),
+    edge(<b>, <e>, stroke: colors.darkblue, "-|>"),
+    bbn((1, 0), [A], name: <a>),
+    edge(<a>, <d>, stroke: colors.darkblue, "-|>", shift: .1),
+    edge(<a>, <c>, stroke: colors.darkblue, "-|>"),
+    bbn((1, 2), [E], name: <e>),
+    edge(<e>, <c>, stroke: colors.green, "<|--"),
+    bbn((3, 2), [F], name: <f>),
+    edge(<f>, <c>, stroke: colors.darkblue, "<|-"),
+    edge(<f>, <d>, stroke: colors.green, "<|--"),
+    bbn((2, 1), [C], name: <c>),
+    edge(<c>, <d>, stroke: colors.green, "--|>"),
+    bbn((4, 1), [D], name: <d>),
+  )
