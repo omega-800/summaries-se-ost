@@ -4552,6 +4552,8 @@ Regulations:
 / Trusted Controller ("Soft" Privacy): Data subject provides his/her data, data controller
   responsible for its protection
 
+#todo[W12 S63,64]
+
 === EU General Data Protection Regulation (EU GDPR)
 
 Two categories of compliance for companies under the GDPR (companies doing
@@ -4620,4 +4622,124 @@ If you process personal data, you must follow seven principles (Art. 5):
 Framework for transferring personal data from the EU to the US.
 Idea: transfers are allowed if the level of protection is as good as in the EU.
 
-#todo[W12 S16..]
+#todo[W12 S16..19]
+
+== Anonymity
+
+Anonymity is the state of being not identifiable within a set of subjects (anonymity set).
+
+- You cannot be anonymous by yourself
+- Hide your activities among others’ similar activities
+
+/ Unlinkability of action and identity: For example, a sender and their email are no more related after observing the communication than they were before
+/ Unobservability: Any item of interest (message, event, action) is indistinguishable from any other item of interest
+
+=== Attacking
+
+/ Passive traffic analysis:
+  - Infer from network traffic who is talking to whom
+  - To hide your traffic, you must carry other people’s traffic!
+/ Active traffic analysis:
+  - Inject packets or put a timing signature on the packet flow
+/ Compromise of network nodes:
+  - Attacker may compromise some routers
+  - It is not obvious which nodes have been compromised
+  - Attacker may be passively logging traffic
+  - Better not to trust any individual router
+  - Assume that some fraction of routers is good, and you do not know which ones
+
+=== Pseudo-Anonymous Remailers
+
+#todo[W12 S25]
+
+Threats
+- Single point of vulnerability: Correlation of incoming with outgoing traffic through monitoring of the remailer's network interfaces.
+- Provider of the pseudo-anonymous remailing service might disclose identities due to political pressure, bribery or official injunctions by law enforcement agencies.
+
+== Chaum's Mixers
+
+Early proposal for anonymous email:
+David Chaum, “Untraceable electronic mail, return addresses, and digital pseudonyms”, Communications
+of the ACM, February 1981, https://doi.org/10.1145/358549.358563
+
+Before spam, people thought anonymous email was a good idea. Proof-of-work was
+developed to limit spam.
+
+Core concept: public-key crypto + trusted remailer (mix)
+- Untrusted communication medium
+- Public keys used as persistent pseudonyms
+Modern anonymity systems use mix(ing) as a basic building block
+
+/ Anubis \<3: Blocks scraper bots (Mostly from AI companies). Browser needs to solve a small proof-of-work puzzle.
+
+=== Public-Key Cryptosystem
+
+Chaum originally proposed textbook RSA
+- Problem: Textbook RSA is deterministic (for a given public key).
+  Same message → same ciphertext
+- Solution: Add random string to encryption
+
+Encryption of message $M$ under public key of $B$: ${M}_("pk"(B))$ \
+Randomness for indistinguishability: ${r_0, M}_("pk"(B))$ \
+
+#todo[W12 S31..39]
+
+=== High-Latency Anonymizers
+
+How it works:
+- Cascade of mixes
+- Large message re-sorting buffers → high latency
+Implementations:
+- Cypherpunk (Type I remailer) – uses PGP for encryption
+- Mixmaster (Type II) – requires a special client
+- Mixminion (Type III) – requires a special client
+
+#procontra[
+  - High degree of anonymity: large re-sorting buffers
+    and many mixes in the cascade thwart timing correlation
+][
+  - High latency rules out near-real-time services like
+    web browsing or instant messaging
+  - Mixes may be offline when a delayed message arrives
+    → message loss; statistics (e.g., “echolot”) help to
+    pick a reliable cascade
+]
+
+== Low-Latency Mixes
+
+/ How it works:
+  - Cascade of mixes
+  - Small or no re-sorting buffers → low latency
+/ Implementations:
+  - Tor – The Second-Generation Onion Router
+  - JAP / JonDo – fixed mix cascade, discontinued in 2021
+
+#procontra[
+  - Low latency allows interactive services: web browsing, instant messaging, even SSH
+][
+  - Strength of anonymity drops during periods of low traffic volume
+  - Vulnerable to a global observer monitoring all nodes: packet timing can be correlated
+]
+
+=== Tor
+
+The Second-Generation Onion Router.
+
+Designed at the U.S. Naval Research Laboratory’s Onion Routing program; released
+2002 (Dingledine, Mathewson, Syverson)
+Development now supported by many sponsors.
+Thousands of relays (NSA sus), millions of daily users.
+
+==== Features
+
+- Anonymizes bidirectional TCP streams over the Internet
+- Perfect forward secrecy thanks to Diffie-Hellman key exchanges
+- Trusted directory authorities list the current onion routers
+- Exit policies define the hosts and ports an exit node will connect to
+- Leaky-pipe circuit topology and in-band signaling: traffic can leave at any intermediate node
+- Rendezvous points allow for hidden (onion) services
+- Today, roughly 8,000-10,000 relays are active worldwide
+
+#todo[W12 S46..62]
+
+
