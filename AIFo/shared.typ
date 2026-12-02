@@ -4043,7 +4043,8 @@ from sklearn.model_selection import StratifiedKFold
 base = DecisionTreeClassifier(random_state=0)
 alphas = base.cost_complexity_pruning_path(X_train, y_train).ccp_alphas
 cv = StratifiedKFold(5, shuffle=True, random_state=0)
-search = GridSearchCV(base, {"ccp_alpha": alphas}, cv=cv, scoring="accuracy")
+search = GridSearchCV(base, {"ccp_alpha": alphas}, cv=cv,
+                      scoring="accuracy")
 search.fit(X_train, y_train)
 print(search.best_params_, search.best_score_)
 print(search.score(X_test, y_test))
@@ -4074,6 +4075,11 @@ We want useful models that make different errors.
 
 == Voting
 
+#todo[
+  E12C X4 The cut at petal width 0.8 cm survives every seed; the small rectangles in the overlap zone move around. The vote of 100 bootstrap trees (bagging, Part B) keeps the stable cuts and smooths the rest.
+]
+#todo[E12P X2b]
+
 === Hard and soft voting UwU
 
 / Hard voting: use threshold 0.5 to turn each probability into a class prediction. The class with the most votes wins.
@@ -4095,8 +4101,11 @@ Idea: give the classifiers different voting weights
 
 == Bagging
 
+Idea: train each tree on a different bootstrap sample to ensure independent
+errors.
+
 Bagging (bootstrap aggregating): train one tree per bootstrap sample, then combine their predictions.
-Here, the numbers 1–8 identify eight training observations.
+Here, the numbers 1-8 identify eight training observations.
 #todo[W12B S13 diagram]
 - Draw eight observations with replacement: after each draw, put the observation back before drawing again.
 - Each sample contains eight draws; some observations repeat and others are omitted.
@@ -4108,9 +4117,10 @@ Bagging can reduce prediction variance by averaging trees trained on different s
 
 == Random forests
 
-Idea: hide the best feature.
+Idea: hide the best feature, let each split only see a random subset of the
+features, so the trees and thus their errors differ.
 
-With bagging all 20 trees start with feature $x_1$, so their errors are
+With bagging all 20 trees start with all features, so their errors are
 correlated.
 With random forest every split chooses from a random subset of features
 (```py max_features```).
@@ -4135,6 +4145,7 @@ Instance weights affect training. Predictor weights affect the final vote.
 
 #exbox[
   #todo[W12B S21..23]
+  #todo[E12C X7]
   #grid(
     columns: (1fr, 1fr, 1fr),
   )
