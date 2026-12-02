@@ -1117,6 +1117,17 @@ sendBtn.addEventListener('click', e =>
 );
 ```)
 
+== Best practices
+
+- Prefer async/await over promises
+- Do not put async/await where not necessary
+- Do not forget to return inside Promise chains
+- Do not nest Promise chains
+- Paralellise using `Promise.all`/`Promise.allSettled`
+- Use caching
+
+#todo[W12B S11..]
+
 = REpresentational State Transfer (REST)
 
 A common "language" that Client and Server can use to communicate.
@@ -1409,3 +1420,40 @@ function createAbort(fn, timeout) {
   };
 }
 ```
+
+= Node.js
+
+Node.js was an even greater mistake than JavaScript itself. Keep yourself away
+from it as far as possible. If you use JS on the server and are proud of it
+then nobody can help you anymore, you're already a lost cause.
+
+== What is Node.js
+
+Runtime environment for JS. JavaScript ausserhalb des Browsers
+- V8-JavaScript Engine (z.B. Chrome)
+- Asynchron, Single-Threaded
+- Nicht-blockierende event-basierte IO-Funktionen
+- C++ Library für Zugriff auf Hardware (z.B. Dateien schreiben)
+
+#todo[W12A S15,27,28,30,32 code]
+
+#todo[
+  / Event-driven, non-blocking: Ermöglicht es Single-Threaded-Systemen mehrere
+    Anfragen zu bearbeiten. Sinnvoll für viele kleine Anfragen die delegiert werden können.
+]
+
+== Modules
+
+CommonJS: https://nodejs.org/api/modules.html \
+Seit Anfang dabei -- sehr verbreitet
+
+ESM: https://nodejs.org/api/esm.html \
+ECMAScript Lösung -- gleicher Syntax wie im Frontend
+(Ab Node.js 14)
+
+#todo[W12 S40,41,42,43]
+
+== NPM
+
+The best free virus or crypto miner downloader. Supply chain? Never heard of
+her.
