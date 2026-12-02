@@ -3216,6 +3216,31 @@ Depth-First Search entspricht in etwa der Euler-Tour bei binären Bäumen.
 
 Der Algorithmus benutzt einen Mechanismus, um "Labels" auf Kanten und Vertizes zu setzen.
 
+```java
+void dfs(Graph<V> graph) {
+  for (Vertex<V> u : graph.vertices())
+    vertexMap.put(u, VertexLabelDFS.UNEXPLORED);
+  for (Edge e : graph.edges())
+    edgeMap.put(e, EdgeLabelDFS.UNEXPLORED);
+  for (Vertex<V> v : graph.vertices())
+    if (vertexMap.get(v) == VertexLabelDFS.UNEXPLORED)
+      dfs(graph, v);
+}
+void dfs(Graph<V> graph, Vertex<V> v) {
+  vertexMap.put(v, VertexLabelDFS.VISITED);
+  for (Edge e : graph.incidentEdges(v)) {
+    if (edgeMap.get(e) != EdgeLabelDFS.UNEXPLORED) continue;
+    Vertex<V> o = graph.opposite(v, e);
+    if (vertexMap.get(o) == VertexLabelDFS.VISITED) {
+      edgeMap.put(e, EdgeLabelDFS.BACK);
+      continue;
+    }
+    edgeMap.put(e, EdgeLabelDFS.DISCOVERY);
+    dfs(graph, o);
+  }
+}
+```
+
 #exbox(breakable: true, grid(
   columns: 4,
   grid(
@@ -3416,7 +3441,41 @@ BFS kann man auch erweitern, um andere Graphenprobleme zu lösen:
 
 Der Algorithmus benutzt auch einen Mechanismus, um "Labels" auf Kanten und Vertizes zu setzen.
 
-#todo[W12 S3 code]
+```java
+void bfs(Graph<V> graph) {
+  for (Vertex<V> u : graph.vertices())
+    vertexMap.put(u, VertexLabelBFS.UNEXPLORED);
+  for (Edge e : graph.edges())
+    edgeMap.put(e, EdgeLabelBFS.UNEXPLORED);
+  for (Vertex<V> v : graph.vertices())
+    if (vertexMap.get(v) == VertexLabelBFS.UNEXPLORED)
+      dfs(graph, v);
+}
+void dfs(Graph<V> graph, Vertex<V> s) {
+  ArrayList<LinkedList<Vertex<V>>> lists = new ArrayList<>();
+  LinkedList<Vertex<V>> cur = new LinkedList<>();
+  vertexMap.put(s, VertexLabelBFS.VISITED);
+  cur.add(s);
+  lists.add(cur);
+  while (true) {
+    LinkedList<Vertex<V>> l = new LinkedList<>();
+    for (Vertex<V> v : cur)
+      for (Edge e : graph.incidentEdges(v)) {
+        if (edgeMap.get(e) != EdgeLabelBFS.UNEXPLORED) continue;
+        Vertex<V> o = graph.opposite(v, e);
+        if (vertexMap.get(o) == VertexLabelBFS.VISITED) {
+          edgeMap.put(e, EdgeLabelBFS.CROSS);
+          continue;
+        }
+        edgeMap.put(e, EdgeLabelBFS.DISCOVERY);
+        l.add(o);
+      }
+    if (l.size() > 0) lists.add(l);
+    else break;
+    cur = l;
+  }
+}
+```
 
 #exbox(breakable: true, grid(
   columns: 3,

@@ -2477,18 +2477,12 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
 #let _w10roc = _roc-calc(w10-y, w10-proba)
 #let w10-fpr = _w10roc.fpr
 #let w10-tpr = _w10roc.tpr
-#let _w10iris = (
-  mltyp
-    .make-blobs(
-      n-samples: 150,
-      centers: ((1.5, 0.3), (4.3, 1.4), (5.5, 2.0)),
-      cluster-std: 0.32,
-      rng: suiji.gen-rng-f(11),
-    )
-    .at(1)
-)
-#let w10-ix = _w10iris.x.map(p => p.at(0))
-#let w10-iy = _w10iris.x.map(p => p.at(1))
+#let _w10iris = mltyp.make-iris().at(1)
+#let w10-ix = _w10iris.data.map(p => p.at(2))
+#let w10-iy = _w10iris.data.map(p => p.at(3))
+#let w10-pts = w10-ix.zip(w10-iy)
+#let w10-sepl = _w10iris.data.map(p => p.at(0))
+#let w10-pw = _w10iris.data.map(p => p.at(3))
 
 #let roc-auc(r) = (
   range(r.tpr.len() - 1)
@@ -2507,7 +2501,7 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
 #let _fp5 = w10-ham.filter(x => x >= 0.5).len()
 #let _tpr5 = _tp5 / w10-spam.len()
 #let _fpr5 = _fp5 / w10-ham.len()
-#let _irlabs = mltyp.assign-centers(_w10iris.x, _w10iris.centers)
+#let _irlabs = _w10iris.target
 #let _nearest-idx = (X, q, k) => (
   range(X.len())
     .sorted(by: (i, j) => (
@@ -2828,25 +2822,44 @@ If we have more than two classes, we can use
 
 #todo[W10B S8 diagram
   #{
+    let sx = w10-ix
+    let sy = w10-iy
+    let sl = _irlabs
+    let sc = sl.map(l => color-cycle.at(l))
     let species = ("setosa", "versicolor", "virginica")
-    let acc = (1.00, 0.67, 0.96)
+    let k = 15
     grid(
       columns: (1fr, 1fr, 1fr),
       align: center,
       ..range(3).map(pos => {
-        let col = _irlabs.map(l => if l == pos { colors.purple } else {
-          colors.comment
-        })
+        let ybin = sl.map(l => if l == pos { 1 } else { 0 })
+        let px = ()
+        let py = ()
+        let pc = ()
+        let gx = lq.linspace(0.5, 7.2, num: 24)
+        let gy = lq.linspace(0.0, 2.8, num: 24)
+        for xi in gx {
+          for yi in gy {
+            px += (xi,)
+            py += (yi,)
+            pc += (
+              if _knn-predict(w10-pts, ybin, (xi, yi), k) == 1 {
+                colors.purple
+              } else { colors.comment },
+            )
+          }
+        }
         [
           #diagram2dbx(
-            width: 12em,
-            height: 8em,
+            width: 11em,
+            height: 9em,
             xlabel: "petal length (cm)",
             ylabel: "petal width (cm)",
             title: [#species.at(pos) vs rest],
-            lq.scatter(w10-ix, w10-iy, size: 3pt, color: col),
+            lq.scatter(px, py, size: 2pt, color: pc),
+            lq.scatter(sx, sy, size: 3.5pt, color: sc),
           )
-          #align(center, text(size: 0.75em)[accuracy #acc.at(pos)])]
+        ]
       }),
     )
   }]
@@ -3081,6 +3094,66 @@ Prediction for a new $x$:
 === Scaling
 
 #todo[W10B S23 diagram]
+#{
+  let xmm = w10-sepl.map(x => x * 10)
+  let ycm = w10-pw
+  let labs = _irlabs
+  let col = labs.map(l => color-cycle.at(l))
+  let sm = xmm.sum() / xmm.len()
+  let ss = calc.sqrt(xmm.map(x => (x - sm) * (x - sm)).sum() / xmm.len())
+  let pm = ycm.sum() / ycm.len()
+  let ps = calc.sqrt(ycm.map(x => (x - pm) * (x - pm)).sum() / ycm.len())
+  let star = (62.0, 0.3)
+  let stz = ((62.0 - sm) / ss, (0.3 - pm) / ps)
+  let rawn = _nearest-idx(xmm.zip(ycm), star, 5)
+  let scn = _nearest-idx(zscore(xmm).zip(zscore(ycm)), stz, 5)
+  let pane = raw => {
+    let (xs, ys, nei, qx, qy, xl, yl) = if raw {
+      (
+        xmm,
+        ycm,
+        rawn,
+        star.at(0),
+        star.at(1),
+        "sepal length (mm)",
+        "petal width (cm)",
+      )
+    } else {
+      (
+        zscore(xmm),
+        zscore(ycm),
+        scn,
+        stz.at(0),
+        stz.at(1),
+        "sepal length (std)",
+        "petal width (std)",
+      )
+    }
+    let sx = nei.map(i => xs.at(i))
+    let sy = nei.map(i => ys.at(i))
+    diagram2dbx(
+      width: 11em,
+      height: 9em,
+      xlabel: xl,
+      ylabel: yl,
+      title: [#if raw { [no scaler] } else { [StandardScaler] }],
+      lq.scatter(xs, ys, size: 3pt, color: col),
+      lq.scatter(
+        sx,
+        sy,
+        size: 3.5pt,
+        color: nei.map(i => col.at(i)),
+        stroke: colors.red + 1pt,
+      ),
+      lq.place(qx, qy, text(size: 1.2em)[★]),
+    )
+  }
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    pane(true), pane(false),
+  )
+}
 
 #todo[W10B S31..33
   #{
@@ -3141,7 +3214,7 @@ Prediction for a new $x$:
           px += (xi,)
           py += (yi,)
           pc += (
-            color-cycle.at(_knn-predict(_w10iris.x, _w10iris.y, (xi, yi), k)),
+            color-cycle.at(_knn-predict(w10-pts, _irlabs, (xi, yi), k)),
           )
         }
       }
@@ -3232,18 +3305,10 @@ without requiring labels.
 )
 
 // ==== W11 clustering diagrams: data helpers ====
-#let _iris = (
-  mltyp
-    .make-blobs(
-      n-samples: 150,
-      centers: ((1.5, 0.3), (4.3, 1.4), (5.5, 2.0)),
-      cluster-std: 0.32,
-      rng: suiji.gen-rng-f(11),
-    )
-    .at(1)
-)
-#let _irisx = _iris.x.map(p => p.at(0))
-#let _irisy = _iris.x.map(p => p.at(1))
+#let _iris = mltyp.make-iris().at(1)
+#let _irisx = _iris.data.map(p => p.at(2))
+#let _irisy = _iris.data.map(p => p.at(3))
+#let _irpts = _irisx.zip(_irisy)
 #let _squares = (
   (0, 0),
   (0, 1),
@@ -3268,7 +3333,7 @@ Goal: split the points into $K$ groups (_clusters_); each point belongs to one
 cluster. Each cluster has a center $mu_k$: the mean of its points
 
 #{
-  let labs = mltyp.assign-centers(_iris.x, _iris.centers)
+  let labs = _iris.target
   let col = labs.map(l => color-cycle.at(l))
   let diag = diagram2dbx.with(
     width: 13em,
@@ -3475,6 +3540,49 @@ center with probability proportional to its squared distance to the nearest exis
 === Scaling
 
 #todo[W11A S33 diagrams]
+#{
+  let (r, a0) = suiji.normal(
+    suiji.gen-rng-f(30),
+    loc: 2000,
+    size: 100,
+    scale: 150,
+  )
+  let (r, b0) = suiji.normal(r, loc: 3.0, size: 100, scale: 0.5)
+  let (r, a1) = suiji.normal(r, loc: 2000, size: 100, scale: 150)
+  let (r, b1) = suiji.normal(r, loc: 5.0, size: 100, scale: 0.5)
+  let (r, a2) = suiji.normal(r, loc: 3600, size: 100, scale: 150)
+  let (r, b2) = suiji.normal(r, loc: 4.0, size: 100, scale: 0.5)
+  let hx = a0 + a1 + a2
+  let hy = b0 + b1 + b2
+  let pane = raw => {
+    let (xs, ys, xl, yl) = if raw {
+      (hx, hy, "living area (sqft)", "bedrooms")
+    } else {
+      (zscore(hx), zscore(hy), "living area (std)", "bedrooms (std)")
+    }
+    let km = mltyp.k-means(xs.zip(ys), 3, rng: suiji.gen-rng-f(20)).at(1)
+    let col = km.labels.map(l => color-cycle.at(l))
+    diagram2dbx(
+      width: 11em,
+      height: 9em,
+      xlabel: xl,
+      ylabel: yl,
+      title: [#if raw { [unscaled] } else { [standardized] }],
+      lq.scatter(xs, ys, size: 3pt, color: col),
+      lq.scatter(
+        km.centers.map(c => c.at(0)),
+        km.centers.map(c => c.at(1)),
+        size: 6pt,
+        color: colors.black,
+      ),
+    )
+  }
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    pane(true), pane(false),
+  )
+}
 
 === scikit-learn
 
@@ -3504,7 +3612,7 @@ K in k-means is not k in KNN
 / K in k-means: how many groups we split the data into
 
 #{
-  let X = _iris.x
+  let X = _irpts
   let kms = (2, 3, 4).map(k => mltyp
     .k-means(X, k, rng: suiji.gen-rng-f(40 + k))
     .at(1))
