@@ -2419,18 +2419,285 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
   - $beta < 1 :$ precision counts more
   - $beta > 1 :$ recall counts more
 
-#todo[W10A S28 diagram]
+#let _roc-calc(ytrue, proba, pos-label: 1.0) = {
+  let n = ytrue.len()
+  let np = ytrue.filter(v => v == pos-label).len()
+  let nn = n - np
+  let asc = range(n).map(i => (proba.at(i), ytrue.at(i))).sorted()
+  let ordered = range(n).map(i => asc.at(n - 1 - i))
+  let tp = 0
+  let fp = 0
+  let fpr = (0.0,)
+  let tpr = (0.0,)
+  let i = 0
+  while i < n {
+    let score = ordered.at(i).at(0)
+    let j = i
+    while j < n and calc.abs(ordered.at(j).at(0) - score) < 1e-12 {
+      if ordered.at(j).at(1) == pos-label { tp += 1 } else { fp += 1 }
+      j += 1
+    }
+    fpr += (fp / nn,)
+    tpr += (tp / np,)
+    i = j
+  }
+  (fpr: fpr, tpr: tpr)
+}
+#let _knn-predict(X, y, q, k) = {
+  let dists = X.map(pt => distance-euclid(q, pt))
+  let idx = range(X.len())
+    .sorted(by: (i, j) => dists.at(i) < dists.at(j))
+    .slice(0, k)
+  let labels = ()
+  let counts = ()
+  for i in idx {
+    let l = y.at(i)
+    let found = labels.position(x => x == l)
+    if found == none {
+      labels += (l,)
+      counts += (1,)
+    } else {
+      counts = counts
+        .enumerate()
+        .map(((ci, c)) => if ci == found { c + 1 } else { c })
+    }
+  }
+  let best = counts.fold(0, (acc, v) => if v > acc { v } else { acc })
+  labels.at(counts.position(x => x == best))
+}
+#let (w10-rng, w10-spam) = suiji.normal(
+  suiji.gen-rng-f(1),
+  loc: 0.7,
+  size: 40,
+  scale: 0.15,
+)
+#let (w10-rng, w10-ham) = suiji.normal(w10-rng, loc: 0.3, size: 60, scale: 0.15)
+#let w10-proba = w10-spam + w10-ham
+#let w10-y = range(40).map(_ => 1.0) + range(60).map(_ => 0.0)
+#let _w10roc = _roc-calc(w10-y, w10-proba)
+#let w10-fpr = _w10roc.fpr
+#let w10-tpr = _w10roc.tpr
+#let _w10iris = (
+  mltyp
+    .make-blobs(
+      n-samples: 150,
+      centers: ((1.5, 0.3), (4.3, 1.4), (5.5, 2.0)),
+      cluster-std: 0.32,
+      rng: suiji.gen-rng-f(11),
+    )
+    .at(1)
+)
+#let w10-ix = _w10iris.x.map(p => p.at(0))
+#let w10-iy = _w10iris.x.map(p => p.at(1))
+
+#let roc-auc(r) = (
+  range(r.tpr.len() - 1)
+    .map(i => (
+      (r.tpr.at(i + 1) + r.tpr.at(i)) * (r.fpr.at(i + 1) - r.fpr.at(i)) / 2
+    ))
+    .sum()
+)
+#let zscore(a) = {
+  let m = a.sum() / a.len()
+  let s = calc.sqrt(a.map(x => (x - m) * (x - m)).sum() / a.len())
+  a.map(x => (x - m) / s)
+}
+#let _auc = roc-auc(_w10roc)
+#let _tp5 = w10-spam.filter(x => x >= 0.5).len()
+#let _fp5 = w10-ham.filter(x => x >= 0.5).len()
+#let _tpr5 = _tp5 / w10-spam.len()
+#let _fpr5 = _fp5 / w10-ham.len()
+#let _irlabs = mltyp.assign-centers(_w10iris.x, _w10iris.centers)
+#let _nearest-idx = (X, q, k) => (
+  range(X.len())
+    .sorted(by: (i, j) => (
+      distance-euclid(q, X.at(i)) < distance-euclid(q, X.at(j))
+    ))
+    .slice(0, k)
+)
+
+#exbox[
+  - Low $tau$: high recall, low precision
+  - Higher thresholds usually improve precision
+  - No threshold maximizes both
+  Choosing $tau$ is a business decision:
+  the math shows the trade-off, the
+  application sets the costs.
+  #{
+    let _tau = lq.linspace(0, 1, num: 200)
+    let prec = _tau.map(t => {
+      let tp = w10-spam.filter(x => x >= t).len()
+      let fp = w10-ham.filter(x => x >= t).len()
+      if tp + fp == 0 { 0.0 } else { tp / (tp + fp) }
+    })
+    let rec = _tau.map(t => w10-spam.filter(x => x >= t).len() / w10-spam.len())
+    let f1 = prec.zip(rec).map(((p, r)) => 2 * p * r / (p + r))
+    let d = diagram2d(
+      width: 10cm,
+      height: 5cm,
+      xlabel: [threshold $tau$],
+      ylabel: "score",
+      lq.plot(
+        _tau,
+        prec,
+        mark: none,
+        stroke: colors.darkblue,
+        label: "precision",
+      ),
+      lq.plot(_tau, rec, mark: none, stroke: colors.purple, label: "recall"),
+      lq.plot(_tau, f1, mark: none, stroke: colors.black, label: "F1"),
+      lq.line((0.5, 0), (0.5, 1), stroke: colors.red, label: $tau = 0.5$),
+      lq.line((0.8, 0), (0.8, 1), stroke: colors.comment, label: $tau = 0.8$),
+      legend: (position: (100%, 0%)),
+    )
+    align(center, d)
+  }]
 
 / ROC: Receiver Operating Characteristic. A ROC curve plots TPR against FPR and
   shows how well a model separates two classes as you vary the decision
   threshold. A perfect classifier has a curve going straight up and then across:
   $TPR = 1 and FPR = 0$
+
+#{
+  let diag = diagram2dbx(
+    legend: (position: (105%, 0%)),
+    width: 6cm,
+    height: 6cm,
+    xaxis: (ticks: (0, .5, 1)),
+    yaxis: (ticks: (0, .5, 1)),
+    xlabel: "FPR",
+    ylabel: "TPR",
+    lq.fill-between(
+      w10-fpr,
+      w10-tpr,
+      y2: w10-fpr.map(_ => 0),
+      fill: colors.darkblue.transparentize(80%),
+      stroke: none,
+      label: $AUC ≈ #str(calc.round(_auc, digits: 2))$,
+    ),
+    lq.line((0, 0), (1, 1), stroke: (paint: colors.fg, dash: "dashed")),
+    lq.scatter(
+      (0.02,),
+      (0.98,),
+      size: 1em,
+      color: colors.green,
+      label: [perfect classifier],
+    ),
+    lq.place(0.45, 0.55, rotate(-45deg)[random guessing]),
+    lq.place(0.3, 0.7, rotate(-45deg)[better\ $arrow.t$]),
+    lq.place(0.7, 0.3, rotate(-45deg)[$arrow.b$\ worse]),
+    lq.plot(w10-fpr, w10-tpr, mark: none, stroke: colors.darkblue + 1.2pt),
+    lq.scatter(
+      (_fpr5,),
+      (_tpr5,),
+      size: 1em,
+      color: colors.red,
+      label: $tau=0.5$,
+    ),
+    lq.line((_fpr5, 0), (_fpr5, _tpr5), stroke: colors.red + 1.5pt),
+    lq.line((0, _tpr5), (_fpr5, _tpr5), stroke: colors.red + 1.5pt),
+  )
+  align(center, diag)
+}
+
 / AUC: Area Under the (ROC) Curve. It measures ranking ability: "Does the model
   put positive cases above negative cases?" \
   $AUC = 1$: perfect separation \
   $AUC = 0.5$: no better than random guessing \
   $AUC < 0.5$: worse than random
-#todo[W10A S29,30 diagram]
+  #{
+    let mk = (posloc, possc, negloc, negsc, n: 200) => {
+      let (r2, pos) = suiji.normal(
+        suiji.gen-rng-f(2),
+        loc: posloc,
+        size: n,
+        scale: possc,
+      )
+      let (r3, neg) = suiji.normal(r2, loc: negloc, size: n, scale: negsc)
+      (
+        ytrue: range(n).map(_ => 1.0) + range(n).map(_ => 0.0),
+        proba: pos + neg,
+        pos: pos,
+        neg: neg,
+      )
+    }
+    let ds = (
+      mk(0.85, 0.09, 0.2, 0.09),
+      mk(0.66, 0.18, 0.38, 0.18),
+      mk(0.5, 0.3, 0.5, 0.3),
+    )
+    let labels = ("well separated", "overlapping", "no signal")
+    let hist = (scores, nbins: 16) => {
+      let counts = range(nbins).map(_ => 0)
+      for s in scores {
+        if s >= 0 and s <= 1 {
+          let i = calc.min(calc.floor(s * nbins), nbins - 1)
+          counts = counts
+            .enumerate()
+            .map(((k, c)) => if k == i { c + 1 } else { c })
+        }
+      }
+      counts
+    }
+    let centers = range(16).map(i => (i + 0.5) / 16)
+    let histpane = (d, title) => {
+      let pc = hist(d.pos)
+      let nc = hist(d.neg)
+      diagram2dbx(
+        width: 10em,
+        height: 10em,
+        title: title,
+        xaxis: (ticks: (0, 0.5, 1)),
+        yaxis: (ticks: auto),
+        ylabel: [count],
+        lq.bar(
+          centers,
+          pc,
+          width: 1 / 32,
+          offset: -1 / 64,
+          fill: colors.green.transparentize(15%),
+          stroke: none,
+        ),
+        lq.bar(
+          centers,
+          nc,
+          width: 1 / 32,
+          offset: 1 / 64,
+          fill: colors.red.transparentize(15%),
+          stroke: none,
+        ),
+      )
+    }
+    let rocpane = (d, title) => {
+      let r = _roc-calc(d.ytrue, d.proba)
+      let a = roc-auc(r)
+      diagram2dbx(
+        xaxis: (ticks: (0, 0.5, 1)),
+        yaxis: (ticks: (0, 0.5, 1)),
+        ylabel: [TPR],
+        xlabel: [FPR],
+        width: 10em,
+        height: 10em,
+        title: title,
+        lq.line((0, 0), (1, 1), stroke: (paint: colors.fg, dash: "dashed")),
+        lq.plot(r.fpr, r.tpr, mark: none, stroke: colors.darkblue + 1.5pt),
+
+        lq.fill-between(
+          r.fpr,
+          r.tpr,
+          y2: r.fpr.map(_ => 0),
+          fill: colors.darkblue.transparentize(80%),
+          stroke: none,
+        ),
+      )
+    }
+    let top = ds.enumerate().map(it => histpane(it.at(1), labels.at(it.at(0))))
+    let bot = ds.map(d => {
+      let a = roc-auc(_roc-calc(d.ytrue, d.proba))
+      rocpane(d, [#("AUC = " + str(calc.round(a, digits: 2)))])
+    })
+    grid(columns: (1fr, 1fr, 1fr), align: center, ..top, ..bot)
+  }
 
 === scikit-learn
 
@@ -2460,12 +2727,43 @@ If we have more than two classes, we can use
 / One-vs-rest (OvR): for $M$ classes train $M$ binary classifiers, each class vs all others, then
   predict the class with the highest $hat(p)$
 
-#exbox(todo[W10A S31])
+#exbox[
+  E-mail folders, $M= 3$ classes, $50$ e-mails. One vs rest: one class against all others, here
+  personal.
+
+  #grid(
+    columns: 2,
+    table(
+      columns: 5,
+      comment[true / pred.], [work], [personal], [spam], comment[recall],
+      emph[work], tg[22], [2], [1], [0.88],
+      emph[personal], [4], tg[10], [1], td[0.67],
+      emph[spam], [1], [1], tg[8], [0.80],
+      comment[precision], [0.81], td[0.77], [0.80],
+    ),
+    [#table(
+        columns: 3,
+        [],
+        [pred. rest],
+        [pred. personal],
+        emph[rest],
+        table.cell(fill: colors-l.green)[TN = 32],
+        table.cell(fill: colors-l.red)[FP = 2 + 1],
+        emph[personal],
+        table.cell(fill: colors-l.red)[FN = 4 + 1],
+        table.cell(fill: colors-l.green)[TP = 10],
+      )
+
+      - recall = 10/(10 + 5) = 0.67
+      - precision = 10/(10 + 3) = 0.77
+    ],
+  )
+  - Repeat for work and spam: recall and precision per class
+  - Accuracy needs no split: diagonal sum / n = 40 / 50 = 0.80
+  - Macro average: plain mean over the classes, macro precision = (0.81 + 0.77 + 0.80)/3 = 0.79
+]
 
 = KNN
-
-#todo[W10B S3..]
-
 
 #let cx = i => calc.sin(i * 2 * calc.pi)
 #let cy = i => calc.cos(i * 2 * calc.pi)
@@ -2527,7 +2825,30 @@ If we have more than two classes, we can use
 / Linearly separable: one straight line (2D), plane (3D), or hyperplane places
   every point of the two classes on opposite sides, with no classification errors.
 
-#todo[W10B S8 diagram]
+#todo[W10B S8 diagram
+  #{
+    let species = ("setosa", "versicolor", "virginica")
+    let acc = (1.00, 0.67, 0.96)
+    grid(
+      columns: (1fr, 1fr, 1fr),
+      align: center,
+      ..range(3).map(pos => {
+        let col = _irlabs.map(l => if l == pos { colors.purple } else {
+          colors.comment
+        })
+        [
+          #diagram2dbx(
+            width: 12em,
+            height: 8em,
+            xlabel: "petal length (cm)",
+            ylabel: "petal width (cm)",
+            title: [#species.at(pos) vs rest],
+            lq.scatter(w10-ix, w10-iy, size: 3pt, color: col),
+          )
+          #align(center, text(size: 0.75em)[accuracy #acc.at(pos)])]
+      }),
+    )
+  }]
 
 A third feature can make the classes in the second diagram linearly separable:
 $ x_3 = x_1^2 + x_2^2 = "squared distance from the center" $
@@ -2559,8 +2880,6 @@ The horizontal plane separates almost all points.
   pt.scatter(xsc2, ysc2, zsc2, stroke-color-fn: tsf(colors.purple)),
 ))
 
-#todo[W10B S7..]
-
 Logistic regression separates two classes and often fails where there are more
 classes, especially if one class lies between the others.
 
@@ -2569,18 +2888,6 @@ What we would like in this case are
 - A simple prediction rule for two or more classes
 - Lazy learner: store the labelled examples; no weight optimization
 This is what the $k$NN Algorithm can provide.
-
-== Algorithm
-
-Training: store the $n$ labelled samples
-$(x_i, y_i)$; no weight optimization
-
-Prediction for a new $x$:
-+ compute $"dist"(x, x_i)$ for every $i$
-+ sort, keep the $k$ smallest distances
-+ predict the class with the most votes among those $k$ labels
-
-#exbox(todo[W10B S12,18 diagrams])
 
 == Distance metrics
 
@@ -2592,9 +2899,259 @@ Prediction for a new $x$:
                q = & 1 : "Manhattan" \
                q = & 2 : "Euclidean" \ $
 
-#todo[W10B S19 diagrams]
+  #{
+    let A = (1.0, 1.0)
+    let B = (4.0, 3.0)
+    let point = (p, label, col) => (
+      lq.scatter((p.at(0),), (p.at(1),), size: .75em, color: col),
+      lq.place(p.at(0) + 0.3, p.at(1) - 0.3, [$label$]),
+    )
+    let diag = diagram2dbx.with(
+      width: 4cm,
+      height: 4cm,
+      xaxis: (lim: (0, 5), ticks: range(6), subticks: none),
+      yaxis: (lim: (0, 5), ticks: range(6), subticks: none),
+    )
+    let euclid = diag(
+      title: [Euclidean],
+      lq.line(A, B, stroke: colors.darkblue + 1.2pt),
+      lq.place(3, 1, text(
+        colors.darkblue,
+      )[$sqrt(13) approx 3.6$]),
+      ..point(A, "A", colors.fg),
+      ..point(B, "B", colors.fg),
+    )
+    let manhattan = diag(
+      title: [Manhattan],
+      lq.line(A, (B.at(0), A.at(1)), stroke: colors.purple + 1.5pt),
+      lq.line((B.at(0), A.at(1)), B, stroke: colors.purple + 1.5pt),
+      lq.place(2.5, 2, text(colors.purple)[$4 + 2 = 6$]),
+      ..point(A, "A", colors.fg),
+      ..point(B, "B", colors.fg),
+    )
+    let diamond = diagram2dbx(
+      legend: (position: (105%, 0%)),
+      width: 4cm,
+      height: 4cm,
+      title: [Minkowski],
+      xaxis: (lim: (-1.5, 1.5), ticks: (-1, 0, 1), subticks: none),
+      yaxis: (lim: (-1.5, 1.5), ticks: (-1, 0, 1), subticks: none),
+      lq.scatter((0,), (0,), size: .75em, color: colors.fg),
+      lq.line((0, 1), (1, 0), stroke: colors.purple + 1.5pt),
+      lq.line((1, 0), (0, -1), stroke: colors.purple + 1.5pt),
+      lq.line((0, -1), (-1, 0), stroke: colors.purple + 1.5pt),
+      lq.line((-1, 0), (0, 1), stroke: colors.purple + 1.5pt, label: $q=1$),
+      lq.place(0, 0.5, text(colors.purple)[1]),
+      lq.ellipse(
+        0,
+        0,
+        height: 2,
+        width: 2,
+        align: center,
+        stroke: colors.darkblue + 1.5pt,
+        label: $q=2$,
+      ),
+    )
+    grid(
+      columns: (1fr, 1fr, 1.5fr),
+      align: center,
+      euclid, manhattan, diamond,
+    )
+  }
 
-#todo[W10B S23..33 diagrams]
+== Algorithm
+
+Training: store the $n$ labelled samples
+$(x_i, y_i)$; no weight optimization
+
+Prediction for a new $x$:
++ compute $"dist"(x, x_i)$ for every $i$
++ sort, keep the $k$ smallest distances
++ predict the class with the most votes among those $k$ labels
+
+#exbox[
+  #let _kpts = (
+    (1.55, 1.9),
+    (1.8, 1.55),
+    (2.55, 1.85),
+    (2.3, 2.6),
+    (2.65, 2.45),
+    (1.0, 1.0),
+    (3.2, 3.0),
+  )
+  #let _klabs = (0, 0, 1, 1, 1, 0, 1)
+  #let _kq = (2.0, 2.0)
+  #let _kpx = _kpts.map(p => p.at(0))
+  #let _kpy = _kpts.map(p => p.at(1))
+  #let _kpc = _klabs.map(l => if l == 0 { colors.purple } else { colors.green })
+  #let _nearest-idx = (X, q, k) => (
+    range(X.len())
+      .sorted(by: (i, j) => (
+        distance-euclid(q, X.at(i)) < distance-euclid(q, X.at(j))
+      ))
+      .slice(0, k)
+  )
+  #grid(
+    columns: (1fr, 1fr),
+    {
+      let idx3 = _nearest-idx(_kpts, _kq, 3)
+      let idx5 = _nearest-idx(_kpts, _kq, 5)
+      let r3 = distance-euclid(_kq, _kpts.at(idx3.at(2)))
+      let r5 = distance-euclid(_kq, _kpts.at(idx5.at(4)))
+      align(center, diagram2dbx(
+        width: 6cm,
+        height: 6cm,
+        legend: (position: bottom),
+        xaxis: (lim: (0.5, 3.5), ticks: range(4)),
+        yaxis: (lim: (0.5, 3.5), ticks: range(4)),
+        lq.ellipse(
+          _kq.at(0),
+          _kq.at(1),
+          align: center,
+          width: 2 * r3,
+          height: 2 * r3,
+          fill: colors.purple.transparentize(85%),
+          stroke: colors.purple + 1pt,
+        ),
+        lq.ellipse(
+          _kq.at(0),
+          _kq.at(1),
+          align: center,
+          width: 2 * r5,
+          height: 2 * r5,
+          fill: colors.green.transparentize(85%),
+          stroke: colors.green + 1pt,
+        ),
+        lq.scatter(_kpx, _kpy, size: 1em, color: _kpc),
+        lq.scatter((_kq.at(0),), (_kq.at(1),), color: colors.red, size: 1em),
+      ))
+    },
+
+    {
+      let idx3 = _nearest-idx(_kpts, _kq, 3)
+      let sx = idx3.map(i => _kpts.at(i).at(0))
+      let sy = idx3.map(i => _kpts.at(i).at(1))
+      let sc = idx3.map(i => _kpc.at(i))
+      let extra = ()
+      for i in range(_kpts.len()) {
+        extra += (
+          lq.line(_kq, _kpts.at(i), stroke: colors.black + 0.5pt, label: none),
+        )
+      }
+      let lab = ()
+      for i in range(_kpts.len()) {
+        let p = _kpts.at(i)
+        let d = distance-euclid(_kq, p)
+        lab += (
+          lq.place(
+            (_kq.at(0) + p.at(0)) - 1.85,
+            (_kq.at(1) + p.at(1)) - 1.85,
+            text(size: 0.75em)[#(str(calc.round(d, digits: 1)))],
+          ),
+        )
+      }
+      align(center, diagram2dbx(
+        width: 6cm,
+        height: 6cm,
+        xaxis: (lim: (0.5, 3.5), ticks: range(4)),
+        yaxis: (lim: (0.5, 3.5), ticks: range(4)),
+        ..extra,
+        ..lab,
+        lq.scatter(_kpx, _kpy, size: 1em, color: _kpc),
+        lq.scatter(
+          sx,
+          sy,
+          size: 2em,
+          color: white.transparentize(100%),
+          stroke: colors.fg + 1pt,
+        ),
+        lq.scatter((_kq.at(0),), (_kq.at(1),), size: 1em, color: colors.red),
+      ))
+    },
+    [
+      $k = 5$ nearest $=>$ #tg[green] (#tg[3] vs #tp[2]) \
+      $k = 3$ nearest $=>$ #tp[purple] (#tp[2] vs #tg[1])
+    ],
+
+    [$k = 3$ votes: #tp[purple 2], #tg[green 1] $=>$ point is #tp[purple]],
+  )
+]
+
+=== Scaling
+
+#todo[W10B S23 diagram]
+
+#todo[W10B S31..33
+  #{
+    let kk = (1, 5, 15, 51, 99, 150)
+    let prec = (0.94, 0.966, 0.971, 0.87, 0.45, 0.33)
+    let rec = (0.93, 0.960, 0.967, 0.87, 0.62, 0.33)
+    let f1 = (0.93, 0.960, 0.966, 0.87, 0.51, 0.33)
+    let left = diagram2d(
+      width: 14em,
+      height: 10em,
+      xlabel: "k",
+      ylabel: "score",
+      lq.plot(
+        kk,
+        prec,
+        mark: none,
+        stroke: colors.purple + 1pt,
+        label: "precision",
+      ),
+      lq.plot(kk, rec, mark: none, stroke: colors.green + 1pt, label: "recall"),
+      lq.plot(kk, f1, mark: none, stroke: colors.orange + 1pt, label: "F1"),
+      legend: (position: right),
+    )
+    let kr = (1, 3, 5, 7, 9, 15, 25, 51, 75, 99, 150)
+    let acc = (0.82, 0.84, 0.85, 0.84, 0.83, 0.80, 0.76, 0.66, 0.60, 0.55, 0.50)
+    let right = diagram2d(
+      width: 14em,
+      height: 10em,
+      xlabel: "k",
+      ylabel: "accuracy",
+      lq.plot(kr, acc, mark: none, stroke: colors.darkblue + 1pt),
+      lq.scatter((5,), (0.85,), size: 5pt, color: colors.red),
+      lq.place(8, 0.87, text(size: 0.75em, colors.red)[best $k=5$]),
+    )
+    grid(
+      columns: (1fr, 1fr),
+      align: center,
+      left, right,
+    )
+  }
+]
+
+=== How k shapes the decision regions
+
+#{
+  let x0 = calc.min(..w10-ix) - 0.3
+  let x1 = calc.max(..w10-ix) + 0.3
+  let y0 = calc.min(..w10-iy) - 0.3
+  let y1 = calc.max(..w10-iy) + 0.3
+  let gx = lq.linspace(x0, x1, num: 22)
+  let gy = lq.linspace(y0, y1, num: 22)
+  grid(columns: (1fr, 1fr, 1fr, 1fr), ..(1, 5, 15, 99).map(k => {
+      let px = ()
+      let py = ()
+      let pc = ()
+      for xi in gx {
+        for yi in gy {
+          px += (xi,)
+          py += (yi,)
+          pc += (
+            color-cycle.at(_knn-predict(_w10iris.x, _w10iris.y, (xi, yi), k)),
+          )
+        }
+      }
+      diagram2dbx(
+        width: 10em,
+        height: 10em,
+        title: [$k = #k$],
+        lq.scatter(px, py, size: 5pt, color: pc),
+      )
+    }))
+}
 
 == Comparisons
 
@@ -2673,6 +3230,35 @@ without requiring labels.
   [clustering with k-means],
 )
 
+// ==== W11 clustering diagrams: data helpers ====
+#let _iris = (
+  mltyp
+    .make-blobs(
+      n-samples: 150,
+      centers: ((1.5, 0.3), (4.3, 1.4), (5.5, 2.0)),
+      cluster-std: 0.32,
+      rng: suiji.gen-rng-f(11),
+    )
+    .at(1)
+)
+#let _irisx = _iris.x.map(p => p.at(0))
+#let _irisy = _iris.x.map(p => p.at(1))
+#let _squares = (
+  (0, 0),
+  (0, 1),
+  (1, 0),
+  (1, 1),
+  (5, 0),
+  (5, 1),
+  (6, 0),
+  (6, 1),
+  (2.5, 4),
+  (2.5, 5),
+  (3.5, 4),
+  (3.5, 5),
+)
+#let _pts2 = ((1, 3), (1, 2), (1, 1), (2, 2), (2, 1), (3, 1))
+
 == k-means clustering
 
 Same assumption as KNN: similar points are close in feature space.
@@ -2680,9 +3266,36 @@ Same assumption as KNN: similar points are close in feature space.
 Goal: split the points into $K$ groups (_clusters_); each point belongs to one
 cluster. Each cluster has a center $mu_k$: the mean of its points
 
-#todo[W11A S7 diagram]
+#{
+  let labs = mltyp.assign-centers(_iris.x, _iris.centers)
+  let col = labs.map(l => color-cycle.at(l))
+  let diag = diagram2dbx.with(
+    width: 13em,
+    height: 8.5em,
+    xlabel: "petal length (cm)",
+    ylabel: "petal width (cm)",
+  )
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    diag(
+      title: "with labels",
+      lq.scatter(_irisx, _irisy, stroke: 1pt, color: col),
+    ),
+    diag(
+      title: "without labels",
+      lq.scatter(_irisx, _irisy, stroke: 1pt, color: colors.comment),
+    ),
+  )
+}
+
+#align(center, [
+  Without labels two prominent clouds are visible, although the dataset contains three species.
+])
 
 === Algorithm
+
+#let WCSS = math.op("WCSS")
 
 Input: data $x_1, ..., x_n$, number of clusters $K$
 + Initialize: choose $K$ centers $mu_1, ..., mu_K$ (e.g. $K$ random data points)
@@ -2692,13 +3305,84 @@ Input: data $x_1, ..., x_n$, number of clusters $K$
   $ mu_k = 1/abs(C_k) sum_(x_i in C_k) x_i $
 + Repeat steps 2-3 until the assignments no longer change
 
-#todo[W11A S21..26]
+#exbox[
+  #{
+    let pts = _pts2
+    let labs = (0, 0, 0, 0, 1, 1)
+    let px = pts.map(p => p.at(0))
+    let py = pts.map(p => p.at(1))
+    let col = labs.map(l => color-cycle.at(l))
+    let mu1_ = (1, 2)
+    let mu2_ = (3, 1)
+    let mu1 = (1.25, 2)
+    let mu2 = (2.5, 1)
+    let link = (mu1, mu2) => p => lq.line(
+      stroke: (paint: colors.fg, dash: "dashed", thickness: 0.7pt),
+      p,
+      if p == (1, 3) or p == (1, 2) or p == (1, 1) or p == (2, 2) {
+        mu1
+      } else { mu2 },
+    )
+    let diag = (mu1, mu2) => {
+      let link = link(mu1, mu2)
+      diagram2dbx(
+        width: 15em,
+        height: 15em,
+        xaxis: (lim: (0, 4), ticks: range(5), subticks: none, label: $x_1$),
+        yaxis: (lim: (0, 4), ticks: range(5), subticks: none, label: $x_2$),
+        lq.scatter(px, py, size: 1.5em, color: col),
+        ..pts.map(link),
+        lq.scatter(
+          (mu1.at(0), mu2.at(0)),
+          (mu1.at(1), mu2.at(1)),
+          size: 1em,
+          color: colors.red,
+        ),
+        lq.place(mu1.at(0) + .2, mu1.at(1) - .2, $mu_1$, align: bottom),
+        lq.place(mu2.at(0) + .2, mu2.at(1) - .2, $mu_2$, align: bottom),
+      )
+    }
+    grid(
+      columns: (1fr, 1fr),
+      align: center,
+      table(
+        columns: 4,
+        [point], $norm(x_i - mu_1)^2$, $norm(x_i - mu_2)^2$, [cluster],
+        $(1, 3)$, $1$, $8$, td[$C_1$],
+        $(1, 2)$, $0$, $5$, td[$C_1$],
+        $(1, 1)$, $1$, $4$, td[$C_1$],
+        $(2, 2)$, $1$, $2$, td[$C_1$],
+        $(2, 1)$, $2$, $1$, tp[$C_2$],
+        $(3, 1)$, $5$, $0$, tp[$C_2$],
+      ),
+      table(
+        columns: 4,
+        [point], $norm(x_i - mu_1)^2$, $norm(x_i - mu_2)^2$, [cluster],
+        $(1, 3)$, $1.06$, $6.25$, td[$C_1$],
+        $(1, 2)$, $0.06$, $3.25$, td[$C_1$],
+        $(1, 1)$, $1.06$, $2.25$, td[$C_1$],
+        $(2, 2)$, $0.56$, $1.25$, td[$C_1$],
+        $(2, 1)$, $1.56$, $0.25$, tp[$C_2$],
+        $(3, 1)$, $4.06$, $0.25$, tp[$C_2$],
+      ),
+
+      diag(mu1_, mu2_), diag(mu1, mu2),
+    )
+  }
+
+  Starting from $mu_1 = (1, 2)$ and $mu_2 = (3, 1)$, assignment and updating converge
+  after two iterations to $mu_1 = ((1+1+1+2)/4, (3+2+1+2)/4) = (1.25, 2)$ and
+  $mu_2 = ((2+3)/2, (1+1)/2) = (2.5, 1)$.
+  $
+    WCSS(td(C_1)) = & 1.03^2 + 0.25^2 + 1.03^2 + 0.75^2 && = 2.75 \
+    WCSS(tp(C_2)) = & 0.5^2 + 0.5^2                     && = 0.50 \
+     "Total" WCSS = & 2.75 + 0.50                       && = 3.25
+  $
+]
 
 === Within-Cluster Sum of Squares (WCSS)
 
 Square the distance of every point to its own center, then add up. This is what k-mean minimizes.
-
-#let WCSS = math.op("WCSS")
 $
   WCSS = sum_(k=1)^K sum_(x_i in C_k) norm(x_i - mu_k)^2
 $
@@ -2707,7 +3391,31 @@ when the assignments no longer change.
 
 === Starting points
 
-#todo[W11A S28 diagram]
+#{
+  let pts = _pts2
+  let px = pts.map(p => p.at(0))
+  let py = pts.map(p => p.at(1))
+  let mk = (labs, cxs, cys, wcss) => {
+    let col = labs.map(l => color-cycle.at(l))
+    diagram2dbx(
+      width: 15em,
+      height: 15em,
+      title: $WCSS = #wcss$,
+      xaxis: (lim: (0, 4), ticks: range(5), subticks: none),
+      yaxis: (lim: (0, 4), ticks: range(5), subticks: none),
+      lq.scatter(px, py, size: 1.5em, color: col),
+      lq.scatter(cxs, cys, size: 1em, color: colors.red),
+      lq.place(cxs.at(0) + .2, cys.at(0) - .2, $mu_1$, align: bottom),
+      lq.place(cxs.at(1) + .2, cys.at(1) - .2, $mu_2$, align: bottom),
+    )
+  }
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    mk((0, 0, 0, 0, 1, 1), (1.25, 2.5), (2, 1), 3.25),
+    mk((0, 0, 1, 0, 1, 1), (4 / 3, 2), (7 / 3, 1), 3.33),
+  )
+}
 
 Two different starting points may lead to different results.
 k-means can reach a stable solution (a local optimum) even when another grouping has
@@ -2723,7 +3431,49 @@ center with probability proportional to its squared distance to the nearest exis
 / n_init: number of complete runs from different initial centers. Each run repeats
   assignment and updating; keep the result with the lowest WCSS.
 
-#todo[W11A S30 diagram]
+#{
+  let blobx = ()
+  let centers = ((0, 0), (8, 8), (8, 0))
+  let sizes = (90, 30, 30)
+  let seeds = (1, 2, 3)
+  for j in range(0, 3) {
+    let (_, b) = mltyp.make-blobs(
+      n-samples: sizes.at(j),
+      centers: (centers.at(j),),
+      cluster-std: 1.0,
+      rng: suiji.gen-rng-f(seeds.at(j)),
+    )
+    blobx = blobx + b.x
+  }
+  let X = blobx
+  let px = X.map(p => p.at(0))
+  let py = X.map(p => p.at(1))
+  let kmr = mltyp.k-means(X, 3, init: "random", rng: suiji.gen-rng-f(5)).at(1)
+  let kmp = mltyp
+    .k-means(X, 3, init: "k-means++", rng: suiji.gen-rng-f(6))
+    .at(1)
+  let mk = (km, label) => {
+    let col = km.labels.map(l => color-cycle.at(l))
+    let cxs = km.centers.map(c => c.at(0))
+    let cys = km.centers.map(c => c.at(1))
+    diagram2dbx(
+      width: 20em,
+      height: 10em,
+      title: [#label \ $WCSS = #str(calc.round(km.inertia))$],
+      lq.scatter(px, py, size: 4pt, color: col),
+      lq.scatter(cxs, cys, size: 1em, color: colors.red),
+    )
+  }
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    mk(kmr, [random start]), mk(kmp, [k-means++ start]),
+  )
+}
+
+=== Scaling
+
+#todo[W11A S33 diagrams]
 
 === scikit-learn
 
@@ -2752,15 +3502,82 @@ K in k-means is not k in KNN
 / k in KNN: how many labeled neighbors vote on one prediction
 / K in k-means: how many groups we split the data into
 
-#todo[W11B S3 diagram]
-
-#todo[W11B S13,15 diagram]
+#{
+  let X = _iris.x
+  let kms = (2, 3, 4).map(k => mltyp
+    .k-means(X, k, rng: suiji.gen-rng-f(40 + k))
+    .at(1))
+  let diag = diagram2dbx.with(
+    width: 12em,
+    height: 8em,
+    xlabel: "petal length",
+    ylabel: "petal width",
+  )
+  grid(
+    columns: (1fr, 1fr, 1fr),
+    align: center,
+    ..kms
+      .enumerate()
+      .map(it => {
+        let k = it.at(0) + 2
+        let km = it.at(1)
+        let col = km.labels.map(l => color-cycle.at(l))
+        diag(
+          title: $K = #k$,
+          lq.scatter(_irisx, _irisy, size: 3pt, color: col),
+        )
+      }),
+  )
+}
 
 === Elbow
 
-#todo[
-  The elbow: the K after which an extra cluster
-  buys little.
+The elbow: the $K$ after which an extra cluster
+buys little.
+
+#exbox[
+  #{
+    let sq = _squares
+    let px = sq.map(p => p.at(0))
+    let py = sq.map(p => p.at(1))
+    let km5 = mltyp.k-means(sq, 5, rng: suiji.gen-rng-f(55)).at(1)
+    let col5 = km5.labels.map(l => color-cycle.at(l))
+    let Ks = range(1, 6)
+    let wv = Ks.map(k => {
+      mltyp.k-means(sq, k, rng: suiji.gen-rng-f(60 + k)).at(1).inertia
+    })
+    let left = diagram2dbx(
+      width: 10em,
+      height: 10em,
+      title: $K=5$,
+      xaxis: (lim: (-1, 7), ticks: range(7), subticks: none, label: $x_1$),
+      yaxis: (lim: (-1, 6), ticks: range(6), subticks: none, label: $x_2$),
+      lq.scatter(px, py, size: 1em, color: col5),
+    )
+    let right = diagram2d(
+      width: 20em,
+      height: 12em,
+      xlabel: $K$,
+      ylabel: $WCSS$,
+      xaxis: (lim: (0, 5.5), ticks: auto),
+      lq.plot(Ks, wv, stroke: colors.darkblue),
+      lq.scatter(
+        (3,),
+        (wv.at(2),),
+        label: [elbow],
+        color: colors.red,
+        size: 1em,
+      ),
+    )
+    grid(
+      columns: (1fr, 2fr),
+      align: center,
+      left, right,
+    )
+  }
+  - K = 3 is a sensible choice: WCSS falls sharply up to this point. WCSS drops from 99 to 6.
+  - Increasing K from 3 to 4 or 5 reduces WCSS by only 1 per added cluster.
+  - The smallest WCSS would pick K = 12 (WCSS 0).
 ]
 
 #todo[
@@ -2768,6 +3585,8 @@ K in k-means is not k in KNN
 ]
 
 === Silhouette
+
+Answers the question: "how well does a point fit its cluster?".
 
 For one point $i$ (plain distances, not squared):
 - $a(i)$: mean distance to the other points of its own cluster
@@ -2780,8 +3599,191 @@ $
 $
 / Silhouette score: mean of $s(i)$ over all points (higher is better) $ 1/n sum_(i=1)^n s(i) $
 
-#exbox(todo[W11B S20])
-#todo[W11B S26,29..]
+#exbox[
+
+  #grid(
+    columns: 2,
+    [Distances from $i$ to the points of the nearest other cluster for point $i =
+      (3,1)$: \
+      $
+        b(i) = & (2.83+ 2.24+ 2.00+ 1.41)/4 approx 2.12 \
+        a(i) = & 1 \
+        s(i) = & (b(i) - a(i))/max(a(i), b(i)) = (2.12 - 1)/2.12 approx 0.53 \
+      $],
+    {
+      let i = (3, 1)
+      let c1 = ((3, 1), (3, 2))
+      let c2 = ((1, 3), (1, 2), (1, 1), (2, 2))
+      let px = c1.map(p => p.at(0))
+      let py = c1.map(p => p.at(1))
+      let qx = c2.map(p => p.at(0))
+      let qy = c2.map(p => p.at(1))
+      align(center, diagram2dbx(
+        width: 15em,
+        height: 15em,
+        xaxis: (lim: (0, 4), ticks: range(5), subticks: none, label: $x_1$),
+        yaxis: (lim: (0, 4), ticks: range(5), subticks: none, label: $x_2$),
+        lq.scatter(px, py, size: 1em, color: colors.darkblue),
+        lq.scatter(qx, qy, size: 1em, color: colors.purple),
+        ..c2
+          .map(p => (
+            lq.line(
+              stroke: (paint: colors.purple, dash: "dashed", thickness: 0.7pt),
+              i,
+              p,
+            ),
+            lq.place(
+              ..p.map(n => n + .2),
+              $tp(#calc.round(distance-euclid(i, p), digits: 2))$,
+            ),
+          ))
+          .join(),
+        lq.line(
+          stroke: (paint: colors.darkblue, dash: "dashed", thickness: 0.7pt),
+          ..c1,
+        ),
+        lq.place(3.2, .8, $i$),
+        lq.place(3.5, 1.5, $td(a(i) = 1)$, align: bottom),
+      ))
+    },
+  )
+]
+
+=== Elbow vs silhouette
+
+#{
+  let (_, bl) = mltyp.make-blobs(
+    n-samples: 150,
+    centers: ((0, 0), (5, 0), (3, 4)),
+    cluster-std: (0.8, 0.8, 0.8),
+    rng: suiji.gen-rng-f(71),
+  )
+  let X = bl.x
+  let Ks = range(1, 11)
+  let wv = Ks.map(k => {
+    mltyp.k-means(X, k, rng: suiji.gen-rng-f(80 + k)).at(1).inertia
+  })
+  let sKs = range(2, 11)
+  let sv = sKs.map(k => {
+    let km = mltyp.k-means(X, k, rng: suiji.gen-rng-f(90 + k)).at(1)
+    mltyp.silhouette-score(X, km.labels)
+  })
+  let wplot = diagram2d(
+    width: 15em,
+    height: 8em,
+    xlabel: $K$,
+    title: [Elbow: $K = 3$],
+    ylabel: $WCSS$,
+    xaxis: (ticks: auto, lim: (0, 10)),
+    ylim: (0, calc.max(..wv)),
+    lq.plot(Ks, wv, mark: none, stroke: colors.darkblue),
+  )
+  let splot = diagram2d(
+    width: 15em,
+    height: 8em,
+    title: [Maximum: $K = 4$],
+    xlabel: $K$,
+    ylabel: $s$,
+    xaxis: (ticks: auto, lim: (0, 10)),
+    ylim: (0, 1),
+    lq.plot(sKs, sv, mark: none, stroke: colors.purple),
+  )
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    wplot, splot,
+  )
+}
+
+/ The two criteria pick different $K$: the WCSS curve has its elbow at $K = 3$,
+  while the silhouette score peaks at $K = 4$. Both are heuristics. Find a
+  compromise between different targets, decide with the purpose. E.g. a botanist
+  knows that there are 3 species.
+
+=== Limits of k-means
+
+// limits of k-means
+#{
+  // two interlocking moons, K = 2
+  let n = 50
+  let moons = ()
+  for i in range(n) {
+    let t = 3.1415926 * i / (n - 1)
+    let jx = calc.sin(i * 2.3) * 0.12
+    let jy = calc.cos(i * 1.7) * 0.12
+    moons += ((calc.cos(t) + jx, calc.sin(t) + jy),)
+    moons += ((1 - calc.cos(t) + jx, 0.5 - calc.sin(t) + jy),)
+  }
+  let mm = mltyp.k-means(moons, 2, rng: suiji.gen-rng-f(101)).at(1)
+  let mcol = mm.labels.map(l => color-cycle.at(l))
+  let mdiag = diagram2dbx(
+    width: 15em,
+    height: 8em,
+    title: [two moons\ $K = 2$],
+    xaxis: (ticks: none),
+    yaxis: (ticks: none),
+    lq.scatter(
+      moons.map(p => p.at(0)),
+      moons.map(p => p.at(1)),
+      size: 3pt,
+      color: mcol,
+    ),
+  )
+  // three clouds with very unequal sizes, K = 3
+  let a = mltyp
+    .make-blobs(
+      n-samples: 500,
+      centers: ((0, 0),),
+      cluster-std: 0.6,
+      rng: suiji.gen-rng-f(111),
+    )
+    .at(1)
+    .x
+  let b = mltyp
+    .make-blobs(
+      n-samples: 30,
+      centers: ((5, 5),),
+      cluster-std: 0.5,
+      rng: suiji.gen-rng-f(112),
+    )
+    .at(1)
+    .x
+  let c = mltyp
+    .make-blobs(
+      n-samples: 30,
+      centers: ((5, 0),),
+      cluster-std: 0.5,
+      rng: suiji.gen-rng-f(113),
+    )
+    .at(1)
+    .x
+  let un = a + b + c
+  let um = mltyp.k-means(un, 3, rng: suiji.gen-rng-f(114)).at(1)
+  let ucol = um.labels.map(l => color-cycle.at(l))
+  let ud = (0, 1, 2).map(l => um.labels.filter(x => x == l).len())
+  let udiag = diagram2dbx(
+    width: 15em,
+    height: 8em,
+    title: [unequal clouds\ $K = 3$],
+    xaxis: (ticks: none),
+    yaxis: (ticks: none),
+    lq.scatter(
+      un.map(p => p.at(0)),
+      un.map(p => p.at(1)),
+      size: 3pt,
+      color: ucol,
+    ),
+  )
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    mdiag, udiag,
+  )
+
+  [The moons become one cluster each: k-means cuts each crescent in half.
+    The small clouds get absorbed: k-means returns roughly $#ud.at(0)$/$#ud.at(1)$/$#ud.at(2)$
+    points per cluster instead of $500$/$30$/$30$. k-means assumes round clusters of similar size.]
+}
 
 === scikit-learn
 
