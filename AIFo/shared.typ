@@ -2481,6 +2481,8 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
 #let w10-ix = _w10iris.data.map(p => p.at(2))
 #let w10-iy = _w10iris.data.map(p => p.at(3))
 #let w10-pts = w10-ix.zip(w10-iy)
+#let w10-sepl = _w10iris.data.map(p => p.at(0))
+#let w10-pw = _w10iris.data.map(p => p.at(3))
 
 #let roc-auc(r) = (
   range(r.tpr.len() - 1)
@@ -2820,17 +2822,9 @@ If we have more than two classes, we can use
 
 #todo[W10B S8 diagram
   #{
-    let d = mltyp
-      .make-blobs(
-        n-samples: 150,
-        centers: ((0.0, 0.0), (3.0, 3.0), (3.4, 3.0)),
-        cluster-std: 1.0,
-        rng: suiji.gen-rng-f(7),
-      )
-      .at(1)
-    let sx = d.x.map(p => p.at(0))
-    let sy = d.x.map(p => p.at(1))
-    let sl = mltyp.assign-centers(d.x, d.centers)
+    let sx = w10-ix
+    let sy = w10-iy
+    let sl = _irlabs
     let sc = sl.map(l => color-cycle.at(l))
     let species = ("setosa", "versicolor", "virginica")
     let k = 15
@@ -2842,14 +2836,14 @@ If we have more than two classes, we can use
         let px = ()
         let py = ()
         let pc = ()
-        let gx = lq.linspace(-1.5, 4.8, num: 24)
-        let gy = lq.linspace(-1.5, 4.2, num: 24)
+        let gx = lq.linspace(0.5, 7.2, num: 24)
+        let gy = lq.linspace(0.0, 2.8, num: 24)
         for xi in gx {
           for yi in gy {
             px += (xi,)
             py += (yi,)
             pc += (
-              if _knn-predict(d.x, ybin, (xi, yi), k) == 1 {
+              if _knn-predict(w10-pts, ybin, (xi, yi), k) == 1 {
                 colors.purple
               } else { colors.comment },
             )
@@ -2859,8 +2853,8 @@ If we have more than two classes, we can use
           #diagram2dbx(
             width: 11em,
             height: 9em,
-            xlabel: "feature 1",
-            ylabel: "feature 2",
+            xlabel: "petal length (cm)",
+            ylabel: "petal width (cm)",
             title: [#species.at(pos) vs rest],
             lq.scatter(px, py, size: 2pt, color: pc),
             lq.scatter(sx, sy, size: 3.5pt, color: sc),
@@ -3101,31 +3095,23 @@ Prediction for a new $x$:
 
 #todo[W10B S23 diagram]
 #{
-  let (r, s0) = suiji.normal(suiji.gen-rng-f(12), loc: 50, size: 50, scale: 3)
-  let (r, p0) = suiji.normal(r, loc: 0.25, size: 50, scale: 0.06)
-  let (r, s1) = suiji.normal(r, loc: 59, size: 50, scale: 3)
-  let (r, p1) = suiji.normal(r, loc: 1.3, size: 50, scale: 0.15)
-  let (r, s2) = suiji.normal(r, loc: 66, size: 50, scale: 3)
-  let (r, p2) = suiji.normal(r, loc: 2.0, size: 50, scale: 0.15)
-  let sep = s0 + s1 + s2
-  let pet = p0 + p1 + p2
-  let labs = (
-    range(50).map(_ => 0) + range(50).map(_ => 1) + range(50).map(_ => 2)
-  )
+  let xmm = w10-sepl.map(x => x * 10)
+  let ycm = w10-pw
+  let labs = _irlabs
   let col = labs.map(l => color-cycle.at(l))
-  let sm = sep.sum() / sep.len()
-  let ss = calc.sqrt(sep.map(x => (x - sm) * (x - sm)).sum() / sep.len())
-  let pm = pet.sum() / pet.len()
-  let ps = calc.sqrt(pet.map(x => (x - pm) * (x - pm)).sum() / pet.len())
-  let star = (59.0, 0.3)
-  let stz = ((59.0 - sm) / ss, (0.3 - pm) / ps)
-  let rawn = _nearest-idx(sep.zip(pet), star, 5)
-  let scn = _nearest-idx(zscore(sep).zip(zscore(pet)), stz, 5)
+  let sm = xmm.sum() / xmm.len()
+  let ss = calc.sqrt(xmm.map(x => (x - sm) * (x - sm)).sum() / xmm.len())
+  let pm = ycm.sum() / ycm.len()
+  let ps = calc.sqrt(ycm.map(x => (x - pm) * (x - pm)).sum() / ycm.len())
+  let star = (62.0, 0.3)
+  let stz = ((62.0 - sm) / ss, (0.3 - pm) / ps)
+  let rawn = _nearest-idx(xmm.zip(ycm), star, 5)
+  let scn = _nearest-idx(zscore(xmm).zip(zscore(ycm)), stz, 5)
   let pane = raw => {
     let (xs, ys, nei, qx, qy, xl, yl) = if raw {
       (
-        sep,
-        pet,
+        xmm,
+        ycm,
         rawn,
         star.at(0),
         star.at(1),
@@ -3134,8 +3120,8 @@ Prediction for a new $x$:
       )
     } else {
       (
-        zscore(sep),
-        zscore(pet),
+        zscore(xmm),
+        zscore(ycm),
         scn,
         stz.at(0),
         stz.at(1),
