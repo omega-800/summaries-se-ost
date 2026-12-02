@@ -2827,25 +2827,52 @@ If we have more than two classes, we can use
 
 #todo[W10B S8 diagram
   #{
+    let d = mltyp
+      .make-blobs(
+        n-samples: 150,
+        centers: ((0.0, 0.0), (3.0, 3.0), (3.4, 3.0)),
+        cluster-std: 1.0,
+        rng: suiji.gen-rng-f(7),
+      )
+      .at(1)
+    let sx = d.x.map(p => p.at(0))
+    let sy = d.x.map(p => p.at(1))
+    let sl = mltyp.assign-centers(d.x, d.centers)
+    let sc = sl.map(l => color-cycle.at(l))
     let species = ("setosa", "versicolor", "virginica")
-    let acc = (1.00, 0.67, 0.96)
+    let k = 15
     grid(
       columns: (1fr, 1fr, 1fr),
       align: center,
       ..range(3).map(pos => {
-        let col = _irlabs.map(l => if l == pos { colors.purple } else {
-          colors.comment
-        })
+        let ybin = sl.map(l => if l == pos { 1 } else { 0 })
+        let px = ()
+        let py = ()
+        let pc = ()
+        let gx = lq.linspace(-1.5, 4.8, num: 24)
+        let gy = lq.linspace(-1.5, 4.2, num: 24)
+        for xi in gx {
+          for yi in gy {
+            px += (xi,)
+            py += (yi,)
+            pc += (
+              if _knn-predict(d.x, ybin, (xi, yi), k) == 1 {
+                colors.purple
+              } else { colors.comment },
+            )
+          }
+        }
         [
           #diagram2dbx(
-            width: 12em,
-            height: 8em,
-            xlabel: "petal length (cm)",
-            ylabel: "petal width (cm)",
+            width: 11em,
+            height: 9em,
+            xlabel: "feature 1",
+            ylabel: "feature 2",
             title: [#species.at(pos) vs rest],
-            lq.scatter(w10-ix, w10-iy, size: 3pt, color: col),
+            lq.scatter(px, py, size: 2pt, color: pc),
+            lq.scatter(sx, sy, size: 3.5pt, color: sc),
           )
-          #align(center, text(size: 0.75em)[accuracy #acc.at(pos)])]
+        ]
       }),
     )
   }]
@@ -3080,6 +3107,74 @@ Prediction for a new $x$:
 === Scaling
 
 #todo[W10B S23 diagram]
+#{
+  let (r, s0) = suiji.normal(suiji.gen-rng-f(12), loc: 50, size: 50, scale: 3)
+  let (r, p0) = suiji.normal(r, loc: 0.25, size: 50, scale: 0.06)
+  let (r, s1) = suiji.normal(r, loc: 59, size: 50, scale: 3)
+  let (r, p1) = suiji.normal(r, loc: 1.3, size: 50, scale: 0.15)
+  let (r, s2) = suiji.normal(r, loc: 66, size: 50, scale: 3)
+  let (r, p2) = suiji.normal(r, loc: 2.0, size: 50, scale: 0.15)
+  let sep = s0 + s1 + s2
+  let pet = p0 + p1 + p2
+  let labs = (
+    range(50).map(_ => 0) + range(50).map(_ => 1) + range(50).map(_ => 2)
+  )
+  let col = labs.map(l => color-cycle.at(l))
+  let sm = sep.sum() / sep.len()
+  let ss = calc.sqrt(sep.map(x => (x - sm) * (x - sm)).sum() / sep.len())
+  let pm = pet.sum() / pet.len()
+  let ps = calc.sqrt(pet.map(x => (x - pm) * (x - pm)).sum() / pet.len())
+  let star = (59.0, 0.3)
+  let stz = ((59.0 - sm) / ss, (0.3 - pm) / ps)
+  let rawn = _nearest-idx(sep.zip(pet), star, 5)
+  let scn = _nearest-idx(zscore(sep).zip(zscore(pet)), stz, 5)
+  let pane = raw => {
+    let (xs, ys, nei, qx, qy, xl, yl) = if raw {
+      (
+        sep,
+        pet,
+        rawn,
+        star.at(0),
+        star.at(1),
+        "sepal length (mm)",
+        "petal width (cm)",
+      )
+    } else {
+      (
+        zscore(sep),
+        zscore(pet),
+        scn,
+        stz.at(0),
+        stz.at(1),
+        "sepal length (std)",
+        "petal width (std)",
+      )
+    }
+    let sx = nei.map(i => xs.at(i))
+    let sy = nei.map(i => ys.at(i))
+    diagram2dbx(
+      width: 11em,
+      height: 9em,
+      xlabel: xl,
+      ylabel: yl,
+      title: [#if raw { [no scaler] } else { [StandardScaler] }],
+      lq.scatter(xs, ys, size: 3pt, color: col),
+      lq.scatter(
+        sx,
+        sy,
+        size: 3.5pt,
+        color: nei.map(i => col.at(i)),
+        stroke: colors.red + 1pt,
+      ),
+      lq.place(qx, qy, text(size: 1.2em)[★]),
+    )
+  }
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    pane(true), pane(false),
+  )
+}
 
 #todo[W10B S31..33
   #{
@@ -3474,6 +3569,49 @@ center with probability proportional to its squared distance to the nearest exis
 === Scaling
 
 #todo[W11A S33 diagrams]
+#{
+  let (r, a0) = suiji.normal(
+    suiji.gen-rng-f(30),
+    loc: 2000,
+    size: 100,
+    scale: 150,
+  )
+  let (r, b0) = suiji.normal(r, loc: 3.0, size: 100, scale: 0.5)
+  let (r, a1) = suiji.normal(r, loc: 2000, size: 100, scale: 150)
+  let (r, b1) = suiji.normal(r, loc: 5.0, size: 100, scale: 0.5)
+  let (r, a2) = suiji.normal(r, loc: 3600, size: 100, scale: 150)
+  let (r, b2) = suiji.normal(r, loc: 4.0, size: 100, scale: 0.5)
+  let hx = a0 + a1 + a2
+  let hy = b0 + b1 + b2
+  let pane = raw => {
+    let (xs, ys, xl, yl) = if raw {
+      (hx, hy, "living area (sqft)", "bedrooms")
+    } else {
+      (zscore(hx), zscore(hy), "living area (std)", "bedrooms (std)")
+    }
+    let km = mltyp.k-means(xs.zip(ys), 3, rng: suiji.gen-rng-f(20)).at(1)
+    let col = km.labels.map(l => color-cycle.at(l))
+    diagram2dbx(
+      width: 11em,
+      height: 9em,
+      xlabel: xl,
+      ylabel: yl,
+      title: [#if raw { [unscaled] } else { [standardized] }],
+      lq.scatter(xs, ys, size: 3pt, color: col),
+      lq.scatter(
+        km.centers.map(c => c.at(0)),
+        km.centers.map(c => c.at(1)),
+        size: 6pt,
+        color: colors.black,
+      ),
+    )
+  }
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    pane(true), pane(false),
+  )
+}
 
 === scikit-learn
 
