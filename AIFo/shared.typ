@@ -2763,7 +2763,7 @@ If we have more than two classes, we can use
   - Macro average: plain mean over the classes, macro precision = (0.81 + 0.77 + 0.80)/3 = 0.79
 ]
 
-= KNN
+= kNN
 
 #let cx = i => calc.sin(i * 2 * calc.pi)
 #let cy = i => calc.cos(i * 2 * calc.pi)
@@ -2802,6 +2802,7 @@ If we have more than two classes, we can use
     ylabel: "feature 1",
     xlabel: "feature 2",
   )
+
   grid(
     columns: (1fr, 1fr, 1fr),
     diag(
