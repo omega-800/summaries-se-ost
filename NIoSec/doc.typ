@@ -4526,6 +4526,8 @@ Today: Matter smart-home devices are commissioned via BLE and then join Wi-Fi or
 
 Consequence: encryption alone does not hide who talks to whom.
 
+/ PII: Personally Identifiable Information
+
 == Privacy
 
 Privacy is the right of the individual to control his/her personal data.
@@ -4552,7 +4554,17 @@ Regulations:
 / Trusted Controller ("Soft" Privacy): Data subject provides his/her data, data controller
   responsible for its protection
 
-#todo[W12 S63,64]
+=== Soft Privacy
+
+/ Privacy policy statement: Describes the intended use of the data – the policy the company (claims it) will adhere to.
+/ P3P: Privacy Preferences Project is an obsolete protocol allowing websites to declare their intended use of information they collect about web browser users.
+  - Standardized XML-based format for privacy policies
+  - Enables tool support, e.g., deciding whether to accept a cookie
+  - E-P3P: enforces the policy by attaching it to the data within an enterprise
+/ Issues: Policies can be ambiguous, No definition of how a policy should be interpreted and
+  no enforcement
+/ Alternatives to P3P: Global Privacy Control (GPC) – legally binding in about 12 US states; private browsing
+/ Do Not Track: voluntary and mostly ignored – removed from Safari (2019) and Firefox 135 (2025)
 
 === EU General Data Protection Regulation (EU GDPR)
 
@@ -4650,7 +4662,30 @@ Anonymity is the state of being not identifiable within a set of subjects (anony
 
 === Pseudo-Anonymous Remailers
 
-#todo[W12 S25]
+#{
+  let node = node.with(width: 4em, height: 4em)
+  align(center, diagram(
+    spacing: (4em, 2em),
+    node((0, 0), shape: monitor.with(label: "Alice")),
+    edge("-|>", shift: .1),
+    edge("<|-", shift: -.1),
+    node((1, 0), shape: server.with(label: "Remailer")),
+    edge("-|>", shift: .1),
+    edge("<|-", shift: -.1),
+    node((2, 0), shape: server.with(label: "Mailing list server")),
+    node((0.25, 1), width: 18em, ```
+    Subject: Legalize Spaghetti
+    From: alice@kool.net
+    To: lists@goodfood.net
+    ```),
+
+    node((1.75, 1), width: 18em, ```
+    Subject: Legalize Spaghetti
+    From: anon-123@anon.org
+    To: lists@goodfood.net
+    ```),
+  ))
+}
 
 Threats
 - Single point of vulnerability: Correlation of incoming with outgoing traffic through monitoring of the remailer's network interfaces.
@@ -4682,7 +4717,38 @@ Chaum originally proposed textbook RSA
 Encryption of message $M$ under public key of $B$: ${M}_("pk"(B))$ \
 Randomness for indistinguishability: ${r_0, M}_("pk"(B))$ \
 
-#todo[W12 S31..39]
+#todo[W12 S30,31]
+
+=== Sequence of Mixes
+
+- Messages are sent through a sequence of mixes
+- The sequence can also form an arbitrary network of mixes (“mixnet”)
+- Some of the mixes may be controlled by an attacker, but even a single good mix
+  guarantees anonymity (depends on the anonymity set)
+
+#todo[W12 S33..39]
+
+#{
+  let pnode = node.with(width: 6em)
+  let cnode = node.with(
+    width: 1.5em,
+    height: 1.5em,
+    shape: fletcher.shapes.circle,
+  )
+  diagram(
+    pnode((0, 0), [Alice]),
+    edge("-|>"),
+    cnode((1, 1), $R_1$),
+    edge("-|>"),
+    cnode((2, 0), $R_2$),
+    edge("-|>"),
+    cnode((3, 1), $R_3$),
+    edge("-|>"),
+    cnode((4, 0), $R_4$),
+    edge("-|>"),
+    pnode((6, 0), [Bob]),
+  )
+}
 
 === High-Latency Anonymizers
 
@@ -4742,4 +4808,4 @@ Thousands of relays (NSA sus), millions of daily users.
 
 #todo[W12 S46..62]
 
-
+#todo[W12 updated slides]

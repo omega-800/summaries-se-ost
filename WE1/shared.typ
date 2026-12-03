@@ -1119,12 +1119,88 @@ sendBtn.addEventListener('click', e =>
 
 == Best practices
 
-- Prefer async/await over promises
-- Do not put async/await where not necessary
-- Do not forget to return inside Promise chains
-- Do not nest Promise chains
-- Paralellise using `Promise.all`/`Promise.allSettled`
-- Use caching
+#let vs = (a, b) => grid(
+  columns: 3,
+  a, align(horizon, $->$), b,
+)
+
+- Prefer async/await over promises #vs(
+    ```js
+    fetchUser().then(user => {
+      return user;
+    });
+    ```,
+    ```js
+    async function getUser() {
+     const user = await fetchUser();
+     return user;
+    }
+    ```,
+  )
+- Do not put async/await where not necessary #vs(
+    ```js
+    async function getUser() {
+     return await fetchUser();
+    }
+    ```,
+    ```js
+    function getUser() {
+     return fetchUser();
+    }
+    ```,
+  )
+- Do not forget to return inside Promise chains #vs(
+    ```js
+    doSomething()
+      .then((url) => {
+        fetch(url);
+      }).then((result) => {
+        // result ist undefined
+      });
+    ```,
+    ```js
+    doSomething()
+      .then((url) => fetch(url))
+      .then((result) => {
+        // result is available
+      });
+    ```,
+  )
+- Do not nest Promise chains #vs(
+    ```js
+    fetch("...")
+      .then(data =>
+        data.json().then(/* ... */)
+      )
+    );
+    ```,
+    ```js
+    fetch("...")
+      .then(data => data.json())
+      .then(res => /* ... */);
+    ```,
+  )
+- Paralellise using `Promise.all`/`Promise.allSettled` #vs(
+    ```js
+    const user = await getUser();
+    const orders = await getOrders();
+    ```,
+    ```js
+    const [user, orders] = await Promise.all([
+      getUser(),
+      getOrders(),
+    ]);
+    ```,
+  )
+- Use caching ```js
+  async function getUserByEmail(email) {
+    if (inMemoryCache[email])
+      return inMemoryCache[email]; // returns from cache
+    const user = await loadUserByEmail(email);
+    inMemoryCache[email] = user;
+    return user;
+  }
+  ```
 
 #todo[W12B S11..]
 
@@ -1429,31 +1505,150 @@ then nobody can help you anymore, you're already a lost cause.
 
 == What is Node.js
 
-Runtime environment for JS. JavaScript ausserhalb des Browsers
-- V8-JavaScript Engine (z.B. Chrome)
-- Asynchron, Single-Threaded
-- Nicht-blockierende event-basierte IO-Funktionen
-- C++ Library für Zugriff auf Hardware (z.B. Dateien schreiben)
+Runtime environment for JS. JavaScript outside the browser
+- V8 JavaScript engine (e.g. Chrome)
+- Asynchronous, single-threaded
+- Non-blocking, event-based IO functions
+- C++ library for access to hardware (e.g. writing files)
 
-#todo[W12A S15,27,28,30,32 code]
+#exbox(
+  ```js
+  const app = (request, response) => {
+    console.log(request.method, request.url, request.headers);
+    response.statusCode = 200;
+    response.setHeader('Content-Type', 'text/html');
+    response.write('<html>');
+    response.end('</html>');
+  };
+  const server = http.createServer();
+  server.on("request", app)
+  server.listen(3333 , "127.0.0.1, () => {
+    console.log(`Server running at http:/127.0.0.1:3333`);
+  });
+  ```,
+)
 
 #todo[
-  / Event-driven, non-blocking: Ermöglicht es Single-Threaded-Systemen mehrere
-    Anfragen zu bearbeiten. Sinnvoll für viele kleine Anfragen die delegiert werden können.
+  / Event-driven, non-blocking: Enables single-threaded systems to handle multiple
+    requests. Useful for many small requests that can be delegated.
 ]
+
+== API
+
+=== Sending files
+
+```js
+const fs = require('fs/promises');
+const handler = async function (request, response) {
+  const result = await fs.readFile("./response.js", "utf8")
+  response.setHeader("Content-Type", "text/plain");
+  response.statusCode = 200;
+  response.end(result);
+};
+const server = http.createServer(handler);
+```
+
+=== Receiving files
+
+```js
+const response = await fetch('http://localhost:3333/');
+const answer = await response.text();
+console.log(answer);
+```
+
+=== Sending streams
+
+Streams can be used to chunk a file and stream its contents.
+
+```js
+const handler = function (req, res) {
+  res.writeHead(200, {'Content-Type': 'video'});
+  let stream = fs.createReadStream("./Wildlife.wmv");
+  stream.pipe(res);
+};
+```
+
+=== Receiving streams
+
+```js
+const response = await fetch('http://localhost:1337/');
+const reader = response.body.getReader();
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  console.log('BODY:', value.byteLength);
+  // stream it to the user
+}
+```
 
 == Modules
 
-CommonJS: https://nodejs.org/api/modules.html \
-Seit Anfang dabei -- sehr verbreitet
+#link("https://nodejs.org/api/modules.html", "CommonJS"):
+Included from the beginning -- very widespread
+#grid(
+  columns: (3fr, 3fr, 4fr),
+  gutter: 2pt,
+  code(file: "package.json", ```json
+  {
+    "type": "commonjs"
+  }
+  ```),
+  code(file: "l.js", ```js
+  module.exports = {
+    add1 = x => x + 1
+  };
+  ```),
+  code(file: "main.js", ```js
+  const lib = require("l.js");
+  const two = lib.add1(1);
+  ```),
+)
 
-ESM: https://nodejs.org/api/esm.html \
-ECMAScript Lösung -- gleicher Syntax wie im Frontend
-(Ab Node.js 14)
+#link("https://nodejs.org/api/esm.html", "ESM"):
+ECMAScript solution -- same syntax as in the frontend
+(As of Node.js 14)
 
-#todo[W12 S40,41,42,43]
+#grid(
+  columns: (3fr, 3fr, 4fr),
+  gutter: 2pt,
+  code(file: "package.json", ```json
+  {
+    "type": "module"
+  }
+  ```),
+  code(file: "l.js", ```js
+  let add1 = x => x+1;
+  export { add1 };
+  ```),
+  code(file: "main.js", ```js
+  import { add1 } from "l.js";
+  const two = add1(1);
+  ```),
+)
+
+=== package.json
+
+- Contains the project information
+- Is required to publish it
+- Is required to install modules
+- Defines scripts
+- Run ```sh npm run <script-name>```
+- https://docs.npmjs.com/files/package.json
+
+=== package-lock.json
+
+- Describes the project’s exact dependency graph.
+- Guarantees that the same dependencies are always installed.
+- Is automatically updated when npm modifies package.json or node_modules.
+- Belongs in the Git repo.
+- https://docs.npmjs.com/configuring-npm/package-lock-json.html
+
+=== Native modules
+
+The thing that makes Node.js almost usable: https://nodejs.org/api/addons.html
 
 == NPM
 
-The best free virus or crypto miner downloader. Supply chain? Never heard of
+The best and largest free virus or crypto miner registry. Supply chain? Never heard of
 her.
+

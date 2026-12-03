@@ -4169,7 +4169,8 @@ struct Gotchas : Parent<T> {
 
 When the compiler resolves names that don't depend on ```cpp T``` it already tries to
 resolve it, which e.g. resolves to global ```cpp bar```  because ```cpp Parent<T>```
-isn't instantiated yet.
+isn't instantiated yet. Specializations of ```cpp Parent<T>``` might not have the
+```cpp bar ``` member variable unless explicitly added.
 (unqualified, independent)
 
 Resolution gets deferred to template instantiation time if variable
@@ -4322,8 +4323,8 @@ be type-checked for different containers and not only ```cpp std::vector<T>```:
     throwIfEmpty();
     auto i = rand() % size();
 
-    T retval{theSack.at(i)};
 
+    T retval{theSack.at(i)};
     theSack.erase(theSack.begin() + i);
     return retval;
   }
@@ -4382,7 +4383,7 @@ anymore, as shown in @muldefv.
 
 Templates can have non-type parameters.
 They can be useful for specifying compile-time values, e.g. the size of a
-standard array.
+standard array. ```cpp auto``` can also be used for flexible non-type template parameters.
 
 #exbox(```cpp
 template <typename T, std::size_t n>
@@ -4392,9 +4393,32 @@ auto average(std::array<T, n> const & values) {
 }
 ```)
 
-```cpp auto``` can also be used for flexible non-type template parameters.
+== Variable Templates
 
-#todo[W10 S54]
+```
+template <TemplateParameters>
+Type TemplateName [= Initializer];
+```
+
+Since C++14 variable templates are a thing. They can be specialized and are
+usually ```cpp constexpr```.
+
+Purpose:
+- Compile-time predicates and properties of types
+- Usually applied in template meta programming
+- Before C++14 it was necessary to create a class template with a static member
+  variable. Now less code is required for the same effect
+
+#exbox(```cpp
+template<typename T>
+constexpr T pi = T(3.1415926535897932385);
+
+template<typename T>
+constexpr bool is_integer = false;
+
+template<>
+constexpr bool is_integer<int> = true;
+```)
 
 = Dynamic Heap Memory Management
 
@@ -4448,9 +4472,19 @@ It can wrap to-be-freed pointers from C functions when interfacing "legacy" code
 Some C functions return pointers that must be deallocated with ```c free(ptr)```.
 #todo[W11 S14,15]
 
-==== Guildelines
+==== Guidelines
 
-#todo[W11 S16]
+/ As member variable: To keep a polymorphic reference instantiated by the class
+  or passed in as ```cpp std::unique_ptr``` and transferring ownership
+/ As local variable: To implement RAII. Can provide custom deleter function as
+  second template argument to type that is called on destruction
+
+```cpp
+std::unique_ptr<T> const p{new T{}}; // local
+```
+- Cannot transfer ownership
+- Cannot leak!
+- But better use ```cpp std::make_unique<T>```!
 
 === ```cpp std::shared_ptr<T>```
 
@@ -4552,15 +4586,15 @@ object.
       )),
     )
   },
+  grid.cell(colspan: 2)[#tr[*Note:*] normally, the objects would be destroyed in
+    reverse order if going out of scope (```cpp last, same, light ```)],
 ))
 
-#todo[If instances of a class hierarchy are always represented by a ```cpp std::shared_ptr<base>``` but created
-  through ```cpp std::make_shared<concrete>()``` the destructor no longer needs to
-  be virtual.
-
-  ```cpp std::shared_ptr``` memorizes concrete destructor for deletion on construction time in
-  ```cpp std::make_shared<concrete>```.
-]
+If instances of a class hierarchy are always represented by a ```cpp std::shared_ptr<base>``` but created
+through ```cpp std::make_shared<concrete>()``` the destructor no longer needs to
+be virtual. ```cpp std::shared_ptr``` memorizes concrete destructor for deletion
+on construction time in
+```cpp std::make_shared<concrete>```.
 
 #grid(
   columns: 3,
@@ -4588,10 +4622,8 @@ Cyclic direct members aren't possible: The struct would be recursive and thus
 infinite. Shared pointers provide the needed indirection, but lead to problems
 described above. Weak pointers are a way to break the shared pointer cycles.
 
-#todo[
-  ```cpp std::weak_ptr``` does not allow direct access to the object.
-  With ```cpp lock()``` a ```cpp std::shared_ptr``` to the object can be acquired.
-]
+```cpp std::weak_ptr``` does not allow direct access to the object.
+With ```cpp lock()``` a ```cpp std::shared_ptr``` to the object can be acquired.
 
 #exbox(grid(
   columns: 2,
@@ -4640,13 +4672,73 @@ A ```cpp std::weak_ptr``` does not know whether the pointee is still alive.
 ```cpp std::weak_ptr::lock()``` returns a ```cpp std::shared_ptr``` that either
 points to the alive pointee or is empty.
 
+#exbox(grid(
+  columns: 2,
+  ```cpp
+  struct Person {
+    std::shared_ptr<Person> child;
+    std::weak_ptr<Person> parent;
+    auto acquireMoney() const
+                        -> void {
+      auto locked = parent.lock();
+      if (locked)
+        begForMoney(*locked);
+      else
+        goToTheBank();
+    }
+  };
+  ```,
+  {
+    let node = node.with(width: 5.5em, height: 4.5em)
+    diagram(
+      node((0, 1), table[Person][ref: ?]),
+      edge("<|--"),
+      node((0, 2), table[Person][ref: 2]),
+
+      node(
+        (1, 1.5),
+        width: 8em,
+        ```cpp parent.lock() ```,
+        shape: (..) => cntopo.arrow(
+          (0, 0),
+          (3.5, 2),
+          fill: colors-l.darkblue.lighten(90%),
+          stroke: colors.fg + 1pt,
+          dir: ltr,
+          ratio-width: 1 / 2,
+        ),
+      ),
+
+      node((2, 0), table[Person][ref: ?+1]),
+      edge("<|--"),
+      node((2, 1), [locked]),
+      edge((1, 1.5), (3, 1.5), "--"),
+      node((2, 2), table[\<empty\>][locked]),
+    )
+  },
+))
+
 #todo[W11 S29]
 
 Publicly deriving from ```cpp std::enable_shared_from_this<T>``` provides the member functions
 ```cpp weak_from_this()``` and ```cpp shared_from_this()```.
 It internally stores a ```cpp std::weak_ptr``` to the ```cpp this``` object.
+Now one can create a shared or weak pointer from the ```cpp this``` reference
+and not copying the object if done with ```cpp make_shared<T>(this)```.
 
 #todo[W11 S30]
+
+```cpp
+struct Person : std::enable_shared_from_this<Person> {
+  std::shared_ptr<Person> child;
+  std::weak_ptr<Person> parent;
+  auto spawn() -> std::shared_ptr<Person> {
+    child = std::make_shared<Person>();
+    child->parent = weak_from_this();
+    return child;
+  }
+};
+```
 
 / Curiously Recurring Template Pattern (CRTP): When a class derives from a class
   template instantiated with itself
