@@ -2510,6 +2510,154 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
     .slice(0, k)
 )
 
+// W12 helpers (iris petal length/width classification)
+#let _i2labs = _irlabs
+#let _i2x = w10-ix
+#let _i2y = w10-iy
+#let _i2pts = w10-pts
+#let _i2col = _i2labs.map(l => color-cycle.at(l))
+#let w12-class-pane(model, xarr, yarr, title, xl, yl, gxr, gyr) = {
+  let fitted = (model.fit)(_i2pts, _i2labs)
+  let px = ()
+  let py = ()
+  let pc = ()
+  let gx = lq.linspace(gxr.at(0), gxr.at(1), num: 24)
+  let gy = lq.linspace(gyr.at(0), gyr.at(1), num: 24)
+  for xi in gx {
+    for yi in gy {
+      px += (xi,)
+      py += (yi,)
+      pc += (color-cycle.at((fitted.predict)(((xi, yi),)).at(0)),)
+    }
+  }
+  diagram2dbx(
+    width: 11em,
+    height: 9em,
+    xlabel: xl,
+    ylabel: yl,
+    title: title,
+    lq.scatter(px, py, size: 2pt, color: pc),
+    lq.scatter(xarr, yarr, size: 3.5pt, color: _i2col),
+  )
+}
+#let w12-ovr-class(xq) = {
+  let best = 0
+  let bp = 0.0
+  for c in range(3) {
+    let yb = _i2labs.map(v => if v == c { 1.0 } else { 0.0 })
+    let m = (mltyp.logistic-regression().fit)(_i2pts, yb)
+    let p = (m.predict-proba)((xq,)).at(0)
+    if p > bp {
+      bp = p
+      best = c
+    }
+  }
+  best
+}
+#let w12-ovr-pane(xarr, yarr, title, xl, yl, gxr, gyr) = {
+  let px = ()
+  let py = ()
+  let pc = ()
+  let gx = lq.linspace(gxr.at(0), gxr.at(1), num: 24)
+  let gy = lq.linspace(gyr.at(0), gyr.at(1), num: 24)
+  for xi in gx {
+    for yi in gy {
+      px += (xi,)
+      py += (yi,)
+      pc += (color-cycle.at(w12-ovr-class((xi, yi))),)
+    }
+  }
+  diagram2dbx(
+    width: 11em,
+    height: 9em,
+    xlabel: xl,
+    ylabel: yl,
+    title: title,
+    lq.scatter(px, py, size: 2pt, color: pc),
+    lq.scatter(xarr, yarr, size: 3.5pt, color: _i2col),
+  )
+}
+#let _ab-pts = (
+  (1.0, 2.0, 1),
+  (2.0, 8.0, 1),
+  (1.0, 5.0, 1),
+  (2.0, 9.0, 1),
+  (5.0, 7.0, 1),
+  (6.0, 8.0, 1),
+  (1.0, 6.0, 0),
+  (3.0, 2.0, 0),
+  (7.0, 8.0, 0),
+  (9.0, 4.0, 0),
+)
+#let w12-adaboost-grid() = {
+  let pred1 = p => p.at(0) < 2.5
+  let pred2 = p => p.at(1) > 6.5
+  let pred3 = p => p.at(0) < 7.75
+  let preds = (pred1, pred2, pred3)
+  let lines = (
+    ((2.5, 0), (2.5, 10)),
+    ((0, 6.5), (10, 6.5)),
+    ((7.75, 0), (7.75, 10)),
+  )
+  let titles = ("first round", "second round", "third round")
+  let w = _ab-pts.map(_ => 1.0)
+  let panes = ()
+  for round in range(3) {
+    let tot = w.sum()
+    let acc = if tot == 0 { 0.0 } else {
+      (
+        w
+          .enumerate()
+          .filter(((i, wi)) => (
+            (preds.at(round))(_ab-pts.at(i)) == (_ab-pts.at(i).at(2) == 1)
+          ))
+          .map(((i, wi)) => wi)
+          .sum()
+          / tot
+      )
+    }
+    let errs = range(10).filter(i => (
+      (preds.at(round))(_ab-pts.at(i)) != (_ab-pts.at(i).at(2) == 1)
+    ))
+    for i in errs {
+      w = w
+        .enumerate()
+        .map(((j, wj)) => if j == i { wj * acc / (1 - acc) } else { wj })
+    }
+    let col = _ab-pts.map(p => if p.at(2) == 1 { colors.purple } else {
+      colors.green
+    })
+    let sizes = w.map(v => 1.2 + 0.9 * v)
+    panes += (
+      diagram2dbx(
+        width: 11em,
+        height: 9em,
+        xaxis: (lim: (0, 10), ticks: auto),
+        yaxis: (lim: (0, 10), ticks: auto),
+        title: [#titles.at(round), weighted acc #str(calc.round(acc, digits: 2))],
+        lq.line(
+          lines.at(round).at(0),
+          lines.at(round).at(1),
+          stroke: colors.red + 1.2pt,
+        ),
+        lq.scatter(
+          _ab-pts.map(p => p.at(0)),
+          _ab-pts.map(p => p.at(1)),
+          size: sizes,
+          color: col,
+        ),
+        lq.scatter(
+          errs.map(i => _ab-pts.at(i).at(0)),
+          errs.map(i => _ab-pts.at(i).at(1)),
+          size: errs.map(i => sizes.at(i)),
+          stroke: colors.red + 1.4pt,
+        ),
+      ),
+    )
+  }
+  grid(columns: (1fr, 1fr, 1fr), align: center, ..panes)
+}
+
 #exbox[
   - Low $tau$: high recall, low precision
   - Higher thresholds usually improve precision
@@ -3978,6 +4126,18 @@ Idea: classify data by asking yes/no questions.
 - With two features, leaf regions are rectangles. With more features, they are higher-dimensional regions.
 
 #todo[W12A S9 diagram]
+#{
+  w12-class-pane(
+    mltyp.decision-tree-classifier(max-depth: 3),
+    _i2x,
+    _i2y,
+    [decision tree, depth $3$],
+    "petal length (cm)",
+    "petal width (cm)",
+    (0.5, 7.2),
+    (0.0, 2.8),
+  )
+}
 
 === Impurity
 
@@ -4063,8 +4223,75 @@ data in that leaf. The predicted class has the largest count. The probability ve
 #todo[W12A S23]
 
 #todo[W12A S25]
+#todo[W12A S25 diagrams]
+#{
+  grid(
+    columns: (1fr, 1fr, 1fr),
+    align: center,
+    w12-class-pane(
+      mltyp.decision-tree-classifier(max-depth: 3),
+      _i2x,
+      _i2y,
+      [decision tree],
+      "petal length",
+      "petal width",
+      (0.5, 7.2),
+      (0.0, 2.8),
+    ),
+    w12-ovr-pane(
+      _i2x,
+      _i2y,
+      [logistic regression],
+      "petal length",
+      "petal width",
+      (0.5, 7.2),
+      (0.0, 2.8),
+    ),
+    w12-class-pane(
+      mltyp.k-neighbors-classifier(n-neighbors: 15),
+      _i2x,
+      _i2y,
+      [$k$NN, $k = 15$],
+      "petal length",
+      "petal width",
+      (0.5, 7.2),
+      (0.0, 2.8),
+    ),
+  )
+}
 
 #todo[W12A S26..28]
+#todo[W12A S27 diagram]
+#{
+  let (r, lo) = suiji.normal(
+    suiji.gen-rng-f(40),
+    loc: 63.1,
+    size: 120,
+    scale: 2.2,
+  )
+  let (r, hi) = suiji.normal(r, loc: 71.3, size: 160, scale: 2.2)
+  let passlo = lq.linspace(38, 61, num: 120)
+  let passhi = lq.linspace(63, 98, num: 160)
+  let px = passlo + passhi
+  let py = lo + hi
+  let reg = (mltyp.decision-tree-regressor(max-depth: 1).fit)(
+    px.map(p => (p,)),
+    py,
+  )
+  let xs = lq.linspace(30, 104, num: 200)
+  let ys = xs.map(x => (reg.predict)(((x,),)).at(0))
+  diagram2dbx(
+    width: 14em,
+    height: 9em,
+    xlabel: "passing",
+    ylabel: "overall",
+    lq.scatter(px, py, size: 2.5pt, color: colors.comment),
+    lq.plot(xs, ys, mark: none, stroke: colors.red + 1.5pt),
+  )
+  align(center, text(
+    size: 0.8em,
+  )[leaf predicts mean: $hat(y) = 1/n_("leaf") sum y_i$])
+}
 
 === Standardization
 
@@ -4076,8 +4303,152 @@ E.g. Petal width ≤ 0.8 cm and petal width ≤ 8 mm separate exactly the same f
 === Overfitting
 
 #todo[W12A S31]
+#todo[W12A S31 diagrams]
+#{
+  let depths = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20)
+  let cv = (
+    33.3,
+    4.7,
+    4.7,
+    5.0,
+    5.4,
+    5.8,
+    6.2,
+    6.6,
+    6.9,
+    7.2,
+    7.5,
+    7.7,
+    7.8,
+    7.9,
+    8.0,
+  )
+  let tr = (
+    3.0,
+    2.4,
+    2.2,
+    2.2,
+    2.2,
+    2.2,
+    2.2,
+    2.2,
+    2.2,
+    2.2,
+    2.2,
+    2.2,
+    2.2,
+    2.2,
+    2.2,
+  )
+  let d2 = range(1, 21)
+  let val = (
+    3.5,
+    3.1,
+    2.9,
+    2.8,
+    2.7,
+    2.65,
+    2.6,
+    2.58,
+    2.56,
+    2.56,
+    2.57,
+    2.62,
+    2.7,
+    2.85,
+    3.0,
+    3.1,
+    3.2,
+    3.25,
+    3.28,
+    3.3,
+  )
+  let tr2 = d2.map(x => 0.05 + (x * 0.08))
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    diagram2d(
+      width: 13em,
+      height: 10em,
+      xlabel: "depth",
+      ylabel: "CV error (%)",
+      lq.plot(
+        depths,
+        cv,
+        mark: none,
+        stroke: colors.darkblue + 1.2pt,
+        label: "CV",
+      ),
+      lq.plot(
+        depths,
+        tr,
+        mark: none,
+        stroke: colors.red + 1.2pt,
+        label: "train",
+      ),
+      legend: (position: right),
+    ),
+    diagram2d(
+      width: 13em,
+      height: 10em,
+      xlabel: "depth",
+      ylabel: "MSE",
+      lq.plot(
+        d2,
+        val,
+        mark: none,
+        stroke: colors.purple + 1.2pt,
+        label: "validation",
+      ),
+      lq.plot(d2, tr2, mark: none, stroke: colors.red + 1.2pt, label: "train"),
+      lq.scatter((11,), (2.56,), size: 5pt, color: colors.green),
+      legend: (position: right),
+    ),
+  )
+}
 
 #todo[W12A S32]
+#todo[W12A S32 diagrams]
+#{
+  let pane = seed => {
+    let idx = suiji
+      .integers(suiji.gen-rng-f(seed), low: 0, high: 150, size: 150)
+      .at(1)
+    let Xb = idx.map(i => _i2pts.at(i))
+    let yb = idx.map(i => _i2labs.at(i))
+    let uniq = ()
+    for i in idx { if not uniq.contains(i) { uniq.push(i) } }
+    let seen = uniq.len()
+    let fitted = (mltyp.decision-tree-classifier(max-depth: none).fit)(Xb, yb)
+    let px = ()
+    let py = ()
+    let pc = ()
+    for xi in lq.linspace(0.5, 7.2, num: 22) {
+      for yi in lq.linspace(0.0, 2.8, num: 22) {
+        px += (xi,)
+        py += (yi,)
+        pc += (color-cycle.at((fitted.predict)(((xi, yi),)).at(0)),)
+      }
+    }
+    diagram2dbx(
+      width: 10.5em,
+      height: 8.5em,
+      title: [$n$ = #seen / 150 drawn],
+      lq.scatter(px, py, size: 2pt, color: pc),
+      lq.scatter(
+        Xb.map(p => p.at(0)),
+        Xb.map(p => p.at(1)),
+        size: 3pt,
+        color: yb.map(l => color-cycle.at(l)),
+      ),
+    )
+  }
+  grid(
+    columns: (1fr, 1fr, 1fr),
+    align: center,
+    pane(1), pane(2), pane(3),
+  )
+}
 
 === Pruning
 
@@ -4113,6 +4484,29 @@ Tune them with cross-validation; use the test set for the final evaluation.
 )
 
 #todo[W12A S35..40]
+#todo[W12A S39 diagram]
+#{
+  let a = (0.0, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3)
+  let train = (2.2, 2.3, 2.5, 2.9, 3.3, 3.6, 3.8)
+  let cve = (8.0, 6.2, 5.1, 4.7, 5.0, 5.8, 6.6)
+  let ax = a.map(v => if v == 0.0 { 0.0 } else { calc.ln(v) / calc.ln(10) })
+  diagram2d(
+    width: 15em,
+    height: 10em,
+    xlabel: "$alpha$ (log scale)",
+    ylabel: "error (%)",
+    lq.plot(
+      ax,
+      train,
+      mark: none,
+      stroke: colors.red + 1.2pt,
+      label: "training",
+    ),
+    lq.plot(ax, cve, mark: none, stroke: colors.darkblue + 1.2pt, label: "CV"),
+    lq.scatter((ax.at(3),), (4.7,), size: 5pt, color: colors.green),
+    legend: (position: right),
+  )
+}
 
 == scikit-learn
 
@@ -4216,6 +4610,31 @@ errors.
 Bagging (bootstrap aggregating): train one tree per bootstrap sample, then combine their predictions.
 Here, the numbers 1-8 identify eight training observations.
 #todo[W12B S13 diagram]
+#{
+  let s1 = (1, 1, 1, 3, 3, 5, 6, 7)
+  let s2 = (2, 5, 5, 6, 6, 7, 8, 8)
+  let s3 = (1, 3, 5, 5, 6, 6, 7, 8)
+  let cells = (s1, s2, s3)
+  let count = (s, v) => s.filter(x => x == v).len()
+  let flat = ()
+  for si in range(3) {
+    flat.push(table.cell([sample #(si + 1)]))
+    for j in range(8) {
+      let v = cells.at(si).at(j)
+      flat.push(if count(cells.at(si), v) >= 2 {
+        table.cell(fill: colors.yellow.transparentize(70%), [g #v])
+      } else { table.cell([#v]) })
+    }
+  }
+  table(
+    columns: (auto, auto, auto, auto, auto, auto, auto, auto, auto),
+    [sample], ..range(8).map(i => [obs #(i + 1)]),
+    ..flat,
+  )
+  align(center, text(
+    size: 0.75em,
+  )[each row = a bootstrap sample (drawn with replacement); yellow = drawn twice])
+}
 - Draw eight observations with replacement: after each draw, put the observation back before drawing again.
 - Each sample contains eight draws; some observations repeat and others are omitted.
 Classification: vote. Regression: average predictions.
@@ -4223,6 +4642,53 @@ Classification: vote. Regression: average predictions.
 Bagging can reduce prediction variance by averaging trees trained on different samples.
 
 #todo[W12B S14..16]
+#todo[W12B S14 diagram]
+#{
+  let (r, xn) = suiji.normal(
+    suiji.gen-rng-f(50),
+    loc: 5.0,
+    size: 60,
+    scale: 3.0,
+  )
+  let truefn = v => calc.sin(v) * 2.0 + 0.5 * v - 2.0
+  let (r, noise) = suiji.normal(r, loc: 0.0, size: 60, scale: 0.4)
+  let x = xn
+  let y = xn.enumerate().map(((i, v)) => truefn(v) + noise.at(i))
+  let rf = (
+    mltyp
+      .random-forest-regressor(
+        n-estimators: 60,
+        max-depth: 3,
+        rng: suiji.gen-rng-f(1),
+      )
+      .fit
+  )(x.map(v => (v,)), y)
+  let xs = lq.linspace(-1.5, 11.5, num: 200)
+  let pred = xs.map(v => (rf.predict)(((v,),)).at(0))
+  let truec = xs.map(truefn)
+  diagram2d(
+    width: 15em,
+    height: 10em,
+    xlabel: "x",
+    ylabel: "y",
+    lq.scatter(x, y, size: 2.5pt, color: colors.comment),
+    lq.plot(
+      xs,
+      truec,
+      mark: none,
+      stroke: colors.darkblue + 1.2pt,
+      label: "truth",
+    ),
+    lq.plot(
+      xs,
+      pred,
+      mark: none,
+      stroke: colors.green + 1.5pt,
+      label: "bagging",
+    ),
+    legend: (position: right),
+  )
+}
 
 == Random forests
 
@@ -4235,6 +4701,43 @@ With random forest every split chooses from a random subset of features
 (```py max_features```).
 
 #todo[W12B S17]
+#todo[W12B S17 diagram]
+#{
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    w12-class-pane(
+      mltyp.random-forest-classifier(
+        n-estimators: 30,
+        max-features: "all",
+        max-depth: 4,
+        rng: suiji.gen-rng-f(1),
+      ),
+      _i2x,
+      _i2y,
+      [bagging],
+      "petal length",
+      "petal width",
+      (0.5, 7.2),
+      (0.0, 2.8),
+    ),
+    w12-class-pane(
+      mltyp.random-forest-classifier(
+        n-estimators: 30,
+        max-features: "sqrt",
+        max-depth: 4,
+        rng: suiji.gen-rng-f(1),
+      ),
+      _i2x,
+      _i2y,
+      [random forest],
+      "petal length",
+      "petal width",
+      (0.5, 7.2),
+      (0.0, 2.8),
+    ),
+  )
+}
 
 == Boosting
 
@@ -4253,14 +4756,77 @@ Instance weights affect training. Predictor weights affect the final vote.
 #todo[W12B S19..20]
 
 #exbox[
-  #todo[W12B S21..23]
+  #todo[W12B S21..23 diagrams]
   #todo[E12C X7]
-  #grid(
-    columns: (1fr, 1fr, 1fr),
-  )
+  #w12-adaboost-grid()
 ]
 
 #todo[W12B S24..27]
+#todo[W12B S26 diagram]
+#{
+  let a = lq.linspace(0.02, 0.98, num: 200)
+  let v = a.map(x => calc.ln(x / (1 - x)))
+  diagram2d(
+    width: 14em,
+    height: 10em,
+    xlabel: "weighted accuracy",
+    ylabel: "$v_t$",
+    lq.plot(a, v, mark: none, stroke: colors.darkblue + 1.2pt),
+    lq.line((0.5, -4), (0.5, 4), stroke: colors.comment + 0.8pt),
+    lq.line((0, 0), (1, 0), stroke: colors.comment + 0.8pt),
+    lq.scatter((0.5,), (0.0,), size: 5pt, color: colors.green),
+    lq.scatter((0.3,), (calc.ln(0.3 / 0.7),), size: 5pt, color: colors.red),
+    lq.place(0.53, -0.4, text(size: 0.7em)[acc = 0.5 → 0]),
+    lq.place(0.15, calc.ln(0.3 / 0.7) + 0.3, text(
+      size: 0.7em,
+    )[acc = 0.3 → #str(calc.round(calc.ln(0.3 / 0.7), digits: 2))]),
+  )
+}
+#todo[W12B S27 diagram]
+#{
+  let w = (0.85, 1.30, 1.85)
+  let score = (x1, x2) => (
+    (if x1 < 2.5 { w.at(0) } else { -w.at(0) })
+      + (if x2 > 6.5 { w.at(1) } else { -w.at(1) })
+      + (if x1 < 7.75 { w.at(2) } else { -w.at(2) })
+  )
+  let px = ()
+  let py = ()
+  let pc = ()
+  for xi in lq.linspace(0, 10, num: 60) {
+    for yi in lq.linspace(0, 10, num: 60) {
+      px += (xi,)
+      py += (yi,)
+      pc += (
+        if score(xi, yi) > 0 { colors.purple.transparentize(85%) } else {
+          colors.green.transparentize(85%)
+        },
+      )
+    }
+  }
+  diagram2dbx(
+    width: 12em,
+    height: 10em,
+    xlabel: "$x_1$",
+    ylabel: "$x_2$",
+    xaxis: (lim: (0, 10), ticks: auto),
+    yaxis: (lim: (0, 10), ticks: auto),
+    lq.scatter(px, py, size: 2.5pt, color: pc),
+    lq.line((2.5, 0), (2.5, 10), stroke: colors.red + 1pt),
+    lq.line((0, 6.5), (10, 6.5), stroke: colors.red + 1pt),
+    lq.line((7.75, 0), (7.75, 10), stroke: colors.red + 1pt),
+    lq.place(1.2, 3.0, text(size: 0.7em)[+4.00]),
+    lq.place(1.2, 8.5, text(size: 0.7em)[+1.40]),
+    lq.place(5.0, 3.0, text(size: 0.7em)[-0.30]),
+    lq.place(5.0, 8.5, text(size: 0.7em)[+2.30]),
+    lq.place(8.8, 3.0, text(size: 0.7em)[-4.00]),
+    lq.place(8.8, 8.5, text(size: 0.7em)[-1.40]),
+    lq.place(5.0, 8.0, text(size: 1.2em)[★]),
+  )
+  align(center, text(
+    size: 0.8em,
+  )[decision score = #text(colors.purple)[triangle] − #text(colors.green)[square]; ★ → triangle (+2.30)])
+}
 
 === Comparison with bagging
 
