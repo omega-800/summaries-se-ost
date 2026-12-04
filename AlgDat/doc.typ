@@ -3366,8 +3366,6 @@ Labyrinths.
 - wir markieren jeden besuchten Korridor (Kante)
 - wir notieren den Rückweg zum Eingang (Start Vertex) ($->$ Rekursion auf dem Stack)
 
-#todo[W12 S6]
-
 === Eigenschaften
 
 $"DFS"(G, v)$ besucht alle Vertizes und Kanten in der verbundenen Komponente
@@ -3394,8 +3392,6 @@ DFS benötigt $O(n + m)$ Zeit, sofern der Graph mithilfe seiner
 Adjazenzlisten-Struktur dargestellt wird.
 Es gilt: $sum_v deg(v) = 2 m$.
 
-#todo[W12 S8]
-
 === Pfade finden
 
 Wir können den DFS Algorithmus spezialisieren, um einen Pfad zwischen zwei
@@ -3406,7 +3402,26 @@ gegebenen Vertizes $u$ und $z$ zu finden:
 - Sobald wir den Zielvertex $z$ gefunden haben, geben wir
   den Pfad mithilfe des Stacks aus.
 
-#todo[W12 S9 code]
+```java
+void path(Graph<V> g, Vertex<V> v, Vertex<V> z) {
+  vertexMap.put(v, VertexLabelDFS.VISITED);
+  vertexStack.push(v);
+  if (v.equals(z)) return; // result is vertexStack
+  for (Edge e : graph.incidentEdges(v)) {
+    if (edgeMap.get(e) != EdgeLabelDFS.UNEXPLORED) continue;
+    Vertex<V> o = graph.opposite(v, e);
+    if (vertexMap.get(o) == VertexLabelDFS.VISITED) {
+      edgeMap.put(e, EdgeLabelBFS.BACK);
+      continue;
+    }
+    edgeMap.put(e, EdgeLabelBFS.DISCOVERY);
+    vertexStack.push(e);
+    path(g, o, z);
+    vertexStack.pop();
+  }
+  vertexStack.pop();
+}
+```
 
 === Zyklen finden
 
@@ -3415,7 +3430,32 @@ Wir können den DFS Algorithmus spezialisieren, um einfache Zyklen zu finden:
 - Sobald wir auf eine $"Back-Edge"(v, w)$ treffen, geben wir den Zyklus als Teil des Stacks aus:
   vom obersten Stackelement bis zum Vertex $w$.
 
-#todo[W12 S10 code]
+```java
+Stack<V> cycle(Graph<V> g, Vertex<V> v) {
+  vertexMap.put(v, VertexLabelDFS.VISITED);
+  vertexStack.push(v);
+  for (Edge e : graph.incidentEdges(v)) {
+    if (edgeMap.get(e) != EdgeLabelDFS.UNEXPLORED) continue;
+    Vertex<V> o = graph.opposite(v, e);
+    vertexStack.push(e);
+    if (vertexMap.get(o) == VertexLabelDFS.UNEXPLORED) {
+      edgeMap.put(e, EdgeLabelBFS.DISCOVERY);
+      cycle(g, o);
+      vertexStack.pop();
+      continue;
+    }
+    Stack<V> t = new Stack<>();
+    Vertex<V> w;
+    do {
+      w = vertexStack.pop();
+      t.push(w);
+    } while (!o.equals(w));
+    return t; // result is t
+  }
+  vertexStack.pop();
+  return null;
+}
+```
 
 // === Performance
 //
@@ -3870,8 +3910,6 @@ in $O(n + m)$ Zeit zu lösen:
 // BFS auf einem Graphen mit $n$ Vertizes und $m$ Kanten benötigt $O(n + m)$ Zeit.
 
 == DFS vs BFS
-
-#todo[W12 S10,11]
 
 #table(
   columns: (auto, 1fr, 1fr),
