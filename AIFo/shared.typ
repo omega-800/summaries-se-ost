@@ -2518,25 +2518,24 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
 #let _i2col = _i2labs.map(l => color-cycle.at(l))
 #let w12-class-pane(model, xarr, yarr, title, xl, yl, gxr, gyr) = {
   let fitted = (model.fit)(_i2pts, _i2labs)
-  let px = ()
-  let py = ()
-  let pc = ()
-  let gx = lq.linspace(gxr.at(0), gxr.at(1), num: 24)
-  let gy = lq.linspace(gyr.at(0), gyr.at(1), num: 24)
-  for xi in gx {
-    for yi in gy {
-      px += (xi,)
-      py += (yi,)
-      pc += (color-cycle.at((fitted.predict)(((xi, yi),)).at(0)),)
-    }
-  }
+  let xe = lq.linspace(gxr.at(0), gxr.at(1), num: 50)
+  let ye = lq.linspace(gyr.at(0), gyr.at(1), num: 50)
+  let zf = (xi, yi) => (fitted.predict)(((xi, yi),)).at(0)
   diagram2dbx(
     width: 11em,
     height: 9em,
     xlabel: xl,
     ylabel: yl,
     title: title,
-    lq.scatter(px, py, size: 2pt, color: pc),
+    lq.colormesh(
+      xe,
+      ye,
+      zf,
+      map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
+      min: 0,
+      max: 2,
+      z-index: 1,
+    ),
     lq.scatter(xarr, yarr, size: 3.5pt, color: _i2col),
   )
 }
@@ -2555,25 +2554,24 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
   best
 }
 #let w12-ovr-pane(xarr, yarr, title, xl, yl, gxr, gyr) = {
-  let px = ()
-  let py = ()
-  let pc = ()
-  let gx = lq.linspace(gxr.at(0), gxr.at(1), num: 24)
-  let gy = lq.linspace(gyr.at(0), gyr.at(1), num: 24)
-  for xi in gx {
-    for yi in gy {
-      px += (xi,)
-      py += (yi,)
-      pc += (color-cycle.at(w12-ovr-class((xi, yi))),)
-    }
-  }
+  let xe = lq.linspace(gxr.at(0), gxr.at(1), num: 50)
+  let ye = lq.linspace(gyr.at(0), gyr.at(1), num: 50)
+  let zf = (xi, yi) => w12-ovr-class((xi, yi))
   diagram2dbx(
     width: 11em,
     height: 9em,
     xlabel: xl,
     ylabel: yl,
     title: title,
-    lq.scatter(px, py, size: 2pt, color: pc),
+    lq.colormesh(
+      xe,
+      ye,
+      zf,
+      map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
+      min: 0,
+      max: 2,
+      z-index: 1,
+    ),
     lq.scatter(xarr, yarr, size: 3.5pt, color: _i2col),
   )
 }
@@ -2981,22 +2979,11 @@ If we have more than two classes, we can use
       align: center,
       ..range(3).map(pos => {
         let ybin = sl.map(l => if l == pos { 1 } else { 0 })
-        let px = ()
-        let py = ()
-        let pc = ()
-        let gx = lq.linspace(0.5, 7.2, num: 24)
-        let gy = lq.linspace(0.0, 2.8, num: 24)
-        for xi in gx {
-          for yi in gy {
-            px += (xi,)
-            py += (yi,)
-            pc += (
-              if _knn-predict(w10-pts, ybin, (xi, yi), k) == 1 {
-                colors.purple
-              } else { colors.comment },
-            )
-          }
-        }
+        let xe = lq.linspace(0.5, 7.2, num: 50)
+        let ye = lq.linspace(0.0, 2.8, num: 50)
+        let zf = (xi, yi) => if _knn-predict(w10-pts, ybin, (xi, yi), k) == 1 {
+          1.0
+        } else { 0.0 }
         [
           #diagram2dbx(
             width: 11em,
@@ -3004,7 +2991,18 @@ If we have more than two classes, we can use
             xlabel: "petal length (cm)",
             ylabel: "petal width (cm)",
             title: [#species.at(pos) vs rest],
-            lq.scatter(px, py, size: 2pt, color: pc),
+            lq.colormesh(
+              xe,
+              ye,
+              zf,
+              map: (
+                colors.comment.transparentize(80%),
+                colors.red.transparentize(80%),
+              ),
+              min: 0,
+              max: 1,
+              z-index: 1,
+            ),
             lq.scatter(sx, sy, size: 3.5pt, color: sc),
           )
         ]
@@ -3279,12 +3277,24 @@ Prediction for a new $x$:
     }
     let sx = nei.map(i => xs.at(i))
     let sy = nei.map(i => ys.at(i))
+    let xe = lq.linspace(calc.min(..xs) - 0.2, calc.max(..xs) + 0.2, num: 50)
+    let ye = lq.linspace(calc.min(..ys) - 0.2, calc.max(..ys) + 0.2, num: 50)
+    let zf = (xi, yi) => _knn-predict(xs.zip(ys), labs, (xi, yi), 5)
     diagram2dbx(
       width: 11em,
       height: 9em,
       xlabel: xl,
       ylabel: yl,
       title: [#if raw { [no scaler] } else { [StandardScaler] }],
+      lq.colormesh(
+        xe,
+        ye,
+        zf,
+        map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
+        min: 0,
+        max: 2,
+        z-index: 1,
+      ),
       lq.scatter(xs, ys, size: 3pt, color: col),
       lq.scatter(
         sx,
@@ -3346,34 +3356,36 @@ Prediction for a new $x$:
 
 === How k shapes the decision regions
 
-#{
-  let x0 = calc.min(..w10-ix) - 0.3
-  let x1 = calc.max(..w10-ix) + 0.3
-  let y0 = calc.min(..w10-iy) - 0.3
-  let y1 = calc.max(..w10-iy) + 0.3
-  let gx = lq.linspace(x0, x1, num: 22)
-  let gy = lq.linspace(y0, y1, num: 22)
-  grid(columns: (1fr, 1fr, 1fr, 1fr), ..(1, 5, 15, 99).map(k => {
-      let px = ()
-      let py = ()
-      let pc = ()
-      for xi in gx {
-        for yi in gy {
-          px += (xi,)
-          py += (yi,)
-          pc += (
-            color-cycle.at(_knn-predict(w10-pts, _irlabs, (xi, yi), k)),
-          )
-        }
-      }
-      diagram2dbx(
-        width: 10em,
-        height: 10em,
-        title: [$k = #k$],
-        lq.scatter(px, py, size: 5pt, color: pc),
-      )
-    }))
-}
+#todo[W10B S25..30 diagrams
+  #{
+    let x0 = calc.min(..w10-ix) - 0.3
+    let x1 = calc.max(..w10-ix) + 0.3
+    let y0 = calc.min(..w10-iy) - 0.3
+    let y1 = calc.max(..w10-iy) + 0.3
+    grid(columns: (1fr, 1fr, 1fr, 1fr), ..(1, 5, 15, 99).map(k => {
+        let xe = lq.linspace(x0, x1, num: 50)
+        let ye = lq.linspace(y0, y1, num: 50)
+        let zf = (xi, yi) => _knn-predict(w10-pts, _irlabs, (xi, yi), k)
+        diagram2dbx(
+          width: 10em,
+          height: 10em,
+          title: [$k = #k$],
+          lq.colormesh(
+            xe,
+            ye,
+            zf,
+            map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
+            min: 0,
+            max: 2,
+            z-index: 1,
+          ),
+          lq.scatter(w10-ix, w10-iy, size: 2.5pt, color: _irlabs.map(
+            l => color-cycle.at(l),
+          )),
+        )
+      }))
+  }
+]
 
 == Comparisons
 
@@ -3687,7 +3699,6 @@ center with probability proportional to its squared distance to the nearest exis
 
 === Scaling
 
-#todo[W11A S33 diagrams]
 #{
   let (r, a0) = suiji.normal(
     suiji.gen-rng-f(30),
@@ -3711,10 +3722,12 @@ center with probability proportional to its squared distance to the nearest exis
     let km = mltyp.k-means(xs.zip(ys), 3, rng: suiji.gen-rng-f(20)).at(1)
     let col = km.labels.map(l => color-cycle.at(l))
     diagram2dbx(
-      width: 11em,
-      height: 9em,
+      width: 18em,
+      height: 10em,
       xlabel: xl,
       ylabel: yl,
+      xaxis: (ticks: auto, exponent: 0),
+      yaxis: (ticks: auto),
       title: [#if raw { [unscaled] } else { [standardized] }],
       lq.scatter(xs, ys, size: 3pt, color: col),
       lq.scatter(
@@ -4146,7 +4159,41 @@ Idea: classify data by asking yes/no questions.
 
 Impurity is a numerical measure of how mixed a node is. A fair comparison must consider both children and their sizes.
 
-#exbox(todo[W12 S12 diagrams])
+#exbox(todo[W12A S12 diagrams
+  #{
+    let dots = ()
+    for i in range(5) {
+      for j in range(2) { dots.push((i, -j)) }
+    }
+    let pane = (gidx, label, g) => {
+      diagram2dbx(
+        width: 9em,
+        height: 6.5em,
+        xaxis: (lim: (-0.6, 4.6), ticks: none),
+        yaxis: (lim: (-1.6, 0.6), ticks: none),
+        title: label,
+        lq.scatter(
+          dots.map(p => p.at(0)),
+          dots.map(p => p.at(1)),
+          size: 4.5pt,
+          color: range(10).map(i => if gidx.contains(i) { colors.green } else {
+            colors.purple
+          }),
+        ),
+        lq.place(2.0, 0.25, text(size: 0.7em)[$G = #g$]),
+      )
+    }
+    grid(
+      columns: (1fr, 1fr, 1fr),
+      align: center,
+      pane((), [Pure, $100%$ A, $0%$ B], "0"),
+      pane((7, 9), [Some mixing, $80%$ A, $20%$ B], "0.32"),
+      pane((0, 2, 4, 6, 8), [Most mixed, $50%$ A, $50%$ B], "0.50"),
+    )
+    align(center, text(
+      size: 0.8em,
+    )[#text(colors.purple)[●] Class A, #text(colors.green)[●] Class B])
+  }])
 
 _Gini_ impurity is the probability that the two class labels differ. Lower Gini
 means a purer node. With $n$ class shares $q_1, q_2, ..., q_n$ the probability of
@@ -4420,21 +4467,22 @@ E.g. Petal width ≤ 0.8 cm and petal width ≤ 8 mm separate exactly the same f
     for i in idx { if not uniq.contains(i) { uniq.push(i) } }
     let seen = uniq.len()
     let fitted = (mltyp.decision-tree-classifier(max-depth: none).fit)(Xb, yb)
-    let px = ()
-    let py = ()
-    let pc = ()
-    for xi in lq.linspace(0.5, 7.2, num: 22) {
-      for yi in lq.linspace(0.0, 2.8, num: 22) {
-        px += (xi,)
-        py += (yi,)
-        pc += (color-cycle.at((fitted.predict)(((xi, yi),)).at(0)),)
-      }
-    }
+    let xe = lq.linspace(0.5, 7.2, num: 50)
+    let ye = lq.linspace(0.0, 2.8, num: 50)
+    let zf = (xi, yi) => (fitted.predict)(((xi, yi),)).at(0)
     diagram2dbx(
       width: 10.5em,
       height: 8.5em,
       title: [$n$ = #seen / 150 drawn],
-      lq.scatter(px, py, size: 2pt, color: pc),
+      lq.colormesh(
+        xe,
+        ye,
+        zf,
+        map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
+        min: 0,
+        max: 2,
+        z-index: 1,
+      ),
       lq.scatter(
         Xb.map(p => p.at(0)),
         Xb.map(p => p.at(1)),
@@ -4770,7 +4818,7 @@ Instance weights affect training. Predictor weights affect the final vote.
     width: 14em,
     height: 10em,
     xlabel: "weighted accuracy",
-    ylabel: "$v_t$",
+    ylabel: $v_t$,
     lq.plot(a, v, mark: none, stroke: colors.darkblue + 1.2pt),
     lq.line((0.5, -4), (0.5, 4), stroke: colors.comment + 0.8pt),
     lq.line((0, 0), (1, 0), stroke: colors.comment + 0.8pt),
@@ -4790,20 +4838,7 @@ Instance weights affect training. Predictor weights affect the final vote.
       + (if x2 > 6.5 { w.at(1) } else { -w.at(1) })
       + (if x1 < 7.75 { w.at(2) } else { -w.at(2) })
   )
-  let px = ()
-  let py = ()
-  let pc = ()
-  for xi in lq.linspace(0, 10, num: 60) {
-    for yi in lq.linspace(0, 10, num: 60) {
-      px += (xi,)
-      py += (yi,)
-      pc += (
-        if score(xi, yi) > 0 { colors.purple.transparentize(85%) } else {
-          colors.green.transparentize(85%)
-        },
-      )
-    }
-  }
+  let zf = (xi, yi) => if score(xi, yi) > 0 { 1.0 } else { 0.0 }
   diagram2dbx(
     width: 12em,
     height: 10em,
@@ -4811,7 +4846,18 @@ Instance weights affect training. Predictor weights affect the final vote.
     ylabel: "$x_2$",
     xaxis: (lim: (0, 10), ticks: auto),
     yaxis: (lim: (0, 10), ticks: auto),
-    lq.scatter(px, py, size: 2.5pt, color: pc),
+    lq.colormesh(
+      lq.linspace(0, 10, num: 60),
+      lq.linspace(0, 10, num: 60),
+      zf,
+      map: (
+        colors.green.transparentize(55%),
+        colors.purple.transparentize(55%),
+      ),
+      min: 0,
+      max: 1,
+      z-index: 1,
+    ),
     lq.line((2.5, 0), (2.5, 10), stroke: colors.red + 1pt),
     lq.line((0, 6.5), (10, 6.5), stroke: colors.red + 1pt),
     lq.line((7.75, 0), (7.75, 10), stroke: colors.red + 1pt),
