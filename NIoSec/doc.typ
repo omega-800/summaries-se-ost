@@ -4717,7 +4717,65 @@ Chaum originally proposed textbook RSA
 Encryption of message $M$ under public key of $B$: ${M}_("pk"(B))$ \
 Randomness for indistinguishability: ${r_0, M}_("pk"(B))$ \
 
-#todo[W12 S30,31]
+=== Simple Mix Design
+
+Adversary knows all senders and all receivers, but cannot link a sent
+message with a received message.
+
+#let mixer = (..args) => node(
+  ..args,
+  [Mix],
+  inset: 1em,
+  fill: colors-l.darkblue,
+  stroke: colors.darkblue,
+  shape: fletcher.shapes.hexagon,
+)
+
+#{
+  let node = node.with(width: 4em, height: 4em)
+  align(center, diagram(
+    spacing: (16em, 2em),
+    node((0, 0), shape: monitor.with(label: [A])),
+    edge(<m>, "-|>", label: ${r_0, {r_1, M}_("pk"(B)),B}_("pk"("mix"))$),
+    node((0, 1), shape: monitor.with(label: [C])),
+    edge(<m>, "-|>", label: ${r_2, {r_3, M'}_("pk"(E)),E}_("pk"("mix"))$),
+    node((0, 2), shape: monitor.with(label: [D])),
+    edge(<m>, "-|>", label: ${r_4, {r_5, M''}_("pk"(B)),B}_("pk"("mix"))$),
+    node((2, .5), shape: monitor.with(label: [B])),
+    edge(<m>, "<|-", label: ${r_1, M}_("pk"(B)),B$, shift: (-.25, 0)),
+    edge(<m>, "<|-", label: ${r_5, M''}_("pk"(B)),B$, shift: (.25, 0)),
+    node((2, 1.5), shape: monitor.with(label: [E])),
+    edge(<m>, "<|-", label: ${r_3, M'}_("pk"(E)),E$),
+    mixer((1, 1), name: <m>),
+  ))
+}
+
+=== Mix Design with Return Addresses
+
+#{
+  let node = node.with(width: 4em, height: 4em)
+  align(center, diagram(
+    spacing: (16em, 2em),
+    node((0, 1), shape: monitor.with(label: [A])),
+    edge(
+      <m1>,
+      "-|>",
+      label: ${r_0, {r_1, M}_("pk"(B)),B}_("pk"("mix"))\
+      text(#.75em, M "includes" {K_1,A}_("pk"("mix"))\,K_2 "where"\ K_1\,K_2 "are fresh public keys")$,
+    ),
+    edge(<m2>, "<|-", label: $A, {{r_2,M'}_(K_2)}_(K_1)$),
+    node((2, 1), shape: monitor.with(label: [B])),
+    edge(<m1>, "<|-", label: ${r_1, M}_("pk"(B)),B$),
+    edge(
+      <m2>,
+      "-|>",
+      label: ${K_1, A}_("pk"("mix")),{r_2,M'}_(K_2)\
+      text(#.75em, K_1 "Key acts as randomness")$,
+    ),
+    mixer((1, 0), name: <m1>),
+    mixer((1, 2), name: <m2>),
+  ))
+}
 
 === Sequence of Mixes
 
@@ -4726,7 +4784,6 @@ Randomness for indistinguishability: ${r_0, M}_("pk"(B))$ \
 - Some of the mixes may be controlled by an attacker, but even a single good mix
   guarantees anonymity (depends on the anonymity set)
 
-#todo[W12 S33..39]
 
 #{
   let pnode = node.with(width: 6em)
@@ -4735,7 +4792,33 @@ Randomness for indistinguishability: ${r_0, M}_("pk"(B))$ \
     height: 1.5em,
     shape: fletcher.shapes.circle,
   )
-  diagram(
+  align(center, diagram(
+    pnode((0, 0), [Alice]),
+    edge("-|>"),
+    mixer((1, 1)),
+    edge("-|>"),
+    mixer((2, 0)),
+    edge("-|>"),
+    mixer((3, 1)),
+    edge("-|>"),
+    mixer((4, 0)),
+    edge("-|>"),
+    pnode((6, 0), [Bob]),
+  ))
+}
+
+#todo[W12 S35..37]
+
+=== Onion Routing 1. Generation
+
+#{
+  let pnode = node.with(width: 6em)
+  let cnode = node.with(
+    width: 1.5em,
+    height: 1.5em,
+    shape: fletcher.shapes.circle,
+  )
+  align(center, diagram(
     pnode((0, 0), [Alice]),
     edge("-|>"),
     cnode((1, 1), $R_1$),
@@ -4747,8 +4830,19 @@ Randomness for indistinguishability: ${r_0, M}_("pk"(B))$ \
     cnode((4, 0), $R_4$),
     edge("-|>"),
     pnode((6, 0), [Bob]),
-  )
+  ))
 }
+$
+  {R_2,
+    {R_3,
+      {R_4,
+        {B,
+          {M}_("pk"(B))
+        }_("pk"(R_4))
+      }_("pk"(R_3))
+    }_("pk"(R_2))
+  }_("pk"(R_1))
+$
 
 === High-Latency Anonymizers
 
@@ -4787,7 +4881,7 @@ Implementations:
   - Vulnerable to a global observer monitoring all nodes: packet timing can be correlated
 ]
 
-=== Tor
+== Tor
 
 The Second-Generation Onion Router.
 
@@ -4796,7 +4890,7 @@ Designed at the U.S. Naval Research Laboratory’s Onion Routing program; releas
 Development now supported by many sponsors.
 Thousands of relays (NSA sus), millions of daily users.
 
-==== Features
+=== Features
 
 - Anonymizes bidirectional TCP streams over the Internet
 - Perfect forward secrecy thanks to Diffie-Hellman key exchanges
@@ -4806,6 +4900,6 @@ Thousands of relays (NSA sus), millions of daily users.
 - Rendezvous points allow for hidden (onion) services
 - Today, roughly 8,000-10,000 relays are active worldwide
 
-#todo[W12 S46..62]
+#todo[W12 S46..57]
 
 #todo[W12 updated slides]
