@@ -4807,7 +4807,7 @@ message with a received message.
   ))
 }
 
-#todo[W12 S35..37]
+#todo[W12 S35]
 
 === Onion Routing 1. Generation
 
@@ -4900,6 +4900,100 @@ Thousands of relays (NSA sus), millions of daily users.
 - Rendezvous points allow for hidden (onion) services
 - Today, roughly 8,000-10,000 relays are active worldwide
 
-#todo[W12 S46..57]
+#todo[W12 S46..51]
+
+=== Who knows what
+
+#let cbx = (c, ..args) => box(
+  radius: .1em,
+  width: 100% - .5em,
+  height: 100% - .5em,
+  stroke: c + .3em,
+  fill: colors.comment,
+  ..args,
+)
+#{
+  let node = node.with(width: 6em, height: 3em, inset: 0pt, stroke: none)
+  align(center, diagram(
+    spacing: (0pt, 1em),
+    node((1, 0), width: 4em, cbx(colors.darkblue, cbx(colors.orange, cbx(
+      colors.purple,
+    )))),
+    node((3, 0), width: 4em, cbx(colors.orange, cbx(colors.purple))),
+    node((5, 0), width: 4em, cbx(colors.purple)),
+    node((7, 0), width: 4em, cbx(white.transparentize(100%))),
+    node((0, 1), fill: colors-l.black, [*You*\ Tor Browser]),
+    edge("-|>"),
+    node((2, 1), fill: colors-l.darkblue, [*Guard*\ removes $K_1$]),
+    edge("-|>"),
+    node((4, 1), fill: colors-l.orange, [*Middle*\ removes $K_2$]),
+    edge("-|>"),
+    node((6, 1), fill: colors-l.purple, [*Exit*\ removes $K_3$]),
+    edge("-|>"),
+    node((8, 1), fill: colors-l.comment, [*Website*]),
+  ))
+  grid(
+    columns: range(5).map(_ => 1fr),
+    gutter: 0pt,
+    [
+      *Your ISP*
+      - #tr[you use Tor]
+      - #tr[your guard]
+      - #tg[what you do]
+    ],
+    [
+      *Guard*
+      - #tr[your IP address]
+      - #tg[destination]
+      - #tg[content]
+    ],
+    [
+      *Middle*
+      - #tr[guard]
+      - #tr[exit]
+      - #tg[you]
+      - #tg[destination]
+    ],
+    [
+      *Exit*
+      - #tr[destination]
+      - #tr[content (if no TLS)]
+      - #tg[your IP addresss]
+    ],
+    [
+      *Website*
+      - #tr[exit's IP address]
+      - #tg[your IP (unless browser leaks it)]
+    ],
+  )
+}
+
+#tr[red] = is known to, #tg[green] = hidden
+
+Risk: whoever watches both ends – e.g., your ISP and the website – can correlate timing.
+
+=== Tor Management
+
+/ Shared circuits: Many applications can share one circuit. Multiple TCP streams over one anonymous connection
+/ Volunteer relays: A Tor relay does not need root privileges: Encourages people
+  to set up relays. More participants = better anonymity for everyone
+/ Directory servers: Maintain lists of active onion routers, locations, current
+  public keys, etc. Control how new routers join the network. Their keys ship with the Tor code
+
+Sybil attack: An attacker creates a large number of routers – directory servers control who may join.
+
+=== Identifiable Browser metadata
+
+Even behind a new exit IP, three things can still identify you:
+/ Cookies and cache: Survive a new circuit – a new exit IP does not help
+/ Browser fingerprint: Fonts, screen size, time zone, canvas, … – often unique
+/ JavaScript: Reads most fingerprint attributes for the website
+
+Tor Browser: make every user look alike
+- Same configuration for all users; letterboxing rounds the window size
+- Security level “Safest” disables JavaScript
+- “New Identity” clears cookies and cache and builds new circuits
+
+Consequence: you can only be anonymous in a crowd – your fingerprint must not stand out.
 
 #todo[W12 updated slides]
