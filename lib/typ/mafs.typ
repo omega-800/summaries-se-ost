@@ -427,8 +427,23 @@
 #let Gamma-fn = z => (
   calc.sqrt(2 * calc.pi) * calc.pow(z, z + 1 / 2) * calc.exp(-z)
 )
-// TODO:
-#let gamma-fn = z => z
+#let gamma-fn = (a, x) => {
+  if x == 0 {
+    0
+  } else {
+    let term = 1 / a
+    let sum = term
+    let n = 0
+
+    while n < 10000 and calc.abs(term) > 1e-14 * calc.abs(sum) {
+      n += 1
+      term *= x / (a + n)
+      sum += term
+    }
+
+    calc.pow(x, a) * calc.exp(-x) * sum
+  }
+}
 
 // TODO: median?
 #let distributions = (
