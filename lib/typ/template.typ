@@ -247,7 +247,7 @@
   body
 }
 
-#let config-style(fsize, language, did, body) = {
+#let config-style(fsize, language, body) = {
   let (font, code-f, math-f) = i18n-fonts(language: language, fsize: fsize)
   set text(..font)
   set enum(numbering: "1.a)")
@@ -426,7 +426,7 @@
     language,
     fsize,
   )
-  show: config-style.with(fsize, language, did)
+  show: config-style.with(fsize, language)
   show: config-headings.with(name, module, toc, show-title, fsize, language)
 
   set par(justify: true)

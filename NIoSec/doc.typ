@@ -4812,37 +4812,44 @@ message with a received message.
 === Onion Routing 1. Generation
 
 #{
-  let pnode = node.with(width: 6em)
+  let pnode = node.with(width: 4em)
   let cnode = node.with(
     width: 1.5em,
     height: 1.5em,
     shape: fletcher.shapes.circle,
   )
   align(center, diagram(
-    pnode((0, 0), [Alice]),
+    spacing: (3em, 1em),
+    pnode((0, 0), [Alice], fill: colors-l.black),
     edge("-|>"),
-    cnode((1, 1), $R_1$),
+    cnode((1, 1), $R_1$, stroke: colors.darkblue, fill: colors-l.darkblue),
     edge("-|>"),
-    cnode((2, 0), $R_2$),
+    cnode((2, 0), $R_2$, stroke: colors.orange, fill: colors-l.orange),
     edge("-|>"),
-    cnode((3, 1), $R_3$),
-    edge("-|>"),
-    cnode((4, 0), $R_4$),
-    edge("-|>"),
-    pnode((6, 0), [Bob]),
+    cnode((3, 1), $R_3$, stroke: colors.purple, fill: colors-l.purple),
+    edge("-|>", label: [TCP], label-side: left, label-sep: 0pt),
+    pnode((4, 0), [Bob], fill: colors-l.comment),
+    cnode((4, 1), $R_5$, stroke: colors.comment),
+    cnode((2, 1), $R_0$, stroke: colors.comment),
+    cnode((1, 0), $R_6$, stroke: colors.comment),
   ))
 }
+
 $
-  {R_2,
-    {R_3,
-      {R_4,
-        {B,
-          {M}_("pk"(B))
-        }_("pk"(R_4))
-      }_("pk"(R_3))
-    }_("pk"(R_2))
-  }_("pk"(R_1))
+  #box(inset: 2pt, radius: 5pt, fill: colors-l.darkblue, $ R_1, {
+    #box(inset: 2pt, radius: 5pt, fill: colors-l.orange, $ R_2, {
+      #box(inset: 2pt, radius: 5pt, fill: colors-l.purple, $ R_3, {
+        #box(inset: 2pt, radius: 5pt, fill: colors-l.comment, $ B,
+        {M}_("pk"(B)) $)
+      }_("pk"(R_3)) $)
+    }_("pk"(R_2)) $)
+  }_("pk"(R_1)) $)
 $
+
+One onion, one pass – Alice picks all keys
+- k1, k2, k3 travel inside the onion, protected only by the relays' long-term public keys
+- No forward secrecy: Record the onion today, steal R1's private key next year
+- Relays must remember every onion to stop replays
 
 === High-Latency Anonymizers
 
@@ -4890,6 +4897,161 @@ Designed at the U.S. Naval Research Laboratory’s Onion Routing program; releas
 Development now supported by many sponsors.
 Thousands of relays (NSA sus), millions of daily users.
 
+/ Pick 3 relays: From the directory: a guard (kept for a long time), a middle, and an exit whose policy allows Bob’s port
+/ TLS on every link: Certificates + ephemeral DH keys protect each link against outside observers
+/ TLS is only hop-by-hop: Each relay can read what it forwards – end-to-end layers come from the circuit keys k1, k2, k3
+
+#let cbx = (c, ..args) => box(
+  width: 100% - .4em,
+  height: 100% - .4em,
+  stroke: c + .2em,
+  fill: colors.comment,
+  ..args,
+)
+
+#let bx1 = c => align(center + horizon, box(width: 10em, height: 2.5em, cbx(
+  colors.darkblue,
+  cbx(
+    colors.orange,
+    cbx(colors.purple, c),
+  ),
+)))
+#let bx2 = c => align(center + horizon, box(width: 10em, height: 2.3em, cbx(
+  colors.orange,
+  cbx(colors.purple, c),
+)))
+#let bx3 = c => align(center + horizon, box(width: 10em, height: 1.9em, cbx(
+  colors.purple,
+  c,
+)))
+#let bx4 = c => align(center + horizon, box(width: 10em, height: 1.5em, cbx(
+  colors.comment,
+  c,
+)))
+#let bx21 = c => align(center + horizon, box(width: 10em, height: 2.3em, cbx(
+  colors.darkblue,
+  cbx(
+    colors.orange,
+    c,
+  ),
+)))
+#let bx22 = c => align(center + horizon, box(width: 10em, height: 1.9em, cbx(
+  colors.orange,
+  c,
+)))
+#let bx31 = c => align(center + horizon, box(width: 10em, height: 1.9em, cbx(
+  colors.darkblue,
+  c,
+)))
+
+#{
+  // let _seq = _seq.with(slant: 0)
+  align(center, seqdiag({
+    _par("a", color: colors-l.black, display-name: align(center, box(
+      width: 4em,
+    )[*Alice*\ Tor client]))
+    _par("r1", color: colors-l.darkblue, display-name: align(center, box(
+      width: 4em,
+    )[*R1*\ Guard]))
+    _par("r2", color: colors-l.orange, display-name: align(center, box(
+      width: 4em,
+    )[*R2*\ Middle]))
+    _par("r3", color: colors-l.purple, display-name: align(center, box(
+      width: 4em,
+    )[*R3*\ Exit]))
+    _par("b", color: colors-l.comment, display-name: align(center, box(
+      width: 4em,
+    )[*Bob*\ Server]))
+
+    _seq("a", "r1", comment: bx4[Create $E_(R_1) (g^(x_1))$])
+    _seq("r1", "a", comment: bx4[Created $g^(y_1), H(k_1)$])
+
+    _sync({
+      _seq("a", "r1", comment: bx31[Extend $R_2, E_(R_2) (g^(x_2))$])
+      _seq("r1", "r2", comment: bx4[Create $E_(R_2) (g^(x_2))$])
+    })
+    _sync({
+      _seq("r2", "r1", comment: bx4[Created $g^(y_2), H(k_2)$])
+      _seq("r1", "a", comment: bx31[Extended $g^(y_2), H(k_2)$])
+    })
+
+    _sync({
+      _seq("a", "r1", comment: bx21[Extend $R_3, E_(R_3) (g^(x_3))$])
+      _seq("r1", "r2", comment: bx22[Extend $R_3, E_(R_3) (g^(x_3))$])
+      _seq("r2", "r3", comment: bx4[Create $E_(R_3) (g^(x_3))$])
+    })
+    _sync({
+      _seq("r3", "r2", comment: bx4[Created $g^(y_3), H(k_3)$])
+      _seq("r2", "r1", comment: bx22[Extended $g^(y_3), H(k_3)$])
+      _seq("r1", "a", comment: bx21[Extended $g^(y_3), H(k_3)$])
+    })
+
+    _sync({
+      _seq("a", "r1", comment: bx1[GET /])
+      _seq("r1", "r2", comment: bx2[GET /])
+      _seq("r2", "r3", comment: bx3[GET /])
+      _seq("r3", "b", comment: bx4[GET / TLS if https])
+    })
+    _sync({
+      _seq("b", "r3", comment: bx4[response])
+      _seq("r3", "r2", comment: bx3[response])
+      _seq("r2", "r1", comment: bx2[response])
+      _seq("r1", "a", comment: bx1[response])
+    })
+  }))
+}
+
+#todo[
+
+  / Step 1 – DH with R1: both sides compute k1 = gx1·y1; k1 itself is never sent. ER1 = R1’s onion key, used only to authenticate R1.
+  Alice ⇄R1: one Diffie-Hellman round trip
+  - Alice picks a secret x1 and sends gx1, encrypted to R1’s onion key
+  - R1 picks a secret y1 and replies gy1 plus H(k1) – proof that it knows k1
+  - Both get the same key: k1 = (gy1)x1 = (gx1)y1
+
+  / Step 2 – DH with R2, tunnelled through R1: R1 only forwards – it knows neither x2 nor y2, so it cannot compute k2.
+  The circuit grows one hop at a time
+  (“telescoping”)
+  Extend travels inside the k1 layer; R1 turns it
+  into a fresh Create for R2
+
+  / Circuit ready: Alice holds k1, k2, k3 – each relay only its own. Keys are deleted when the circuit closes → forward secrecy.
+
+  / Each relay peels or adds exactly one layer: forward it removes its key, backward it adds it. Symmetric AES only – fast.
+]
+
+=== 1st vs 2nd Generation
+
+#table(
+  columns: 3,
+  [],
+  [1st generation\
+    Alice picks k1–k3 and sends them in one onion],
+  [2nd generation \
+    Alice runs one DH handshake per hop, extending the
+    circuit step by step
+  ],
+
+  [Who makes the keys?],
+  [Alice alone – keys travel inside the onion],
+  [Alice and each relay together (DH) – keys are never sent],
+
+  [Relay’s long-term key],
+  [encrypts the circuit keys],
+  [only authenticates the relay],
+
+  [Relay key stolen later],
+  [✗recorded traffic can be decrypted],
+  [✓old traffic stays safe: forward secrecy],
+
+  [Replay protection],
+  [relays must store every onion],
+  [not needed – fresh keys every time],
+
+  [Setup cost], [one pass, no replies], [one round trip per hop],
+)
+Also new in Tor: many TCP streams per circuit · directory servers · integrity checks · exit policies · onion services
+
 === Features
 
 - Anonymizes bidirectional TCP streams over the Internet
@@ -4912,6 +5074,7 @@ Thousands of relays (NSA sus), millions of daily users.
   fill: colors.comment,
   ..args,
 )
+
 #{
   let node = node.with(width: 6em, height: 3em, inset: 0pt, stroke: none)
   align(center, diagram(

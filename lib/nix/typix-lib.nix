@@ -72,10 +72,16 @@ in
             pkgs.typst
             pkgs.tanki-rs
             pkgs.typstyle
+            # imagine being in a contest of most hacky codebase and your opponent is me
+            (pkgs.writeShellScriptBin "typst-watch" ''
+              TYPST_FONT_PATHS="${fp}" TYPST_PACKAGE_PATH=${unpublished-typst-deps} ${pkgs.typst}/bin/typst watch --root . --features html $@
+            '')
           ]
           ++ (pkgs.lib.optionals full (builtins.attrValues self.packages.${pkgs.stdenv.hostPlatform.system}));
 
-          env.TYPST_PACKAGE_PATH = unpublished-typst-deps;
+          env = {
+            TYPST_PACKAGE_PATH = unpublished-typst-deps;
+          };
         };
     in
     {
