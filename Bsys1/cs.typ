@@ -3,6 +3,34 @@
 
 #show: cheatsheet.with(..info)
 
+#let grid-base = grid.with(
+  gutter: 0pt,
+  inset: .5em,
+  align: center + horizon,
+)
+#let grid-bits = grid-base.with(
+  columns: (6em, ..range(16).map(_ => 2em)),
+  rows: 2em,
+  stroke: (x, y) => if y == 1 and x > 0 { 1pt },
+)
+#let grid-mem = grid-base.with(
+  columns: (4em, ..range(16).map(_ => 1.5em)),
+  rows: 1.5em,
+  stroke: (x, y) => if x > 0 {
+    if (4, 8).contains(y) {
+      (bottom: 1pt, x: colors-l.comment)
+    } else {
+      (bottom: colors-l.comment, x: if y > 0 { colors-l.comment })
+    }
+  },
+)
+#let grid-cache = grid-base.with(
+  columns: (1.5em, 1.5em, 2.5em, 6.5em, 4.5em),
+  rows: 1.5em,
+  stroke: (x, y) => if x > 0 and x < 4 and y > 0 { 1pt },
+  fill: (x, y) => if x == 3 and y > 0 { colors-l.comment },
+)
+
 = Prozessor
 
 / Adressbus: Adresse der zuzugreifenden Speicherzelle
@@ -427,6 +455,7 @@ $
 
 $c$ ist das Carry-Flag, z.B. bei vorherigen Addition gesetzt
 
+/*
 === C
 
 $
@@ -438,6 +467,7 @@ $
   & #```c z =   -- q```      && =      && z <- q - 1,quad && q <- q - 1 \
   & #```c z = q --  ```      && =      && z <- q,quad     && q <- q - 1 \
 $
+*/
 
 == Links- und Rechts-Shift
 
@@ -510,12 +540,6 @@ Ergebnisses
 Register wie ```asm mul```, z.B. `RDX:RAX`. Quotient $q = d/z$ wird in LSBs von
 $d$ geschrieben, z.B. `RAX`. Rest $r = d mod z$ wird in MSBs von $d$
 geschreiben, z.B. `RDX`.
-
-#comment[
-  Division in Assembler sollte gemieden werden, da sehr langsame Operation. Sie
-  kann für Zweierpotenzen durch Rechts-Shift und bei anderen Konstanten oft
-  durch Multiplikation oder Umstellen der Formel ersetzt werden.
-]
 
 == C
 
@@ -734,6 +758,25 @@ Parameter können auf versch. Arten angegeben werden:
 
 #todo[summary S25..29]
 
+=== `printf`
+
+#table(
+  columns: (auto, auto, 1fr),
+  [FMT], [$n$ Bytes vom Stack], [Interpretiert als],
+
+  `%i, %d`, ```c sizeof(int)```, [signed Dezimalzahl],
+  `%u`, ```c sizeof(int)```, [unsigned Dezimalzahl],
+  `%x, %X`, ```c sizeof(int)```, [Hexadezimalzahl],
+  `%li`, ```c sizeof(long)```, [signed Dezimalzahl],
+  `%lli`,
+  ```c sizeof(long long)```,
+  [signed
+    Dezimalzahl],
+
+  `%p`, ```c sizeof(void *)```, [Pointer (hexadezimal)],
+  `%s`, ```c sizeof(char *)```, [Pointer auf null-terminierten String],
+)
+
 = Datentypen
 
 / Aliasing: ```c typedef int my_int;```
@@ -839,50 +882,295 @@ Zeit-Intervall $[t - Delta t, t]$.
 / Adressen/Daten im Cache: Cache muss die (Hauptspeicher-)Adresse *explizit*
   mit den Daten speichern
 
-#todo[
-  == Fully-Associative
+$
+   T_C & = "Zugriffszeit auf den Cache" \
+   T_M & = "Zugriffszeit auf den Hauptspeicher" \
+   p_C & = "Cache-Hit probability, Lokalitätseffekt" => p_C > 0.9 \
+  E(T) & = "Durchschnittliche Zugriffszeit" = p_C dot T_C + (1 - p_C) dot T_M \
+$
 
-  == Direct-Mapped
+== Cachezeilen
 
-  == $k$-Way Set-Associative
+Eine $l$ Byte lange Cachezeile $k$ beginnt immer an durch $l$ teilbarer Adresse $c_k$.
+Die unteren $log_2 l$ Bits von $c_k$ sind immer $0$.
+Eine Zeile $k$ umfasst die $l$ Adressen $c_k + 0$ bis $c_k + l - 1$
+Die unteren $log_2 l$ Bits der Adressen in $k$ sind die Zahlen von $0$ bis $l - 1$.
+Die oberen $n - log_2 l$ Bits sind gleich (Bei $n$ Bit grossen Adressen).
+Jede Cachezeile wird durch die oberen $n - log_2 l$ Bits bestimmt, das Tag $t_k =
+c_k 2^(-log_2 l)$.
 
-  == Mehrstufig
-]
+== Fully-Associative
 
-= Dynamischer Speicher
+#grid(
+  columns: (1fr, auto),
+  [
+    Bei Cache-Zeilen der Grösse $l$ teilt der Fully-Associative Cache den
+    $2^m = M$ Byte grossen Cache in $P = M/l = 2^(m - log_2 l)$ Einträge auf.
 
-== Heap
+    Overhead (Gesamtspeicherplatz der Tags): $P dot (n - log_2 l)$ Bit
+  ],
+  grid-cache(
+    columns: (3em, 2.5em, 7.5em),
+    fill: (x, y) => if x == 2 and y > 0 and y != 3 { colors-l.comment },
+    [],
+    [t],
+    [Daten ($l$ Byte)],
+    [0],
+    td[`1A2`],
+    ``,
+    [1],
+    td[`07F`],
+    td[`   `],
+    $dots.v$,
+    `...`,
+    ``,
+    [P - 2],
+    td[`101`],
+    ``,
+    [P - 1],
+    td[`2F3`],
+    ``,
+  ),
+)
+- Eintrag $i$ besteht jeweils aus Tag $t_i$ und Datenbytes ${d_(i,0), d_(i,1),
+    ..., d_(i, l - 1)}$ (die im Hauptspeicher an den Adressen $c_i, ..., c_i + l - 1$ abgelegt sind)
+- Die $n$-Bit-Adressen werden zusätzlich zu den Daten gespeichert
+- Tag: $t_i = c_i/l$ (die oberen $n − log_2 l$ Bits)
+
+=== Lookups
+
+Zu jedem Eintrag gibt es einen Hardware-Baustein $c_i$, der $a^∗= a_i$
+überprüft: $a^∗$ wird in Tag $t^∗$ (obere $n − log_2 l$ Bit) und Offset $j^∗$
+(untere $log_2 l$ Bit) aufgeteilt. Alle $c_i$ vergleichen *gleichzeitig*, ob $t^∗= t_i$.
+Passt ein $c_i$, wird $d_i,j^∗$ zurückgegeben.
+
+#todo[diagrams]
+
+== Direct-Mapped
+
+Der Direct-Mapped Cache enthält $P = 2^p$ Einträge, die mit $p$ Bits durchnummeriert werden.
+Eine Cachezeile mit Tag $t$ kann nur in einem einzigen Eintrag $e(t)$, dem "index",
+gespeichert werden.
+$e(t)$ sind die unteren $p$ Bits von $t$: $e(t) = t mod 2^p$. Der Teil des Tags
+ohne das $e(t)$ heisst reduziertes Tag $t' = t/2^p$. $t$ kann aus $t'$ und $e$
+bestimmt werden: $t = t' dot 2^p + e$.
+
+=== Lookups
+
+Gegebene Adresse $a^∗$ wird in $t'^∗$, $e^∗$ und $j^∗$ aufgeteilt.
+$t'^∗$ kann sich per Definition nur am Eintrag $e^∗$ befinden, somit
+benötigt man nur *einen einzigen* Vergleichsbaustein.
+
+Wenn $t'^* = t'_(e^*)$, dann wird $d_(e^*, j^*) = [(t'_(e^*) dot 2^p + e^*) dot 2^(log_2 l) + j^*]$ zurückgegeben.
+
+#todo[diagrams, collisions]
+
+== $k$-Way Set-Associative
+
+Ein Set-Associative Cache ist die parallele Verwendung von $k$ Direct-Mapped
+Caches mit jeweils $P/k$ vielen Einträgen.
+Jede Cachezeile kann in $k$ verschiedenen Cacheeinträgen gespeichert werden.
+
+Die Menge an $k$ Einträgen, in der die Cachezeile gespeichert werden kann, heisst
+ihr _Set_.
+
+Jeder DMC in diesem SAC heisst _Way_.
+Jeder Way arbeitet autonom, aber die Logik zum Aufteilen der Adresse kann
+gemeinsam verwendet werden.
+
+=== Lookups
+
+Die Set-Nummer ist die Nummer des Eintrags $i$ in jedem Way und wird genauso
+aus der Adresse bestimmt. Der Lookup funktioniert genau wie im DMC.
+
+#todo[diagrams, Mehrstufig]
+
+= Dynamischer Speicher / Heap
 
 Wünschenswerte Eigenschaften des Heaps:
 - Beliebige Grösse der Speicherblöcke
 - Minimaler Zeit-Overhead für Reservation und Rückgabe
-- Minimale Metadaten (Blockgrösse, Startadresse, Status: frei oder benutzt, etc)
+- Minimale Metadaten (Blockgrösse, Startadresse, Status)
 - Minimaler Daten-Overhead (Verschnitt)
 
 / Implizite Speicherfreigabe: #tg[Keine direkten Speicherlecks],
   #tr[Zeitverhalten wird indeterministisch, Zeit- und Speicheroverhead zur
     Laufzeit, keine Kontrolle]
-/ Interne Fragmentierung: Falls die Heap-Implementierung grösseren Speicherblock als benötigt reserviert,
-  wird zusätzlicher Speicherbereich vom reservierenden Programm nicht verwendet,
-  kann aber auch für kein anderes Programm verwendet werden.
-/ Externe Fragmentierung:
-  Falls das Programm immer wieder Speicher reserviert und ihn unregelmässig wieder
-  freigibt, entsteht über längere Zeit ein Speicherbild, in dem es nur noch kleine
-  Löcher gibt.
-  Speicherreservationen für grössere Bereiche können dann nicht bedient werden, obwohl
-  die Summe der Löcher gross genug wäre.
+/ Interne Fragmentierung: _Heap-Implementierung_ reserviert grösseren Block als
+  benötigt $=>$ zusätzlicher Speicher wird vom reservierenden Programm nicht
+  verwendet und kann nicht für andere Programme verwendet werden
+/ Externe Fragmentierung: _Programm_ reserviert mehrmals Speicher, gibt ihn
+  unregelmässig wieder frei $=>$ Speicherbild mit Löchern entsteht.
+  Grössere Bereiche können nicht reserviert werden, obwohl
+  Summe der Löcher genug wäre.
+
+#todo[diagrams]
+
+== Mehrfache fester Blockgrösse
+
+Grundlegende Blockgrösse $b >= 1$.
+Speicher wird in Bereichen $n dot b$ reserviert.
+Blöcke liegen dicht im Speicher.
+Anfangsadressen von Blöcken sind schnell
+bestimmtbar (Array).
+/ Kleinere Blöcke: mehr Metadaten, langsamer
+/ Grössere Blöcke: höhere interne Fragmentierung
+
+=== Dezentrale Speicherung der Metadaten
+
+Metadaten liegen bei den Speicherblöcken
+- Schnelle Rekombination möglich
+- Kein genereller Schutz gegen Programmierfehler, die die Daten überschreiben,
+  z.B. Überläufe bei Arrays
+- Umsetzung Überlauferkennung mit "magischen Zahlen"
+
+=== Zentrale Speicherung der Metadaten
+
+Metadaten in zentralen Struktur jenseits der Speicherblöcke
+- Metadaten geschützt vor Überläufen
+- Speicherplatz für Metadaten muss extra reserviert werden\
+  Maximales Limit / Bitlisten / verkettete Listen
+
+_Bitlisten_
+
+In der Bitliste wird ein Bit pro Speicherblock gesetzt:
+_0_ heisst Block ist frei, _1_ heisst Block wird verwendet.
+
+Um freien Speicherbereich zu finden, muss man eine Sequenz von ausreichend
+vielen Nullen finden (= angefragte Speichergrösse / Blockgrösse).
+Suche ist linear, kann sehr lange dauern, falls freier Platz hinten.
+
+_Verkettete Listen_
+
+Ein Listen-Element wird pro Speicherbereich erstellt:
+/ Status: Benutzt (_1_) oder frei (_0_)
+/ Start: Adresse erster Block
+/ Size: Anzahl Blöcke
+/ Next: Adresse des nächsten Listenelements
+/ Reservation: Sequentielles Suchen nach freien Bereich
+/ Freigabe: Schnelles Zusammenführen freier Bereiche.
+
+Rekombination freier Bereiche passiert wie folgt:
+- *Kein Nachbar frei:* Keine Rekombination
+- *Vorheriger Nachbar frei:* Erweitere vorheriges Element, entferne dieses Element
+- *Nachfolgender Nachbar frei:* Erweitere dieses Element, entferne nachfolgendes
+- *Beide Nachbarn frei:* Erweitere vorheriges Element, entferne dieses und nachfolgendes
+
+Es gibt verschiedene Suchalgorithmen für freie Bereiche:
+/ First Fit: Erste passende Lücke am Anfang. \
+  $=>$ Ansammlung vieler kleiner Lücken am Anfang
+/ Next Fit: Erste passende nach zuletzt reserviertem Bereich. \
+  $=>$ Kleine Lücken überall, schlechter als First Fit
+/ Best Fit: Durchsucht alle Lücken, wählt kleinste passende \
+  $=>$ Grösster Speicherverschnitt, sehr langsam
+/ Worst Fit: Durchsucht alle Lücken und wählt die grösste aus. \
+  $=>$ Ebenso langsam und auch keine guten Ergebnisse
+
+== Grössenklassen
+
+Bereiche werden nur in bestimmten Grössen zur Verfügung gestellt, z.B.:
+- Alle Zahlen von $1$ bis $m$
+- Alle Zweierpotenzen von $2^0$ bis $2^n$
+- Eine Kombination davon: Jede Grösse von $1$ bis $2^m$ und Zweierpotenzen von
+  $2^m$ bis $2^n$
+Alle freien Bereiche jeweils einer Grössenklasse werden in jeweils einer Liste
+vorgehalten.
+
+/ Quick Fit: Schnellere Suche nach freier Stelle: Sucht erstes Element aus der
+  Liste der kleinsten passenden Grösse. Nachteil: Nachbarn nicht leicht zu finden,
+  Rekombination freier Bereiche ist aufwendig
+
+== Buddy-System
+
+#todo[deallocation how?]
+
+"Grössenklassen" mit Zweierpotenzen von $2^m$ (kleinste
+Speicherbereichsgrösse) bis $2^n$ (gesamter Speicher).
+Am Anfang gibt es nur einen $2^n$-Bereich (den gesamten Speicher).
+
+/ Allokation: Freier $2^k$-Bereich zuerst aus der entsprechenden Liste
+  zugewiesen. Ansonsten rekursiv:
+- Halbiere freien $2^(k+1)$-Bereich in zwei Buddys
+- Der erste wird verwendet, anderer kommt in die $2^k$-Freiliste
+- Gibt es keinen freien $2^(k+1)$-Bereich teile $2^(k+2)$-Bereich, usw.
+
+/ Freigabe: Überprüfe, ob Buddy des Bereichs in $2^k$-Freiliste
+- Nein: Füge den Bereich in die $2^k$-Freiliste ein
+- Ja: Entferne Buddy aus Freiliste, gebe
+  $2^(k+1)$-Bereich frei
+Rekombination eines $2^k$-Bereichs erfolgt nur mit Buddy
+
+/*
+Teilt man einen $2^k$ grossen Bereich an Adresse $a$ in zwei Buddys, dann gilt:
+Die Startadresse des ersten Buddys ist $a$, die des anderen Buddys ist $a + 2^(k−1)$.
+Die Adresse $a$ ist $2^k$-aligned (durch $2^k$ teilbar).
+Die untersten $k$ Bit von $a$ sind alle $0$.
+
+Der Eltern-Bereich ist $2^(k+1)$-aligned an $a$: In den Adressen beider $2^k$-Buddys sind
+die untersten $k$ Bits alle $0$. Bit $k$ ist $0$ in $a$ und $1$ in $a + 2^k$.
+Zwei Bereiche sind genau dann Buddys, wenn sie die gleiche Grösse $2^k$ haben und
+sich ihre Startadressen genau im Bit $k$ unterscheiden.
+*/
+
+#todo[diagrams]
+
+== Objekt-Pools
+
+Ein Speicherbereich fester Grösse (_Page_) wird in kleinere Bereiche mit gleicher
+Grösse unterteilt (_Objekte_). Dies hat interne Fragmentierung zufolge, wenn
+Pagegrösse kein ganzzahliges Vielfaches der Objektgrösse ist.
+
+Bei der Rückgabe gibt es keine Rekombination, da die Grösse der Objekte fest
+ist. Wenn mehr Objekte benötigt werden, wird neue Page angelegt und in Objekte
+aufgeteilt. Freie Objekte werden in einer Freiliste vorgehalten, häufig auch initialisiert.
 
 #todo[
-  === Mehrfache fester Blockgrösse
-
-  === Grössenklassen
-
-  === Buddy-System
-
-  === Objekt-Pools
-
-  === Kombination
+  == Kombination
 ]
 
 = Virtueller Speicher
 
+Intel 64 hat verschiedene Privilege-Levels (PL0 bis PL3).
+Auf PL0 sind alle Befehle verfügbar (OS), Programme laufen auf PL3.
+Intel 64 verwendet das nur in PL0 beschreibbare Register `IA32_LSTAR`, um die
+Adresse des Systemaufruf-Handlers zu speichern.
+
+#todo[diagrams]
+
+== Virtuelle adressen
+
+Prozess erhält vom OS logische=virtuelle=lineare Adresse, kennt keine
+physische=reale. OS konfiguriert MMU per Prozess, welches virtuelle Adressen in
+physische übersetzt.
+
+=== Gültiger Zugriff
+
++ Prozess will auf gültige Adresse zugreifen
++ MMU findet Mapping in Mappingtabelle
++ MMU legt reale Adresse auf Speicherbus
++ Prozessor liest/schreibt Daten von/auf Speicherbus
+
+=== Ungültiger Zugriff
+
++ Prozess will auf ungültige Adresse zugreifen
++ MMU stellt fehlendes Mapping fest
++ MMU signalisiert Fault-Interrupt
++ CPU ruft OS-Interrupt-Handler auf
++ OS übernimmt
++ Vorbereitung:
+  + OS stellt Mappingtabelle pro Prozess bereit
+  + OS hat sich auf Fault-Interrupt registriert
+  + MMU kann Fault-Interrupt triggern
+
+#todo[summary S54..]
+
+#todo[
+  = extras
+
+  - binary/hex calc rules
+  - cache stuff
+  - printf table
+  - which steps does the processor do when executing e.g. ```asm sub rdx, rbx```
+  - components of a cpu/mmu etc
+  - ```c <string.h>```
+]

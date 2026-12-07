@@ -1,7 +1,9 @@
 #import "../lib.typ": *
 #import "./info.typ": info
 #import "./shared.typ": *
-#show: cheatsheet.with(..info)
+#show: cheatsheet.with(..info, columnsnr: 4)
+
+#todo[Punkteverteilungen]
 
 #let hinweis = text.with(fill: colors.black)
 #let exsol = (p, s) => exbox(breakable: false)[
@@ -10,6 +12,19 @@
   #line(length: 100%, stroke: colors.comment)
   #v(-.5em)
   #s
+]
+#let deftype = (t, p, s, comment: none) => defbox(
+  breakable: false,
+  [Aufgabenstellung #t],
+)[
+  / Aufgabe: #p
+  / Vorgehensweise: #s
+  #if comment != none {
+    v(-.5em)
+    line(length: 100%, stroke: colors.comment)
+    v(-.5em)
+    comment
+  }
 ]
 
 = Vorwort
@@ -66,9 +81,20 @@
   Gegeben ist eine komplizierte Situation. Nur "Ja / Nein"-Resultate, keine Messwerte, Abhängigkeit.\
   #hinweis["Wie gross ist die Wahrscheinlichkeit, dass ..." / "Wie wahrscheinlich ist es, ..." / "Wie häufig ..."]
 
+#colbreak()
+
 = Aufgabentypen
 
 == Kombinatorik <kombinatorik>
+
+#deftype[Kombinatorik][
+  Gegeben ist ein Fliesstext oder ein Bild. \
+  Die Frage ist meist "Auf wie viele Arten ..." / "Wie viele verschiedene Kombinationen ..."
+][
+  + Aufgabe zuerst auslassen und am Schluss der Prüfung lösen, weil meist relativ kompliziert und zeitintensiv.
+  + Versuchen, die Texte auf eines der untenstehenden Probleme herunterzubrechen
+  + Entsprechende Regeln anwenden
+]
 
 #todo[
   === Produktregel
@@ -110,13 +136,22 @@ Bei mehreren Gruppen: $n! dot m!$
 === Kombination
 
 Auf wieviele Arten kann man $k$ Objekte aus $n$ auswählen?
-$ C_k^n = binom(n, k) $
+$ C_k^n = binom(n, k) = n!/(k! dot (n - k)!) $
 
 #exsol[
   In einem Wald mit $1000$ Bäumen schlägt fünfmal der Blitz ein. Wir dürfen annehmen, dass kein Baum zweimal getroffen wird.
   Auf wie viele Arten können die getroffenen Bäume im Wald verteilt sein?
 ][
-  $ binom(1000, 5) = 1000! / (5!(1000 - 5)!) = 8250291250200 $
+  $ binom(1000, 5) = 8250291250200 $
+]
+
+#exsol[
+  In einem von $n = 6$ Koffern befindet sich eine Waffe. Es dürfen zwei Koffer geöffnet werden.
+  Wie viele Möglichkeiten gibt es für Erfolg und wie viele für Misserfolg?
+][
+  Es gibt $binom(6, 2) = 15$ Möglichkeiten, zwei Schachteln auszuwählen, aber nur $binom(5, 2) = 10$ Möglichkeiten,
+  zwei Schachteln auszuwählen, die die Tatwaffe nicht enthalten. Es gibt also 5 Möglichkeiten für Erfolg und
+  10 Möglichkeiten für Misserfolg.
 ]
 
 === Variation
@@ -125,15 +160,112 @@ Auf wieviele Arten kann man $k$ mal unter $n$ verschiedenen
 Objekten auswählen?
 $ V_k^n = n^k $
 
-== Wahrscheinlichkeit <dichte>
+#exsol[
+  Auf wie viele Arten kann man eine Perlenkette der Länge $k = 10$ aus $n = 4$ Farben von Perlen herstellen?
+][
+  $ V_10^4 = 4^10 = 1048576 $
+]
+
+#todo[more examples]
+
+#colbreak()
 
 == Lineare Regression <linreg>
 
+#deftype[Lineare Regression][
+  Gegeben ist eine Tabelle mit zwei Spalten und/oder eine Grafik mit Punkten
+  oder einer Linie. \
+  Die Frage ist meist "Finden Sie ein Modell ...."
+][
+  + Beiblatt _"Lineare Regression"_ verwenden
+  + TR-Skript _"linreg"_ verwenden: $ "linreg"mat(
+      x_1, y_1;
+      x_2, y_2;
+      dots.v, dots.v;
+      x_n, y_n;
+    ) $
+  + Auf die Prüfung schreiben, dass die Lineare Regression auf dem Beiblatt steht
+  + Formel $y(x) = a dot x + b$ mit $a$ und $b$ von linearer Regression verwenden, um Aufgabe zu lösen
+]
+
+#colbreak()
+
+== Wahrscheinlichkeit <dichte>
+
+#deftype[Wahrscheinlichkeit][
+  Gegeben ist eine Funktion und das Wort "Wahrscheinlichkeitsdichte" kommt vor.
+  \
+  Die Frage ist oft: "Betrachten Sie die Funktion ..." / "Gegeben ist die Funktion ..."
+][
+  + Zuerst muss überprüft werden, ob es sich wirklich um eine Wahrscheinlichkeitsdichte handelt.\
+    Dafür muss die Variable #hinweis[(oft $a$)] so gewählt werden, dass das Integral von $phi$ den Wert 1 hat.
+  + Integral mit TR ausrechnen
+  + Erwartungswert ausrechnen #hinweis[Falls Funktion $y$-Achsensymmetrisch, ist $E(X) =$ Mittelpunkt der Funktion]
+  + Varianzformel $"var"(X) = E(X^2) - E(X)^2$ hinschreiben, ausrechnen
+]
+
+#colbreak()
+
 == Wahrscheinlichkeitsverteilung <verteilung>
+
+#deftype[Wahrscheinlichkeitsverteilung][
+  Gegeben ist meist ein längerer Text mit Prozentzahlen \
+  Die erste Frage ist meist "Wann ist ..." / "Zu welcher Zeit ..." / "Mit wie vielen ..." und die zweite
+  "Wie gross ist die Wahrscheinlichkeit ..."
+][
+  + Erkennen, welche Verteilung verwendet werden sollte
+    - _Exponentialverteilung:_ Etwas geht kaputt, Radioaktiver Zerfall, Warteschlangen
+    - _Normalverteilung:_ Messungen weichen von einem Mittelwert ab
+    - _Binomialverteilung:_ Ereignis tritt ein oder nicht, Person ist X $=>$ ja/nein
+    - _Poissonverteilung:_ In der Aufgabenstellung steht das Wort "selten"
+  + Ähnlichstes Beispiel verwenden, Formeln entsprechend aufschreiben und ausrechnen
+]
+
+#colbreak()
+
+#(
+  dists
+    .pairs()
+    .map(((n, (mafs, diag))) => [
+      === #n
+
+      #diag
+
+      #mafs
+    ])
+    .join(colbreak())
+)
+
+#colbreak()
 
 == Hypothesentest <test>
 
+#deftype[Hypothesentest][
+  Gegeben ist eine Studie oder Untersuchung mit diversen Messdaten. \
+  Die Frage ist meist "Kann man daraus schliessen ..." / "Kann damit eine Aussage über xy gemacht werden" /
+  "Formulieren Sie einen Test ... "
+][
+  + Korrekte Testmethode auswählen und entsprechendes Beiblatt verwenden
+  + Anleitung des ausgewählten Tests folgen
+]
+
+#colbreak()
+
 == Ereignisse <ereignisse>
+
+#deftype[Ereignisse][
+  Gegeben ist eine komplizierte Situation. Nur "ja / nein"-Resultate, keine
+  Messwerte, Abhängigkeit. \
+  Die Frage ist oft: Mit welcher Wahrscheinlichkeit passiert etwas? "Wie gross ist die Wahrscheinlichkeit, dass ..." /
+  "Wie wahrscheinlich ist es, ..." / "Wie häufig ..."
+][
+  + Ereignisse ableiten und hinschreiben
+  + Bedingte Wahrscheinlichkeiten zuordnen
+  + Gesuchte bedingte Wahrscheinlichkeiten identifizieren
+  + Rechenregeln anwenden: Satz von Bayes und/oder Totale Wahrscheinlichkeit
+]
+
+#colbreak()
 
 = Theorie
 
