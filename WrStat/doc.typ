@@ -37,10 +37,9 @@ miteinander zu kombinieren.
 / Variation: Auf wieviele Arten kann man $k$ mal unter $n$ verschiedenen
   Objekten auswählen?
   $ V_k^n = n^k $
-/ Binomische Formel:
-$
-  (a+b)^n = sum_(k=0)^n binom(n, k) a^k b^(n-k)
-$
+/ Binomische Formel: $
+    (a+b)^n = sum_(k=0)^n binom(n, k) a^k b^(n-k)
+  $
 
 == Erzeugende Funktion
 
@@ -3388,6 +3387,20 @@ Zum testen, ob $x_1, ... , x_n$ eine normalverteilte Stichprobe ist.
   $
 - Funktioniert gut für kleine Stichproben
 - Bestimmung der kritischen Werte $W$ ist nichttrivial: Monte-Carlo-Simulation
+
+= Filtern
+
+#align(center, diagram(
+  spacing: 10em,
+  node((0, 0), [Messung\ \+ Messfehler]),
+  edge("-|>", label: "korrigieren"),
+  node((1, 0), [Systemzustand\ \+ Schätzfehler]),
+  edge("-|>", bend: 20deg, label: "informieren"),
+  edge("<|-", bend: -20deg, label: "vorhersagen"),
+  node((2, 0), [Systemmodell\ \+ Systemfehler]),
+))
+
+#todo[W13A S3..]
 
 = Anhang
 

@@ -4763,7 +4763,27 @@ struct IndexableSet : std::set<T, Compare> { /* ... */ };
 
 == Dynamic bindings
 
-#todo[W12 S9..]
+So that code can use one common interface while the actual behavior comes from
+whichever derived-class object it's given.
+In C++, inheritance provides the shared interface, and virtual functions enable
+dynamic binding / dynamic dispatch. At runtime, C++ chooses the function
+implementation based on the object's actual type and not just the type of
+the pointer or reference used to access it.
+
+Implementing a design pattern with dynamic dispatch provides you with the ability to:
+- Exchange functionality at run-time
+- Provide common interface for a variety of dynamically changing or different implementations
+- Implement patterns e.g., Strategy, Template Method, Composite, Decorator
+
+#todo[W12 S11 Sequence is important -> sequence of initialization if multiple base classes
+
+  With interface inheritance, base class must be public
+  - Private inheritance is possible, but only useful for mix-in classes that provide friend function
+  Private inheritance can be used for some mix-in base classes that only add friend functions, like boost/operators.hpp helper classes
+  - Most often, private base classes (with members) are wrong design!
+
+    W12 S12
+]
 
 == Dynamic polymorphism
 
@@ -4789,7 +4809,63 @@ If a function is reimplemented in a derived class, it shadows its counterpart in
 the base class. However, if accessed through a declared base object, the
 shadowing function is ignored.
 
-#exbox(todo[W12 S15,16,17])
+#exbox(grid(
+  columns: 2,
+  grid.cell(colspan: 2, ```cpp
+  auto greet(Base const & base) -> void {
+    base.sayHello();
+  }
+  auto main() -> int {
+    Derived derived{};
+    greet(derived);
+  }
+  ```),
+  ```cpp
+  struct Base {
+    auto sayHello() const -> void {
+      std::cout << "Hi, I'm Base\n";
+    }
+  };
+  struct Derived : Base {
+    auto sayHello() const -> void {
+      std::cout << "Hi, I'm Derived\n";
+    }
+  };
+  ```,
+  ```
+  // TODO: output
+  ```,
+  ```cpp
+  struct Base {
+    virtual auto sayHello() const -> void {
+      std::cout << "Hi, I'm Base\n";
+    }
+  };
+  struct Derived : Base {
+    virtual auto sayHello() const -> void {
+      std::cout << "Hi, I'm Derived\n";
+    }
+  };
+  ```,
+  ```
+  // TODO: output
+  ```,
+  ```cpp
+  struct Base {
+    virtual auto sayHello() const -> void {
+      std::cout << "Hi, I'm Base\n";
+    }
+  };
+  struct Derived : Base {
+    auto sayHello() const -> void override {
+      std::cout << "Hi, I'm Derived\n";
+    }
+  };
+  ```,
+  ```
+  // TODO: output
+  ```,
+))
 
 Dynamic polymorphism requires base classes with ```cpp virtual``` member
 functions which are bound dynamically.
@@ -4847,7 +4923,7 @@ struct Derived : Base {         auto sayHello() const -> void; };
   }
   ```,
 )
-#todo[W12 S21..]
+#todo[W12 S21]
 
 == Abstract base classes
 
@@ -4861,7 +4937,106 @@ struct AbstractBase {
 };
 ```
 
-#todo[W12 S23..]
+== Destructors
+
+Classes with virtual members require a virtual Destructor.
+Otherwise when allocated on the heap with ```cpp std::make_unique<Derived>```
+and assigned to a  ```cpp std::unique_ptr<Base>``` only the destructor of
+```cpp Base``` is called.
+
+#exbox[
+  Non-virtual Destructor:
+  ```cpp
+  struct Fuel {
+    virtual auto burn() -> void = 0;
+    ~Fuel() { std::cout << "put into trash\n"; }
+  };
+  struct Plutonium : Fuel {
+    auto burn() -> void { std::cout << "split core\n"; }
+    ~Plutonium() { std::cout << "store many years\n"; }
+  };
+  ```
+  Unique pointer (non-virtual destructor):
+  ```cpp
+  auto main() -> int {
+    std::unique_ptr<Fuel> surprise = std::make_unique<Plutonium>();
+    // Output: put into trash
+  }
+  ```
+  Shared pointer:
+  ```cpp
+  auto main() -> int {
+    std::shared_ptr<Fuel> surprise = std::make_shared<Plutonium>();
+    // Output: store many years
+    //         put into trash
+  }
+  ```
+  Virtual Destructor:
+  ```cpp
+  struct Fuel {
+    virtual ~Fuel() { std::cout << "put into trash\n"; }
+    // ...
+  };
+  ```
+  Unique pointer (virtual destructor):
+  ```cpp
+  auto main() -> int {
+    std::unique_ptr<Fuel> surprise = std::make_unique<Plutonium>();
+    // Output: store many years
+    //         put into trash
+  }
+  ```
+]
+
+== Why inheritance can be bad
+
+Inheritance introduces a very strong coupling between subclasses
+and their base class, meaning you can hardly change the base class.
+
+The API of base class must fit for all subclasses, which is very hard to get
+right.
+
+Besides exceptions, only one standard library part (the oldest)
+uses inheritance with dynamic polymorphism: iostreams.
+
+=== Problem with Inheritance and Pass-by-Value
+
+Assigning or passing by value a derived class value to a base class variable/parameter incurs
+object slicing $=>$ only base class member variables are transferred.
+
+#todo[W12 S27]
+
+=== Problems with Member Hiding
+
+Member functions in derived classes hide base class member with the same name, even if different
+parameters are used. This can be problematic, esp. with const/non-const.
+
+Example: ```cpp Derived::modify(int)``` hides ```cpp Base::modify()```
+
+#todo[W12 S28]
+
+By "using" the base class' member the hidden name(s) become visible
+```cpp using Base::modify;```. This enables a call to ```cpp derived.modify()```.
+
+#todo[W12 S29]
+
+=== Assignment through references
+
+Assignment cannot be implemented properly for virtual inheritance structures.
+
+#todo[W12 S30]
+
+The assignment to the reference of the base class overwrites the Base part of the derived object
+
+#todo[W12 S31]
+
+=== Preventing object slicing
+
+You can declare the copy-operations as deleted.
+
+#todo[W12 S32]
+
+#todo[W12 S33..]
 
 #pagebreak()
 #bibliography("./cit.bib")
