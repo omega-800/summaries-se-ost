@@ -699,7 +699,7 @@ Mittelwertes vom Erwartungswert.
 
     / Abweichung eines Punktes: $ tg(Delta) = tr(Y) - (a tr(X) + b) $
     / Quadratische Abweichung: $ abs(tg(Delta))^2 = (tr(Y) - a tr(X) - b)^2 $
-    / Mitlere quadratische Abweichung: $
+    / Mittlere quadratische Abweichung: $
         tg("Fehler") = E((tr(Y) - a tr(X) - b)^2) = var(tr(Y) - a tr(X) - b)
       $
     / Minimalproblem: Finde $a$ und $b$ so, dass Fehler, bzw\

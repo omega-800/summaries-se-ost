@@ -1680,8 +1680,8 @@
       = & P(W) \
     $
   ],
-  corrdiags: {
-    let spc = context (
+  corrdiags: context {
+    let spc = (
       (
         if text.lang == "de" [
           Starke positive korrelation
@@ -1691,7 +1691,7 @@
       )
         + [$r approx 1$]
     )
-    let wpc = context (
+    let wpc = (
       (
         if text.lang == "de" [
           Schwache positive korrelation
@@ -1701,7 +1701,7 @@
       )
         + [$r approx 0.5$]
     )
-    let snc = context (
+    let snc = (
       (
         if text.lang == "de" [
           Starke negative korrelation
@@ -1711,7 +1711,7 @@
       )
         + [$r approx -1$]
     )
-    let wnc = context (
+    let wnc = (
       (
         if text.lang == "de" [
           Schwache negative korrelation
@@ -1721,7 +1721,7 @@
       )
         + [$r approx -0.5$]
     )
-    let nc = context (
+    let nc = (
       (
         if text.lang == "de" [
           Schwache / keine korrelation
@@ -1752,6 +1752,7 @@
         let (m, b) = linear-regression(xs, ysall)
 
         diagram2d(
+          ..(if is-cs.get() { (width: 100%, height: 3cm) }),
           title: t,
           xlim: (-.5, 20),
           ylim: (-7, 22),

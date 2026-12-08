@@ -13,7 +13,7 @@
   let xunit = (calc.max(..xs) - calc.min(..xs)) / 50
   (
     lq.line((E, -unit * 2), (E, mx), stroke: colors.purple + 1.5pt),
-    lq.place(E, mx + unit, tp[$E(X)$]),
+    lq.place(E + xunit, mx + unit, tp[$E(X)$]),
     lq.line(
       (E - calc.sqrt(v), -unit),
       (E, -unit),
@@ -43,53 +43,52 @@
   )
 }
 
-#let F-phi-diag(xs, F, p, E, v, ..dargs) = context {
+#let F-diag(xs, F, E, v, ..dargs) = context {
   let Fs = xs.map(F)
+  let common = diag-elems-e-v.with(xs, E, v)
+  diagram2d(
+    yaxis: (ticks: none, label: td[$F(x)$]),
+    xaxis: (ticks: none, label: $x$),
+    lq.plot(xs, Fs, mark: none, stroke: colors.darkblue),
+    ..common(F),
+    ..dargs,
+  )
+}
+#let phi-diag(xs, p, E, v, ..dargs) = context {
   let ps = xs.map(p)
   let common = diag-elems-e-v.with(xs, E, v)
+  diagram2d(
+    yaxis: (ticks: none, label: tr[$phi(x)$]),
+    xaxis: (ticks: none, label: $x$),
+    ..plot-fill(xs, ps, stroke: colors.red),
+    ..common(p),
+    ..dargs,
+  )
+}
+
+#let F-phi-diag(xs, F, p, E, v, ..dargs) = context {
   let w = if is-cs.get() { 100% } else { 20em }
   let h = if is-cs.get() { 4cm } else { 6cm }
   grid(
     columns: if is-cs.get() { 1fr } else { (1fr, 1fr) },
     align: center,
-    diagram2d(
-      ..dargs,
+    F-diag(
+      xs,
+      F,
+      E,
+      v,
       width: w,
       height: h,
-      yaxis: (
-        ticks: none,
-        label: td[$F(x)$],
-      ),
-      xaxis: (
-        ticks: none,
-        label: $x$,
-      ),
-      lq.plot(
-        xs,
-        Fs,
-        mark: none,
-        stroke: colors.darkblue,
-      ),
-      ..common(F),
+      ..dargs,
     ),
-    diagram2d(
-      ..dargs,
+    phi-diag(
+      xs,
+      p,
+      E,
+      v,
       width: w,
       height: h,
-      yaxis: (
-        ticks: none,
-        label: tr[$phi(x)$],
-      ),
-      xaxis: (
-        ticks: none,
-        label: $x$,
-      ),
-      ..plot-fill(
-        xs,
-        ps,
-        stroke: colors.red,
-      ),
-      ..common(p),
+      ..dargs,
     ),
   )
 }
@@ -251,77 +250,77 @@
     ),
   ),
 
-  ttabelle: figure(
-    alt: "t-Tabelle",
-    caption: [Quantilen der $t$-Verteilung],
-    table(
-      columns: (auto, ..range(7).map(_ => 1fr)),
-      $k$, $0.75$,
-      $0.8$, $0.9$,
-      $0.95$, $0.975$,
-      $0.99$, $0.995$,
-      emph[$1$], $1.0000$,
-      $1.3764$, $3.0777$,
-      $6.3138$, $12.7062$,
-      $31.8205$, $63.6567$,
-      emph[$2$], $0.8165$,
-      $1.0607$, $1.8856$,
-      $2.9200$, $4.3027$,
-      $6.9646$, $9.9248$,
-      emph[$3$], $0.7649$,
-      $0.9785$, $1.6377$,
-      $2.3534$, $3.1824$,
-      $4.5407$, $5.8409$,
-      emph[$4$], $0.7407$,
-      $0.9410$, $1.5332$,
-      $2.1318$, $2.7764$,
-      $3.7469$, $4.6041$,
-      emph[$5$], $0.7267$,
-      $0.9195$, $1.4759$,
-      $2.0150$, $2.5706$,
-      $3.3649$, $4.0321$,
-      emph[$6$], $0.7176$,
-      $0.9057$, $1.4398$,
-      $1.9432$, $2.4469$,
-      $3.1427$, $3.7074$,
-      emph[$7$], $0.7111$,
-      $0.8960$, $1.4149$,
-      $1.8946$, $2.3646$,
-      $2.9980$, $3.4995$,
-      emph[$8$], $0.7064$,
-      $0.8889$, $1.3968$,
-      $1.8595$, $2.3060$,
-      $2.8965$, $3.3554$,
-      emph[$9$], $0.7027$,
-      $0.8834$, $1.3830$,
-      $1.8331$, $2.2622$,
-      $2.8214$, $3.2498$,
-      emph[$10$], $0.6998$,
-      $0.8791$, $1.3722$,
-      $1.8125$, $2.2281$,
-      $2.7638$, $3.1693$,
-      emph[$100$], $0.6770$,
-      $0.8452$, $1.2901$,
-      $1.6602$, $1.9840$,
-      $2.3642$, $2.6259$,
-      emph[$10^3$], $0.6747$,
-      $0.8420$, $1.2824$,
-      $1.6464$, $1.9623$,
-      $2.3301$, $2.5808$,
-      emph[$10^4$], $0.6745$,
-      $0.8417$, $1.2816$,
-      $1.6450$, $1.9602$,
-      $2.3267$, $2.5763$,
-      emph[$10^5$], $0.6745$,
-      $0.8416$, $1.2816$,
-      $1.6449$, $1.9600$,
-      $2.3264$, $2.5759$,
-      emph[$10^6$], $0.6745$,
-      $0.8416$, $1.2816$,
-      $1.6449$, $1.9600$,
-      $2.3264$, $2.5758$,
-    ),
-  ),
+  ttabelle: todo[use larger table #figure(
+      alt: "t-Tabelle",
+      caption: [Quantilen der $t$-Verteilung],
+      table(
+        columns: (auto, ..range(7).map(_ => 1fr)),
+        $k$, $0.75$,
+        $0.8$, $0.9$,
+        $0.95$, $0.975$,
+        $0.99$, $0.995$,
+        emph[$1$], $1.0000$,
+        $1.3764$, $3.0777$,
+        $6.3138$, $12.7062$,
+        $31.8205$, $63.6567$,
+        emph[$2$], $0.8165$,
+        $1.0607$, $1.8856$,
+        $2.9200$, $4.3027$,
+        $6.9646$, $9.9248$,
+        emph[$3$], $0.7649$,
+        $0.9785$, $1.6377$,
+        $2.3534$, $3.1824$,
+        $4.5407$, $5.8409$,
+        emph[$4$], $0.7407$,
+        $0.9410$, $1.5332$,
+        $2.1318$, $2.7764$,
+        $3.7469$, $4.6041$,
+        emph[$5$], $0.7267$,
+        $0.9195$, $1.4759$,
+        $2.0150$, $2.5706$,
+        $3.3649$, $4.0321$,
+        emph[$6$], $0.7176$,
+        $0.9057$, $1.4398$,
+        $1.9432$, $2.4469$,
+        $3.1427$, $3.7074$,
+        emph[$7$], $0.7111$,
+        $0.8960$, $1.4149$,
+        $1.8946$, $2.3646$,
+        $2.9980$, $3.4995$,
+        emph[$8$], $0.7064$,
+        $0.8889$, $1.3968$,
+        $1.8595$, $2.3060$,
+        $2.8965$, $3.3554$,
+        emph[$9$], $0.7027$,
+        $0.8834$, $1.3830$,
+        $1.8331$, $2.2622$,
+        $2.8214$, $3.2498$,
+        emph[$10$], $0.6998$,
+        $0.8791$, $1.3722$,
+        $1.8125$, $2.2281$,
+        $2.7638$, $3.1693$,
+        emph[$100$], $0.6770$,
+        $0.8452$, $1.2901$,
+        $1.6602$, $1.9840$,
+        $2.3642$, $2.6259$,
+        emph[$10^3$], $0.6747$,
+        $0.8420$, $1.2824$,
+        $1.6464$, $1.9623$,
+        $2.3301$, $2.5808$,
+        emph[$10^4$], $0.6745$,
+        $0.8417$, $1.2816$,
+        $1.6450$, $1.9602$,
+        $2.3267$, $2.5763$,
+        emph[$10^5$], $0.6745$,
+        $0.8416$, $1.2816$,
+        $1.6449$, $1.9600$,
+        $2.3264$, $2.5759$,
+        emph[$10^6$], $0.6745$,
+        $0.8416$, $1.2816$,
+        $1.6449$, $1.9600$,
+        $2.3264$, $2.5758$,
+      ),
+    )],
 
   chi2tabelle: figure(
     // alt: [Quantilen der $xi^2$-Verteilung],
@@ -1343,61 +1342,22 @@
 }
 
 #let dists = {
+  let spc = context h(if is-cs.get() { 2em } else { 5em })
+  let brk = context if is-cs.get() { $\ &$ } else { $$ }
   (
-    Gleichverteilung: (
+    Binomial: (
       mafs: $
-        F(x) = & cases(0 & x <= a, (x - a)/(b-a) space & a<=x<=b, 1 & x > b) #h(5em) &
-        E(X) = & (a + b)/2 &
-        x_(1/2) = & (a+b)/2 \
-        phi(x) = & cases(1/(b-a) space & a<=x<=b, 0 & "sonst") &
-        E(X^2) = & (a^2 + a b + b^2)/3 #h(5em) &
-        var(X) = & (b - a)^2/12 \
+        X tilde "Bi"(n, p) space => space P(X=k) = & binom(n, k) p^k (1
+                                                       - p)^(n-k) \
+                                                 = & "Anzahl Auswahlen" dot P(k
+                                                       "Eintritte von" A) #brk dot P(n - k "Eintritte von"
+                                                       overline(A)) \
+                                          E(X_i) = & p \
+                                        var(X_i) = & p(1-p) \
+                                            E(X) = & sum_(i=1)^n E(X_i) =n p \
+                                          var(X) = & sum_(i=1)^n var(X_i) =n p (1 - p) \
       $,
-      diag: F-phi-diag(lq.linspace(0, 3, num: 100), ..equal(.5, 2.5)),
-    ),
-    Exponentialverteilung: (
-      mafs: [$
-          F(x) = & cases(0 & x < 0, 1 - e^(-a x) space & x >= 0) #h(5em) & E(X) = & 1/a & x_(1/2) = & 1/a log 2 \
-          phi(x) = & cases(0 & x < 0, a e^(-a x) space & x >= 0) & E(X^2) = & 2/a^2 #h(5em) & var(X) = & 1/a^2 \
-        $
-        $1/a =$ Mean Time Between Failure, Masseinheit $1/s$],
-      diag: F-phi-diag(lq.linspace(-1, 3, num: 100), ..exponential(1)),
-    ),
-    Erlang: (
-      mafs: [
-        $
-               F(x) = & cases(
-                          1 - e^(- a x) sum_(i=0)^(k - 1) (a x)^i/i!
-                          space & x>= 0,
-                          0 & "sonst"
-                        ) #h(5em) &   E(X) = & k / a   &           \
-          phi_k (x) = & cases(
-                          a^k (x^(k-1))/((k-1)!) e^(-a x) space & x>= 0,
-                          0 & "sonst"
-                        )         & E(X^2) = & (k(k+1)) / a^2
-                                               #h(5em) & var(X) = & k / a^2 \
-        $
-        $lambda = a x =$ mittlere Anzahl Ereignisse innerhalb vom intervall $x$ \
-        $k = 1:$ Exponentialverteilung
-      ],
-      diag: F-phi-diag(lq.linspace(-1, 6, num: 100), ..erlang(1, 2)),
-    ),
-    Normal: (
-      mafs: [
-        $
-          F(x) = & 1/(sqrt(2 pi) sigma) integral_(-oo)^x e^(-1/2 ((x - mu)/sigma)^2)
-          dif t #h(5em) & E(X) = & mu
-          #h(5em) & x_(1/2) = & mu \
-          phi(x) = & 1/(sqrt(2 pi) sigma) e^((x - mu)^2/(2 sigma^2)) & E(X^2) = & sigma^2 + mu^2 & var(X) = & sigma^2 \
-          sigma = & "Standardabweichung" \
-        $
-        $
-          E(X) = & 1/(sqrt(2 pi sigma^2)) integral_(-oo)^(+oo) x e^(- (x - mu)^2/(2
-          sigma^2)) dif x \
-          var(X) = & 1/(sqrt(2 pi sigma^2)) integral_(-oo)^(+oo) (x - mu)^2 e^(- (x - mu)^2/(2 sigma^2)) dif x
-        $
-      ],
-      diag: F-phi-diag(lq.linspace(0, 6, num: 100), ..normal(3, 1)),
+      diag: diag-dist-discrete(range(15), ..binomial(14, .5)),
     ),
     Poisson: (
       mafs: $
@@ -1413,19 +1373,6 @@
       $,
       diag: diag-dist-discrete(range(15), ..poisson(7.5)),
     ),
-    Binomial: (
-      mafs: $
-        X tilde "Bi"(n, p) space => space P(X=k) = & binom(n, k) p^k (1
-                                                       - p)^(n-k) \
-                                                 = & "Anzahl Auswahlen" dot P(k "Eintritte von" A) dot P(n - k "Eintritte von"
-                                                       overline(A)) \
-                                          E(X_i) = & p \
-                                        var(X_i) = & p(1-p) \
-                                            E(X) = & sum_(i=1)^n E(X_i) =n p \
-                                          var(X) = & sum_(i=1)^n var(X_i) =n p (1 - p) \
-      $,
-      diag: diag-dist-discrete(range(15), ..binomial(14, .5)),
-    ),
     Hypergeometrisch: (
       mafs: $
         X tilde "H"(N, M, n) space => space P(X = m) = & (binom(M, m)
@@ -1438,5 +1385,62 @@
       $,
       diag: diag-dist-discrete(range(15), ..hypergeometric(50, 12, 30)),
     ),
+    Gleichverteilung: (
+      mafs: $
+        F(x) = & cases(0 & x <= a, (x - a)/(b-a) space & a<=x<=b, 1 & x > b)
+        #(context spc) &
+        E(X) = & (a + b)/2 &
+        x_(1/2) = & (a+b)/2 \
+        phi(x) = & cases(1/(b-a) space & a<=x<=b, 0 & "sonst") &
+        E(X^2) = & (a^2 + a b + b^2)/3 #(context spc) &
+        var(X) = & (b - a)^2/12 \
+      $,
+      diag: F-phi-diag(lq.linspace(0, 3, num: 100), ..equal(.5, 2.5)),
+    ),
+    Exponentialverteilung: (
+      mafs: [$
+          F(x) = & cases(0 & x < 0, 1 - e^(-a x) space & x >= 0) #(context spc) & E(X) = & 1/a & x_(1/2) = & 1/a log 2 \
+          phi(x) = & cases(0 & x < 0, a e^(-a x) space & x >= 0) & E(X^2) = & 2/a^2 #(context spc) & var(X) = & 1/a^2 \
+        $
+        $1/a =$ Mean Time Between Failure, Masseinheit $1/s$],
+      diag: F-phi-diag(lq.linspace(-1, 3, num: 100), ..exponential(1)),
+    ),
+    Normal: (
+      mafs: [
+        $
+          F(x) = & 1/(sqrt(2 pi) sigma) integral_(-oo)^x e^(-1/2 ((x - mu)/sigma)^2)
+          dif t #(context spc) & E(X) = & mu
+          #(context spc) & x_(1/2) = & mu \
+          phi(x) = & 1/(sqrt(2 pi) sigma) e^((x - mu)^2/(2 sigma^2)) & E(X^2) = & sigma^2 + mu^2 & var(X) = & sigma^2 \
+          sigma = & "Standardabweichung" \
+        $
+        $
+          E(X) = & 1/(sqrt(2 pi sigma^2)) integral_(-oo)^(+oo) x e^(- (x - mu)^2/(2
+          sigma^2)) dif x \
+          var(X) = & 1/(sqrt(2 pi sigma^2)) integral_(-oo)^(+oo) (x - mu)^2 e^(- (x - mu)^2/(2 sigma^2)) dif x
+        $
+      ],
+      diag: F-phi-diag(lq.linspace(0, 6, num: 100), ..normal(3, 1)),
+    ),
+    Erlang: (
+      mafs: [
+        $
+               F(x) = & cases(
+                          1 - e^(- a x) sum_(i=0)^(k - 1) (a x)^i/i!
+                          space & x>= 0,
+                          0 & "sonst"
+                        ) #(context spc) &   E(X) = & k / a          &           \
+          phi_k (x) = & cases(
+                          a^k (x^(k-1))/((k-1)!) e^(-a x) space & x>= 0,
+                          0 & "sonst"
+                        )                & E(X^2) = & (k(k+1)) / a^2
+                                                      #(context spc) & var(X) = & k / a^2 \
+        $
+        $lambda = a x =$ mittlere Anzahl Ereignisse innerhalb vom intervall $x$ \
+        $k = 1:$ Exponentialverteilung
+      ],
+      diag: F-phi-diag(lq.linspace(-1, 6, num: 100), ..erlang(1, 2)),
+    ),
   )
 }
+
