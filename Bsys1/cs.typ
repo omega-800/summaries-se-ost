@@ -1,7 +1,7 @@
 #import "../lib.typ": *
 #import "./info.typ": info
 
-#show: cheatsheet.with(..info)
+#show: cheatsheet.with(..info, fsize: 5pt)
 
 #let grid-base = grid.with(
   gutter: 0pt,
@@ -50,16 +50,16 @@
   + Erhöht Befehlszeiger entspr. der Länge der Instruktion
 
 = Maschinencode
-
-/ Byte: 8 Bit
-/ Word: 2 Byte / 16 Bit
-/ Doubleword: 4 Byte / 32 Bit, auch DWord
-/ Quadword: 8 Byte / 64 Bit, auch QWord
-/ Double Quadword: 16 Byte / 128 Bit, auch DQWord
-
+#grid(
+  columns: 2,
+  [/ Byte: 1 Byte / 8 Bit],
+  [/ Word: 2 Byte / 16 Bit],
+  [/ D(ouble)word: 4 Byte / 32 Bit],
+  [/ Q(uad)word: 8 Byte / 64 Bit],
+  grid.cell(colspan: 2)[/ D(ouble) Q(uad)word: 16 Byte / 128 Bit],
+)
 Kleinste Einheite ist ein Byte (8 Bit). Ein einzelnes Bit muss immer mit dem
 gesamten Byte verarbeitet werden.
-
 #table(
   columns: (1fr, 1fr),
   table-header([Big-Endian], [Little-Endian]),
@@ -71,13 +71,22 @@ gesamten Byte verarbeitet werden.
     Zahlen beginnen mit dem "kleinen Ende", dem _LSByte_
   ],
 
-  bytes-tbl([00], [00], [80], [85], extra: (
-    grid.cell(colspan: 3, stroke: none)[],
-    [Byte],
-    grid.cell(colspan: 2, stroke: none)[],
-    grid.cell(colspan: 2)[Word],
-    grid.cell(colspan: 4)[DWord],
-  )),
+  bytes-tbl(
+    [00],
+    [00],
+    [80],
+    [85],
+    extra: (
+      grid.cell(colspan: 3, stroke: none)[],
+      [Byte],
+      grid.cell(colspan: 2, stroke: none)[],
+      grid.cell(colspan: 2)[Word],
+      grid.cell(colspan: 4)[DWord],
+    ),
+    show-addr: false,
+    show-i-addr: false,
+    show-byte: false,
+  ),
 
   bytes-tbl(
     [00],
@@ -92,6 +101,9 @@ gesamten Byte verarbeitet werden.
       grid.cell(colspan: 4)[DWord],
     ),
     big-endian: false,
+    show-addr: false,
+    show-i-addr: false,
+    show-byte: false,
   ),
 )
 
@@ -110,33 +122,37 @@ Opcodes als im 64-Bit-Modus. #box(```asm BITS 64```)
 
 == Symboltabelle
 
-```asm
-global x, y
-extern z
-dq 0, 0
-w: dq 0x12345678
-x: dq 0xCAFEFACE
-y: dq z
-```
-
 #grid(
-  columns: (2fr, 2.5fr, 1fr, 2fr, 1fr),
-  gutter: 5pt,
-  ..(
-    [Offset],
-    [Attribute (g)lobal, (l)ocal],
-    [Sektion],
-    [Zusatzinformationen],
-    [Name],
-  ).map(
-    i => text(size: .75em)[*#i*],
-  ),
-  `00000010`, `l`, `.text`, `00000000`, `w`,
-  `00000000`, ` `, `*UND*`, `00000000`, `z`,
-  `00000018`, `g`, `.text`, `00000000`, `x`,
-  `00000020`, `g`, `.text`, `00000000`, `y`,
+  columns: 2,
+  ```asm
+  global x, y
+  extern z
+  dq 0, 0
+  w: dq 0x12345678
+  x: dq 0xCAFEFACE
+  y: dq z
+  ```,
+  [#grid(
+      columns: (1.5fr, 1fr, 1fr, 2.5fr, 1fr),
+      gutter: .25em,
+      ..(
+        [Offset],
+        [Attribute],
+        [Sektion],
+        [Zusatzinformationen],
+        [Name],
+      ).map(
+        i => text(size: .75em)[*#i*],
+      ),
+      `00000010`, `l`, `.text`, `00000000`, `w`,
+      `00000000`, ` `, `*UND*`, `00000000`, `z`,
+      `00000018`, `g`, `.text`, `00000000`, `x`,
+      `00000020`, `g`, `.text`, `00000000`, `y`,
+    )
+    Attribute: (g)lobal, (l)ocal. \
+    Externes Label `z` ist `*UND*` (undefined)
+  ],
 )
-Als extern deklariertes Label `z` erscheint als `*UND*` (undefined)
 
 == Register
 
@@ -164,17 +180,18 @@ Als extern deklariertes Label `z` erscheint als `*UND*` (undefined)
     ),
   ))
 ]
-#colbreak()
+
 === Allzweckregister (GPR)
 
-/ RAX: Accumulator, für einige Rechenop. das einzig mögliche
-/ RCX: Counter für Schleifen und Stringoperationen
-/ RDX: Pointer für I/O-Operationen
-/ RBX: Datenpointer
-/ RSI, RDI: Quell- und Zielindizes für Stringoperationen
-/ RSP: Stackpointer, Adresse des allozierten Stacks
-/ RBP: Basepointer, Basis des Stackframe der Funktion
-/ R8 - R15: Zusätzliche Register
+#grid(
+  columns: 2,
+  [/ RAX: Accumulator (Rechenop.)], [/ RCX: Counter (Schleifen/String)],
+  [/ RDX: Pointer (I/O)], [/ RBX: Datenpointer],
+  [/ RSI, RDI: Quell- und Zielindizes für Stringoperationen],
+  [/ RSP: Stackp. (Adresse des allozierten Stacks)],
+
+  [/ RBP: Basep. (Stackframe)], [/ R8 - R15: Zusätzliche Reg.],
+)
 
 === Spezialregister (SPR)
 
@@ -192,12 +209,11 @@ Als extern deklariertes Label `z` erscheint als `*UND*` (undefined)
 
 === Datentransfer-Operationen
 
-```asm mov ziel, quelle ``` \
-Nach Ausführung der Operation enthalten Quelle und Ziel den gleichen Wert.
+```asm mov ziel, quelle ```
 
 In ein _Register_ kann man kopieren:
 #table(
-  columns: 3,
+  columns: (.5fr, 1fr, 1fr),
   table-header([Woher], [Befehl], [Auswirkung]),
   [Andere Reg.],
   [ ```asm mov rax, rbx``` ],
@@ -206,53 +222,63 @@ In ein _Register_ kann man kopieren:
 
   [Inhalt `rax`=`8000h`], [Vom Speicher], [ ```asm mov rax, [0x8000]``` ],
 
-  [Inhalt `rax`\ =Inhalt `800[0..7]h`],
+  [Inhalt `rax`=Inhalt `800[0..7]h`],
 )
 
 In den _Speicher_ kann man kopieren:
 #table(
-  columns: 3,
+  columns: (.5fr, 1fr, 1fr),
   table-header([Woher], [Befehl], [Auswirkung]),
   [Andere Reg.],
   [ ```asm mov [0x800], rbx``` ],
 
-  [Inhalt `800[0..7]h`\ =Inhalt `rax`],
+  [Inhalt `800[0..7]h`=Inhalt `rax`],
   [Konstante],
   [ ```asm mov qword [0x8000], 5``` ],
 
   [Inhalt `800[0..7]h`=`5`],
 )
-aber *nicht* direkt vom Speicher in den Speicher. \
-Operandengrössen werden mit `byte,word,dword,qword` angegeben. Operanden müssen
+aber *nicht* direkt vom Speicher in den Speicher.
+Operandengrössen mit `byte,word,dword,qword` angegeben. Operanden müssen
 gleich gross sein.
 
 === Adressierung
 
-/ Displacement: `[a]` Adresse `a` der Stelle folgt unmittelbar \
-  ```asm mov rax, [0x8000] ```
-/ Base (Register): `[r]` Adresse der Stelle steht im Register `r` \
+#grid(
+  columns: 2,
+  [/ Displacement: `[a]` Adresse `a` der Stelle folgt direkt],
+  ```asm mov rax, [0x8000] ```,
+
+  [/ Base (Register): `[r]` Adresse der Stelle steht im Register `r`],
   ```asm
   mov rbx, 0x8000
   mov rax, [rbx]
-  ```
-/ Scaled Index: `[i*s]` Adresse `i*s` besteht aus Index `i` (Register) skaliert
-  Konstante `s` (1,2,4 oder 8) \
+  ```,
+
+  [
+    / Scaled Index: `[i*s]` Adresse `i*s` besteht aus Index `i` (Register) skaliert
+      Konstante `s` (1,2,4 oder 8)
+  ],
   ```asm
   mov rcx, 0x1000
   mov rax, [rcx * 8]
-  ```
-/ Jede Summe der drei vorherigen: Alle drei Adressierungsmodi können beliebig
-  addiert werden \
+  ```,
+
+  [
+    / Jede Summe der drei vorherigen: Alle drei Adressierungsmodi können beliebig
+      addiert werden
+  ],
   ```asm
-  mov rbx, 0x4000
   mov rcx, 0x1000
-  mov rax, [0x2000 + rbx + rcx * 2]
-  ```
+  mov rax, [0x2000
+        + rcx * 2]
+  ```,
+)
 
 == Linker
 
-Assembler erzeugt aus jeder `asm`-Datei eine Objekt-Datei. Der Linker `ld`
-erstellt daraus ein Executable. Standard-Einsprungspunkt: ```asm _start:```
+Assembler erzeugt aus `asm`-Dateien Objekt-Dateien. Linker `ld`
+erstellt daraus Executable. Std.-Einsprungspunkt: ```asm _start:```
 
 === Syscalls
 
@@ -284,7 +310,7 @@ syscall
 
 / Präprozessor: Kommentare, macros, directives, tokenization. Mehrere
   Durchläufe, jedes mal gesamte Datei einmal.
-#colbreak()
+
 #todo[tokens?]
 
 ```c #include <file.h>``` sucht nur in den Systemverzeichnissen \
@@ -294,19 +320,18 @@ Taucht eigener Makroname in der Ersetzung auf, wird er nicht ersetzt, um
 infinite Rekursion zu verhindern.
 
 / Compiler: übersetzt eine C-Datei in eine Assembler-Datei.
-Deklarationen haben keinen direkten Einfluss auf den erzeugten Byte-Stream
-(ähnlich wie Label in Assembler). \
-#tg(sym.checkmark) Mehrfache deklaration (solange gleiche Typsignatur) \
+Deklarationen haben keinen Einfluss auf erzeugten Byte-Stream
+(ähnlich wie Label in Assembler).
 #tr(sym.crossmark) Mehrfache definition
+#tg(sym.checkmark) Mehrfache deklaration (solange gleiche Typsignatur)
 
 === Variablen
 
 / global:
   Speicher wird fix reserviert, die ohne Initialwert werden mit 0 initialisiert,
-  standardmässig exportiert: ```c int c = 5; ``` entspricht in Assembler
-  ```asm
-  global c
-  c: dd 5 ```
+  standardmässig exportiert:\ ```c int c = 5; ``` entspricht in Assembler
+  #h(1fr) ```asm global c``` \
+  #h(1fr) ```asm c: dd 5 ```
 / extern:
   Globale Variablen, die aus anderen Objekt-Dateien verwendet werden sollen:
   ```c extern int c; ```
@@ -349,27 +374,21 @@ Deklarationen haben keinen direkten Einfluss auf den erzeugten Byte-Stream
 
 === Typen
 
-C kennt verschiedene Arten von Typen:
-- Basistypen
-- Abgeleitete Typen
-- Enumerationen
-
+C kennt verschiedene Typen:
+Basistypen,
+Abgeleitete Typen,
+Enums \
 Jeder Typ ```c T``` hat feste Objektgrösse ```c sizeof(T)```, wird in Vielfachen
 von ```c char``` angegeben, genaue Grösse in ```c CHAR_BIT``` in
-```c <limits.h>```. Bsp: ```c sizeof(T) * CHAR_BIT``` \
+```c <limits.h>```. Bsp: ```c sizeof(T) * CHAR_BIT```.
 Bei Operationen erzwingt C Typgleichheit der Operanden. \
-Nach Übersetzung in Assembler gibt es keine Typen mehr. \
-
 Compiler kann statische checks durchführen, richtige Grösse für Objekte
-allozieren, richtige Operationen auswählen, z.B. unsigned/signed.
-
+allozieren, richtige Operationen auswählen, z.B. unsigned/signed. \
 Typen hängen in C von der verwendeten Maschine (und dem Compiler) ab,
 insbesondere ihre Grösse.
-/ Vorteil: C-Programme laufen überall möglichst effizient
-/ Nachteil: Plattform-Unabhängigkeit schwierig Knowhow
 
 #table(
-  columns: 2,
+  columns: (auto, 1fr),
   [Typ], [Grösse],
   ```c char```, [$>= 8$ Bit],
   ```c short int```, [$>= 16$ Bit],
@@ -411,7 +430,6 @@ $
 
 Bitweise Operatoren agieren ohne Interpretation der Operanden als Gesamtzahl
 (signed und unsigned).
-
 Bei manchen Instruktionen kann die Grösse nicht abgeleitet werden, z.B.
 ```asm not [myvar]```. In diesem Fall muss man einen size specifier hinzufügen,
 z.B.
@@ -507,7 +525,7 @@ $
   & #```c q >> p```      && =      && z <- q div 2^p \
 $
 Beim `>>` wählt Compiler die Instruktion abhängig vom Typ: unsigned:
-```asm shr```, signed: ```asm sar```\
+```asm shr```, signed: ```asm sar```.
 Rotates können in C nicht direkt ausgedrückt werden.
 
 == Multiplikation
@@ -556,9 +574,8 @@ bleibt gleich, d.h. `int * int -> int`
 Flags sind einzelne Bits, die in einem gemeinsamen Register `RFLAGS` liegen, das
 nicht direkt verwendet werden kann.
 
-/ Carry Flag (CF): Überlauf *unsigned* Arithmetik (Übertrag MSBs)
-/ Overflow Flag (OF): Überlauf *signed* Arithmetik (Vorzeichen stimmen nicht
-  mehr)
+/ Carry Flag (CF): Überlauf *unsigned* (Übertrag MSBs)
+/ Overflow Flag (OF): Überlauf *signed* (Vorzeichen geändert)
 / Zero Flag (ZF): Wird immer gesetzt, wenn das Resultat `0` ist
 / Sign Flag (SF): Höchstwertiges Bit des Resultats
 / Parity Flag (PF): Wenn das niederwertigste Byte des Resultats eine gerade
@@ -638,7 +655,7 @@ Differenz $a − b$ zeigt an, ob $a$ kleiner, grösser oder gleich $b$ ist:
 )
 
 #table(
-  columns: 6,
+  columns: (auto, auto, 1fr, auto, auto, 1fr),
   [CC], [Name], [Flags], [CC], [Name], [Flags],
   `A`, [Above], $"CF" = 0 and "ZF" = 0$, `AE`, [A. or Eq], $"CF" = 0$,
   `B`, [Below], $"CF" = 1$, `BE`, [B. or Eq], $"CF" = 1 or "ZF" = 1$,
@@ -651,11 +668,10 @@ Differenz $a − b$ zeigt an, ob $a$ kleiner, grösser oder gleich $b$ ist:
 
 == jmp
 
-```asm jmp d``` setzt $"RIP" <- "RIP" + d$ bezogen auf $"RIP"$ nach dem Befehl
-selbst. $d$ ist 8- oder 32-Bit, wird auf 64-Bit sign-extended. Programm springt
-um $d$: $d > 0 =>$ vorwärts, $d < 0 =>$ rückwärts.
-
-Bei Labels berechnet der Assembler die relative Adresse.
+```asm jmp d``` setzt $"RIP" <- "RIP" + d$ bezogen auf $"RIP"$ nach dem Befehl.
+$d$ ist 8- oder 32-Bit, wird auf 64-Bit sign-extended. Programm springt
+um $d$: $d > 0 =>$ vor, $d < 0 =>$ zurück.
+Assembler berechnet relative Adresse bei Labels
 
 == Vergleiche
 
@@ -752,7 +768,7 @@ Parameter können auf versch. Arten angegeben werden:
 / Register: Begrenzte Anzahl. Schwierig, wenn aus einer Sequenz eine andere Sequenz aufgerufen
   wird.
 / Globale Variablen: Speicher muss statisch reserviert werden. Rekursion- und
-  Paralellisierungsprobleme
+  Paralellisierungsprobleme.
 / Stack: Falls `call` verwendet wird, wird die Rücksprungadresse auch auf den Stack
   gelegt
 
@@ -857,10 +873,9 @@ if (px == x) {}         // Not OK: tests for integer value 0
 
 = Hauptspeicher
 
-Der Speicher ist eine feste Menge an _Speicherzellen_, die jeweils einen Wert speichern
-können. Zugriff auf den Speicher geschieht über den _Speichercontroller_
-mit dem der Prozessor über den
-_Speicherbus_ kommuniziert
+Der Speicher ist eine feste Menge an _Speicherzellen_, die jeweils einen Wert
+speichern. Zugriff auf den Speicher geschieht über den _Speichercontroller_,
+der mit dem Prozessor über den _Speicherbus_ kommuniziert
 
 / Flüchtiger Speicher: verliert ohne Strom seinen Inhalt
 / Nichtflüchtiger Speicher: behält ohne Strom seinen Inhalt
@@ -871,15 +886,15 @@ Der Arbeitsbereich $W(t, Delta t)$ eines Programms sind alle Speicherstellen,
 die im Zeitraum $Delta t$ vor dem Zeitpunkt $t$ verwendet wurden, also im
 Zeit-Intervall $[t - Delta t, t]$.
 
-/ Zeitliche Lokalität: Dieselbe Speicherstelle bleibt längere Zeit im Arbeitsbereich.
-/ Räumliche Lokalität: Arbeitsbereich enthält nahe beieinander liegende
-  Speicherstellen.
+/ Zeitliche Lokalität: Speicherstelle bleibt längere Zeit im Arbeitsbereich
+/ Räumliche Lokalität: Arbeitsbereich enthält benachbarte
+  Speicherstellen
 
 = Cache
 
 / Adressen/Daten im Hauptspeicher:
-  *implizit* als Ort der Speicherzelle
-/ Adressen/Daten im Cache: Cache muss die (Hauptspeicher-)Adresse *explizit*
+  _implizit_ als Ort der Speicherzelle
+/ Adressen/Daten im Cache: Cache muss die (Hauptspeicher-)Adresse _explizit_
   mit den Daten speichern
 
 $
@@ -1128,7 +1143,7 @@ aufgeteilt. Freie Objekte werden in einer Freiliste vorgehalten, häufig auch in
   == Kombination
 ]
 
-= Virtueller Speicher
+= Virtueller Speicher (Hardware)
 
 Intel 64 hat verschiedene Privilege-Levels (PL0 bis PL3).
 Auf PL0 sind alle Befehle verfügbar (OS), Programme laufen auf PL3.
@@ -1162,7 +1177,297 @@ physische übersetzt.
   + OS hat sich auf Fault-Interrupt registriert
   + MMU kann Fault-Interrupt triggern
 
+=== Flexible Adressräume
+
+OS kann dann jederzeit Prozesse verschieben und virtuelle Adressräume
+rekonfigurieren, z.B. in einem Interrupt
+
+Ablauf bei fehlenden Inhalten:
++ Prozess greift auf fehlenden Speicher zu: Fault-Interrupt
++ OS Interrupt Handler unterbricht Prozess und triggert den OS Memory Manager
++ OS Memory Manager passt Speicher an
+  + Lagert nicht benötigte Inhalte auf sekundären Speicher aus
+  + Lädt fehlende Inhalte vom sekundären Speicher in Hauptspeicher
+  + Passt Mapping Table an
++ OS setzt Prozess fort
+
 #todo[summary S54..]
+
+== Arten des virtuellen Speichers
+
+/ Segmentbasiert: (Veraltet) Segmente sind unterschiedlich gross
+/ Seitenbasiert: Seiten sind immer gleich gross
+/ Kombiniert: (Veraltet) Segment- und seitenbasiert
+
+=== Seitenbasiert
+
+Eine Verwaltungseinheit = _Seite_ / _Page_,
+typischerweise 4 KB gross (entspr. 12 Bit Offsets).
+
+Hauptspeicher besteht aus _Page Frames_,
+sie bieten Speicherplatz, darin passt genau eine Page.
+Start-Adressen sind Vielfache der Pagegrösse.
+_Page Frame Number_ = Startadresse des
+Page Frames ohne Offset-Bits.
+
+Beispiel im 32-Bit System: Hauptspeicher-Adresse = `AB789000h`, Page Frame Number = `AB789h`
+
+Der _Virtuelle Adressraum_ besteht aus Pages, die die Daten repräsentieren.
+Sie sind kein Speicher, sondern benötigen einen Page Frame.
+
+Pro Prozess gibt es einen virtueller Adressraum und eine Page-Table (Mapping).
+
+Pages brauchen einen Speicherort, entweder im Hauptspeicher
+oder im sekundären Speicher.
+
+Es ist die Aufgabe des OS, Pages zu platzieren. OS entscheidet, welche Pages
+wann wo liegen müssen. MMU kennt nur den Hauptspeicher und kann nur das Fehlen einer Page
+bemerken (Page ist nicht im Hauptspeicher $=>$ Page ist entweder im Sekundärspeicher oder
+Page existiert nicht).
+
+== MMU
+
+#todo[mafs + diagrams]
+
+MMU kann Speicherzugriffe überwachen und das Erzeugen
+der realen Adressen übernehmen. CPU legt dann die Adressen nicht mehr direkt
+auf den Speicherbus, sondern übergibt sie ans MMU.
+
+Virtuelle Adressen sind prozess-spezifisch. OS muss bei Prozesswechsel
+den Pointer auf die entsprechende Page-Table des neuen Prozesses
+setzen (Basis-Register bei relativen Adressen, z.B. `CR3` in x86).
+
+MMU übersetzt jede virtuelle Adresse basierend auf diesem Basis-Register.
+Sie enthält einen eigenen Cache, den _Translation Lookaside Buffer_,
+für häufig benutzte Adressen.
+
+Virtuelle Adresse wird aufgeteilt in einen _Offset_ (Adresse innerhalb der Page, 12 LSBs) und die
+_Page Number_ (Restliche Bits).
+Nur die Page Number wird auf die Frame Number übersetzt, der Offset bleibt immer
+gleich.
+
+=== Translation Lookaside Buffer
+
+Lokalitätsprinzip: Ein paar wenige Pages werden sehr oft benutzt,
+die meisten Pages werden selten gebraucht.
+
+Der TLB ist ein Cache für häufig benötigte Mappings. Er speichert nur Mappings,
+keine Daten. Er kann hierarchisch sein (L1/L2) und
+kann getrennt sein für Befehle/Daten.
+
+== Page Table
+
+Die Page-Table wird vom OS konfiguriert.
+Die MMU muss wissen in welchem Page Frame die Page liegt und ob die Adresse der Page gültig ist.
+Das OS muss wissen, ob die Page im Hauptspeicher oder im
+sekundären Speicher liegt, ob sie überhaupt verwendet wird und ob
+die Page seit dem letztem Einlagern verwendet wurde.
+
+=== Single-Level
+
+Array mit Einträgen pro Page (Page Frame Number +
+Page-Status-Bits). Lookup ist sehr schnell (Index = Page Number).
+
+Für jede mögliche Page gibt es einen Eintrag. Der Speicherbedarf kann dadurch
+sehr schnell sehr gross werden: Für jeden
+Prozess wird eine volle Page-Table benötigt (auch für Pages, die gar nicht
+verwendet werden).
+
+=== Two-Level
+
+Page Number wird aufgeteilt in Directory Index und Page Table Index.
+
+Es gibt viele Page Tables: Alle Pages mit gleichem Directory Index sind in derselben Page Table.
+
+Die Page Directory zeigt auf Page Tables.
+Der Lookup ist zweistufig:
++ Page Table in Directory bestimmen via Directory Index
++ Weiter wie bei Single-Level Page-Table, aber mit Page Table Index statt
+  Page Number.
+
+Status-Bit "Used" gibt an, ob virtuelle Seite überhaupt benutzt wird.
+
+Vorteil: Nur benötigte Page-Tables existieren
+- Wenn Page $P$ nicht verwendet, wird Used-Bit in Index $P$ von Page-Table $T =
+  0$ gesetzt
+- Wenn alle Used-Bits an allen Indizes von $T$ auf $0$ gesetzt sind, dann muss
+  $T$ nicht alloziert werden und es wird Used-Bit $= 0$ an Index $T$ im Directory gesetzt
+
+=== Multi-Level
+
+=== Inverted
+
+=== Hashed
+
+= Virtueller Speicher (Software)
+
+Unterstes Bit = P-Bit ("Present"), entspricht dem Used-Bit.
+
+#todo[summary S60]
+
+== Paging
+
+/ Dreschen (Thrashing): Problem: Häufiges Pagen aufgrund von kleinem
+  Hauptspeicher oder vielen Prozessen.
+
+== Ladestrategien
+
+Entscheiden, welche Page wann geladen wird, beeinflussen somit die Häufigkeiort von Page-Faults.
+
+=== Demand Paging
+
+Pages werden nur dann geladen, wenn sie benötigt werden.
+Erfordert jedes Mal einen Interrupt.
+
+/ Vorteil: Minimaler Aufwand
+/ Nachteil: Lange Wartezeiten
+  (Prozess muss bei jedem Page-Fault angehalten werden)
+
+=== Prepaging
+
+Seiten werden frühzeitig geladen, vor ihrer Verwendung.
+System versucht zu ermitteln, welche Pages benötigt werden
+durch statische Systemanalyse oder dem Tracken eines Prozesses.
+In der Praxis in Reinform kaum anzutreffen
+
+=== Demand Paging mit Prepaging
+
+Wie Demand Paging aber benachbarte Pages werden mit geladen.
+Nach dem Lokalitätsprinzip: Wird eine Page benötigt, dann vermutlich auch ihre
+Nachbarn. Pages werden in Clustern geladen (z.B. 4 oder 8 Pages).
+/ Vorteil: Weniger Page-Faults, Sekundärer Speicher schneller bei Blöcken
+/ Nachteil: Möglicherweise nicht benötigte Pages werden mit geladen
+In der Praxis überwiegen die Vorteile.
+
+== Entladestrategien
+
+Entscheidet, wann modifizierte Pages zurückgeschreiben werden.
+Beeinflusst Verzögerung bei Page-Fault.
+
+=== Demand Cleaning
+
+Entladen auf Nachfrage:
+Page wird zurückgeschrieben, wenn Frame wiederverwendet werden soll
+
+/ Vorteil: Minimaler Aufwand. Page wird nur geschrieben, wenn nötig
+/ Nachteil: Erhöhte Wartezeit. Prozess, der neue Page braucht, muss lange warten,
+  weil alte Page vor dem Laden noch geschrieben
+
+=== Precleaning
+
+Vorausschauendes Schreiben:
+Modifizierte Pages werden frühzeitig in den sekundären Speicher geschrieben.
+
+/ Vorteil: Reduzierte Wartezeit. Beim Page-Wechsel muss alte Page nicht mehr geschrieben werden
+  und neue Page kann sofort geladen werden
+/ Nachteil: Mehr Aufwand. Pages können nach dem Schreiben noch mal verändert werden, dann war das Schreiben vergebens
+
+== Verdrängungsstrategien
+
+Entscheided welche Page aus dem Hauptspeicher entfernt wird, sobald Speicher
+knapp wird. Massiver Einfluss auf Systemperformance.
+
+=== Optimal
+
+Ersetze Seite, die am spätesten in der Zukunft gebraucht werden wird
+
+=== FIFO
+
+Ersetze jeweils die älteste Seite.
+
+Page-Numbers liegen in einer Linked List in der Reihenfolge, in der sie geladen
+wurden. Beim Page-Wechsel wird der Kopf der Linked List entfernt. Benötigt keine
+Statusbits.
+
+/ Probleme: Alte, häufig benutzte Seiten Werden entfernt und gleich wieder
+  geladen.\ Béládys Anomalie: Grösserer Hauptspeicher kann zu mehr Page Faults führen
+
+=== Second Chance
+
+Erweiterung von FIFO, Prüft zusätzlich A-Bit der ältesten Page:
+- Wenn 0: Page alt und nicht benutzt $=>$ weg
+- Wenn 1: OS löscht A-Bit und schiebt Page ans Ende der Linked-List, dann weiter mit nächster Page
+Entfernt älteste nicht verwendete Page.
+Wenn alle Pages verwendet wurden = FIFO.
+
+=== Clock
+
+Effiziente Implementierung von Second-Chance: Linked-List wird zum Kreis (= Clock),
+Elemente werden nicht verschoben, sondern nur noch der Next-Pointer.
+
+=== Least Recently Used (LRU)
+
+Idee: Ersetze am längsten unbenutzte Page.
+Bei jedem Zugriff: MMU notiert
+Zeitpunkt T in Page-Eintrag in
+Page-Table.
+Page mit kleinstem T wird ersetzt.
+
+Sehr nah am Optimum, Erfordert abebr grossen Aufwand in HW:
+- Page-Einträge werden grösser $=>$ Page-Table und TLB werden grösser.
+- Zeit muss bei jedem Zugriff gemessen und notiert werden
+Viele MMUs sind dazu nicht in der Lage.
+
+=== Not Frequently Used (NFU)
+
+Benötigt zusätzliche Counter Table: Pro Page-Table-Eintrag ein Counter am selben
+Index.
+
+OS zählt Intervalle, in denen es Zugriff gab.
+- Wenn es einen Zugriff gab, Counter erhöht
+- Interrupt-Handler iteriert über alle Pages: \
+  Page.Counter = Page.Counter + Page.A;
+
+Ersetzt Page mit niedrigstem Counter
+
+Problem: Alte Pages können lange bleiben
+- Counter hängt u.a. vom Alter ab
+- Wenn Page früher oft verwendet wurde, ist ihr Counter sehr hoch
+- Jüngere Pages haben kleine Counter
+- Alte Page gewinnt noch sehr lange
+
+==== Aging
+
+Aging: Counter gewichtet nach Zeit
+- Pro Page ein n-Bit Counter
+- Im Timer-Interrupt: Füge A oben an und verliere ältestes Bit, also:
+  $
+    "Counter" =
+    "Counter"/2 + A dot 2^(n−1) <=>
+    "Counter" = ("Counter" >> 1) + (A << (n - 1))
+  $
+Effektiv: Counter entspricht Verlauf
+- Counter-Bits geben an, in welchem Intervall es Zugriff gab
+- Bit n – 1 = letztes Intervall (t)
+- Bit n – 2 = vorletztes Intervall (t - 1)
+- Bit 0 = Intervall t - n + 1
+
+=== Working Set
+
+Idee: Behalte Pages vom Working Set (mit Intervall T)
+
+Pro Page-Table-Eintrag ein Zeitstempel t
+
+Statt Timer-Interrupt: Scanne alle Pages im Fault-Interrupt
+- Wenn A = 1: Setze t = now und A = 0
+- Wenn A = 0:
+  - Wenn now - t < T: Page im Working Set und bleibt
+  - Wenn now - t >= T: Page nicht im Working Set und wird entfernt
+Wenn keine Page gefunden wird: Entferne älteste Page (bevorzuge saubere Page)
+
+=== WSClock
+
+Clock mit Working Set Information: Speichert den Zeitstempel t.
+Vermeidet den Aufwand von WS: Muss nicht durch alle PTEs suchen.
+Praxistauglich.
+
+Statt Timer-Interrupt: Iteriere über Clock im Fault-Interrupt
+- Wenn A = 1:
+  - Setze t = now und A = 0
+- Wenn A = 0:
+  - Wenn now - t < T: Page im Working Set und bleibt
+  - Wenn now - t >= T: Page nicht im Working Set und wird entfernt
+- Wenn keine Page gefunden wird: Entferne älteste Page (bevorzuge saubere Page)
 
 #todo[
   = extras
@@ -1173,4 +1478,5 @@ physische übersetzt.
   - which steps does the processor do when executing e.g. ```asm sub rdx, rbx```
   - components of a cpu/mmu etc
   - ```c <string.h>```
+  - calling convention
 ]
