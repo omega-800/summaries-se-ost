@@ -4144,7 +4144,7 @@ data in that leaf. The predicted class has the largest count. The probability ve
 
 #todo[W12A S25]
 #todo[W12A S25 diagrams]
-#image("img/s25w12.svg", width: 100%)
+#image("img/s25w12.svg")
 
 #todo[W12A S26..28]
 #todo[W12A S27 diagram]
@@ -4295,7 +4295,7 @@ E.g. Petal width ≤ 0.8 cm and petal width ≤ 8 mm separate exactly the same f
 
 #todo[W12A S32]
 #todo[W12A S32 diagrams]
-#image("img/s32.svg", width: 100%)
+#image("img/s32.svg")
 
 === Pruning
 
@@ -4549,7 +4549,7 @@ With random forest every split chooses from a random subset of features
 
 #todo[W12B S17]
 #todo[W12B S17 diagram]
-#image("img/s17.svg", width: 100%)
+#image("img/s17.svg")
 
 == Boosting
 
