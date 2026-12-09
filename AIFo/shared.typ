@@ -1925,7 +1925,7 @@ using gradient descent.
       .sum()
 )
 #let lfn(w) = lls(dys, ps(w))
-#let xs = lq.linspace(-5, 15, num: 200)
+#let xs = lq.linspace(-5, 15, num: 100)
 #let lys = xs.map(lfn)
 #let mys = xs.map(mfn)
 #let lmin = lys.position(x => x <= calc.min(..lys))
@@ -2516,11 +2516,22 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
 #let _i2y = w10-iy
 #let _i2pts = w10-pts
 #let _i2col = _i2labs.map(l => color-cycle.at(l))
+
+// Batch decision-region mesh. Fits/evaluates the whole grid in ONE predict call
+// (instead of one call per mesh point) and returns a 2D class array for colormesh.
+#let meshgrid(fitted, gxr, gyr, n) = {
+  let gx = lq.linspace(gxr.at(0), gxr.at(1), num: n)
+  let gy = lq.linspace(gyr.at(0), gyr.at(1), num: n)
+  let pts = ()
+  for y in gy {
+    for x in gx { pts.push((x, y)) }
+  }
+  let preds = (fitted.predict)(pts)
+  (gx, gy, range(n).map(j => preds.slice(j * n, (j + 1) * n)))
+}
 #let w12-class-pane(model, xarr, yarr, title, xl, yl, gxr, gyr) = {
   let fitted = (model.fit)(_i2pts, _i2labs)
-  let xe = lq.linspace(gxr.at(0), gxr.at(1), num: 50)
-  let ye = lq.linspace(gyr.at(0), gyr.at(1), num: 50)
-  let zf = (xi, yi) => (fitted.predict)(((xi, yi),)).at(0)
+  let (gx, gy, z) = meshgrid(fitted, gxr, gyr, 30)
   diagram2dbx(
     width: 11em,
     height: 9em,
@@ -2528,9 +2539,9 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
     ylabel: yl,
     title: title,
     lq.colormesh(
-      xe,
-      ye,
-      zf,
+      gx,
+      gy,
+      z,
       map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
       min: 0,
       max: 2,
@@ -2539,24 +2550,37 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
     lq.scatter(xarr, yarr, size: 3.5pt, color: _i2col),
   )
 }
-#let w12-ovr-class(xq) = {
-  let best = 0
-  let bp = 0.0
-  for c in range(3) {
-    let yb = _i2labs.map(v => if v == c { 1.0 } else { 0.0 })
-    let m = (mltyp.logistic-regression().fit)(_i2pts, yb)
-    let p = (m.predict-proba)((xq,)).at(0)
-    if p > bp {
-      bp = p
-      best = c
-    }
+
+// One-vs-rest logistic mesh. Fits the 3 binary models ONCE and batch-evaluates
+// predict-proba over the whole grid (previously: 3 fits PER mesh point).
+#let w12-ovr-mesh(gxr, gyr, n) = {
+  let gx = lq.linspace(gxr.at(0), gxr.at(1), num: n)
+  let gy = lq.linspace(gyr.at(0), gyr.at(1), num: n)
+  let pts = ()
+  for y in gy {
+    for x in gx { pts.push((x, y)) }
   }
-  best
+  let fitted = range(3).map(c => {
+    let yb = _i2labs.map(v => if v == c { 1.0 } else { 0.0 })
+    (mltyp.logistic-regression().fit)(_i2pts, yb)
+  })
+  let probas = fitted.map(m => (m.predict-proba)(pts))
+  let preds = range(pts.len()).map(i => {
+    let best = 0
+    let bp = -1.0
+    for c in range(3) {
+      let p = probas.at(c).at(i)
+      if p > bp {
+        bp = p
+        best = c
+      }
+    }
+    best
+  })
+  (gx, gy, range(n).map(j => preds.slice(j * n, (j + 1) * n)))
 }
 #let w12-ovr-pane(xarr, yarr, title, xl, yl, gxr, gyr) = {
-  let xe = lq.linspace(gxr.at(0), gxr.at(1), num: 50)
-  let ye = lq.linspace(gyr.at(0), gyr.at(1), num: 50)
-  let zf = (xi, yi) => w12-ovr-class((xi, yi))
+  let (gx, gy, z) = w12-ovr-mesh(gxr, gyr, 30)
   diagram2dbx(
     width: 11em,
     height: 9em,
@@ -2564,9 +2588,9 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
     ylabel: yl,
     title: title,
     lq.colormesh(
-      xe,
-      ye,
-      zf,
+      gx,
+      gy,
+      z,
       map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
       min: 0,
       max: 2,
@@ -2664,7 +2688,7 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
   the math shows the trade-off, the
   application sets the costs.
   #{
-    let _tau = lq.linspace(0, 1, num: 200)
+    let _tau = lq.linspace(0, 1, num: 100)
     let prec = _tau.map(t => {
       let tp = w10-spam.filter(x => x >= t).len()
       let fp = w10-ham.filter(x => x >= t).len()
@@ -2966,49 +2990,8 @@ If we have more than two classes, we can use
 / Linearly separable: one straight line (2D), plane (3D), or hyperplane places
   every point of the two classes on opposite sides, with no classification errors.
 
-#todo[W10B S8 diagram
-  #{
-    let sx = w10-ix
-    let sy = w10-iy
-    let sl = _irlabs
-    let sc = sl.map(l => color-cycle.at(l))
-    let species = ("setosa", "versicolor", "virginica")
-    let k = 15
-    grid(
-      columns: (1fr, 1fr, 1fr),
-      align: center,
-      ..range(3).map(pos => {
-        let ybin = sl.map(l => if l == pos { 1 } else { 0 })
-        let xe = lq.linspace(0.5, 7.2, num: 50)
-        let ye = lq.linspace(0.0, 2.8, num: 50)
-        let zf = (xi, yi) => if _knn-predict(w10-pts, ybin, (xi, yi), k) == 1 {
-          1.0
-        } else { 0.0 }
-        [
-          #diagram2dbx(
-            width: 11em,
-            height: 9em,
-            xlabel: "petal length (cm)",
-            ylabel: "petal width (cm)",
-            title: [#species.at(pos) vs rest],
-            lq.colormesh(
-              xe,
-              ye,
-              zf,
-              map: (
-                colors.comment.transparentize(80%),
-                colors.red.transparentize(80%),
-              ),
-              min: 0,
-              max: 1,
-              z-index: 1,
-            ),
-            lq.scatter(sx, sy, size: 3.5pt, color: sc),
-          )
-        ]
-      }),
-    )
-  }]
+#todo[W10B S8 diagram]
+#image("img/s8.svg", width: 100%)
 
 A third feature can make the classes in the second diagram linearly separable:
 $ x_3 = x_1^2 + x_2^2 = "squared distance from the center" $
@@ -3240,78 +3223,7 @@ Prediction for a new $x$:
 === Scaling
 
 #todo[W10B S23 diagram]
-#{
-  let xmm = w10-sepl.map(x => x * 10)
-  let ycm = w10-pw
-  let labs = _irlabs
-  let col = labs.map(l => color-cycle.at(l))
-  let sm = xmm.sum() / xmm.len()
-  let ss = calc.sqrt(xmm.map(x => (x - sm) * (x - sm)).sum() / xmm.len())
-  let pm = ycm.sum() / ycm.len()
-  let ps = calc.sqrt(ycm.map(x => (x - pm) * (x - pm)).sum() / ycm.len())
-  let star = (62.0, 0.3)
-  let stz = ((62.0 - sm) / ss, (0.3 - pm) / ps)
-  let rawn = _nearest-idx(xmm.zip(ycm), star, 5)
-  let scn = _nearest-idx(zscore(xmm).zip(zscore(ycm)), stz, 5)
-  let pane = raw => {
-    let (xs, ys, nei, qx, qy, xl, yl) = if raw {
-      (
-        xmm,
-        ycm,
-        rawn,
-        star.at(0),
-        star.at(1),
-        "sepal length (mm)",
-        "petal width (cm)",
-      )
-    } else {
-      (
-        zscore(xmm),
-        zscore(ycm),
-        scn,
-        stz.at(0),
-        stz.at(1),
-        "sepal length (std)",
-        "petal width (std)",
-      )
-    }
-    let sx = nei.map(i => xs.at(i))
-    let sy = nei.map(i => ys.at(i))
-    let xe = lq.linspace(calc.min(..xs) - 0.2, calc.max(..xs) + 0.2, num: 50)
-    let ye = lq.linspace(calc.min(..ys) - 0.2, calc.max(..ys) + 0.2, num: 50)
-    let zf = (xi, yi) => _knn-predict(xs.zip(ys), labs, (xi, yi), 5)
-    diagram2dbx(
-      width: 11em,
-      height: 9em,
-      xlabel: xl,
-      ylabel: yl,
-      title: [#if raw { [no scaler] } else { [StandardScaler] }],
-      lq.colormesh(
-        xe,
-        ye,
-        zf,
-        map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
-        min: 0,
-        max: 2,
-        z-index: 1,
-      ),
-      lq.scatter(xs, ys, size: 3pt, color: col),
-      lq.scatter(
-        sx,
-        sy,
-        size: 3.5pt,
-        color: nei.map(i => col.at(i)),
-        stroke: colors.red + 1pt,
-      ),
-      lq.place(qx, qy, text(size: 1.2em)[★]),
-    )
-  }
-  grid(
-    columns: (1fr, 1fr),
-    align: center,
-    pane(true), pane(false),
-  )
-}
+#image("img/s23.svg", width: 100%)
 
 #todo[W10B S31..33
   #{
@@ -3356,36 +3268,8 @@ Prediction for a new $x$:
 
 === How k shapes the decision regions
 
-#todo[W10B S25..30 diagrams
-  #{
-    let x0 = calc.min(..w10-ix) - 0.3
-    let x1 = calc.max(..w10-ix) + 0.3
-    let y0 = calc.min(..w10-iy) - 0.3
-    let y1 = calc.max(..w10-iy) + 0.3
-    grid(columns: (1fr, 1fr, 1fr, 1fr), ..(1, 5, 15, 99).map(k => {
-        let xe = lq.linspace(x0, x1, num: 50)
-        let ye = lq.linspace(y0, y1, num: 50)
-        let zf = (xi, yi) => _knn-predict(w10-pts, _irlabs, (xi, yi), k)
-        diagram2dbx(
-          width: 10em,
-          height: 10em,
-          title: [$k = #k$],
-          lq.colormesh(
-            xe,
-            ye,
-            zf,
-            map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
-            min: 0,
-            max: 2,
-            z-index: 1,
-          ),
-          lq.scatter(w10-ix, w10-iy, size: 2.5pt, color: _irlabs.map(
-            l => color-cycle.at(l),
-          )),
-        )
-      }))
-  }
-]
+#todo[W10B S25..30 diagrams]
+#image("img/s25.svg", width: 100%)
 
 == Comparisons
 
@@ -4139,18 +4023,7 @@ Idea: classify data by asking yes/no questions.
 - With two features, leaf regions are rectangles. With more features, they are higher-dimensional regions.
 
 #todo[W12A S9 diagram]
-#{
-  w12-class-pane(
-    mltyp.decision-tree-classifier(max-depth: 3),
-    _i2x,
-    _i2y,
-    [decision tree, depth $3$],
-    "petal length (cm)",
-    "petal width (cm)",
-    (0.5, 7.2),
-    (0.0, 2.8),
-  )
-}
+#image("img/s9.svg", width: 13em)
 
 === Impurity
 
@@ -4271,41 +4144,7 @@ data in that leaf. The predicted class has the largest count. The probability ve
 
 #todo[W12A S25]
 #todo[W12A S25 diagrams]
-#{
-  grid(
-    columns: (1fr, 1fr, 1fr),
-    align: center,
-    w12-class-pane(
-      mltyp.decision-tree-classifier(max-depth: 3),
-      _i2x,
-      _i2y,
-      [decision tree],
-      "petal length",
-      "petal width",
-      (0.5, 7.2),
-      (0.0, 2.8),
-    ),
-    w12-ovr-pane(
-      _i2x,
-      _i2y,
-      [logistic regression],
-      "petal length",
-      "petal width",
-      (0.5, 7.2),
-      (0.0, 2.8),
-    ),
-    w12-class-pane(
-      mltyp.k-neighbors-classifier(n-neighbors: 15),
-      _i2x,
-      _i2y,
-      [$k$NN, $k = 15$],
-      "petal length",
-      "petal width",
-      (0.5, 7.2),
-      (0.0, 2.8),
-    ),
-  )
-}
+#image("img/s25w12.svg", width: 100%)
 
 #todo[W12A S26..28]
 #todo[W12A S27 diagram]
@@ -4325,7 +4164,7 @@ data in that leaf. The predicted class has the largest count. The probability ve
     px.map(p => (p,)),
     py,
   )
-  let xs = lq.linspace(30, 104, num: 200)
+  let xs = lq.linspace(30, 104, num: 100)
   let ys = xs.map(x => (reg.predict)(((x,),)).at(0))
   diagram2dbx(
     width: 14em,
@@ -4456,47 +4295,7 @@ E.g. Petal width ≤ 0.8 cm and petal width ≤ 8 mm separate exactly the same f
 
 #todo[W12A S32]
 #todo[W12A S32 diagrams]
-#{
-  let pane = seed => {
-    let idx = suiji
-      .integers(suiji.gen-rng-f(seed), low: 0, high: 150, size: 150)
-      .at(1)
-    let Xb = idx.map(i => _i2pts.at(i))
-    let yb = idx.map(i => _i2labs.at(i))
-    let uniq = ()
-    for i in idx { if not uniq.contains(i) { uniq.push(i) } }
-    let seen = uniq.len()
-    let fitted = (mltyp.decision-tree-classifier(max-depth: none).fit)(Xb, yb)
-    let xe = lq.linspace(0.5, 7.2, num: 50)
-    let ye = lq.linspace(0.0, 2.8, num: 50)
-    let zf = (xi, yi) => (fitted.predict)(((xi, yi),)).at(0)
-    diagram2dbx(
-      width: 10.5em,
-      height: 8.5em,
-      title: [$n$ = #seen / 150 drawn],
-      lq.colormesh(
-        xe,
-        ye,
-        zf,
-        map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
-        min: 0,
-        max: 2,
-        z-index: 1,
-      ),
-      lq.scatter(
-        Xb.map(p => p.at(0)),
-        Xb.map(p => p.at(1)),
-        size: 3pt,
-        color: yb.map(l => color-cycle.at(l)),
-      ),
-    )
-  }
-  grid(
-    columns: (1fr, 1fr, 1fr),
-    align: center,
-    pane(1), pane(2), pane(3),
-  )
-}
+#image("img/s32.svg", width: 100%)
 
 === Pruning
 
@@ -4711,7 +4510,7 @@ Bagging can reduce prediction variance by averaging trees trained on different s
       )
       .fit
   )(x.map(v => (v,)), y)
-  let xs = lq.linspace(-1.5, 11.5, num: 200)
+  let xs = lq.linspace(-1.5, 11.5, num: 100)
   let pred = xs.map(v => (rf.predict)(((v,),)).at(0))
   let truec = xs.map(truefn)
   diagram2d(
@@ -4750,42 +4549,7 @@ With random forest every split chooses from a random subset of features
 
 #todo[W12B S17]
 #todo[W12B S17 diagram]
-#{
-  grid(
-    columns: (1fr, 1fr),
-    align: center,
-    w12-class-pane(
-      mltyp.random-forest-classifier(
-        n-estimators: 30,
-        max-features: "all",
-        max-depth: 4,
-        rng: suiji.gen-rng-f(1),
-      ),
-      _i2x,
-      _i2y,
-      [bagging],
-      "petal length",
-      "petal width",
-      (0.5, 7.2),
-      (0.0, 2.8),
-    ),
-    w12-class-pane(
-      mltyp.random-forest-classifier(
-        n-estimators: 30,
-        max-features: "sqrt",
-        max-depth: 4,
-        rng: suiji.gen-rng-f(1),
-      ),
-      _i2x,
-      _i2y,
-      [random forest],
-      "petal length",
-      "petal width",
-      (0.5, 7.2),
-      (0.0, 2.8),
-    ),
-  )
-}
+#image("img/s17.svg", width: 100%)
 
 == Boosting
 
@@ -4812,7 +4576,7 @@ Instance weights affect training. Predictor weights affect the final vote.
 #todo[W12B S24..27]
 #todo[W12B S26 diagram]
 #{
-  let a = lq.linspace(0.02, 0.98, num: 200)
+  let a = lq.linspace(0.02, 0.98, num: 100)
   let v = a.map(x => calc.ln(x / (1 - x)))
   diagram2d(
     width: 14em,

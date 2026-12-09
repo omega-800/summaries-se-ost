@@ -10,32 +10,65 @@ let
     fp
     typixLib
     sources
+    figures
     ;
   unpublished-typst-deps = import ./unpublished-typst-deps.nix self pkgs;
+
+  # regenerates the standalone figure SVGs (AIFo/img/s*.svg) in the working tree
+  build-figures = pkgs.writeShellApplication {
+    text = ''
+      export TYPST_PACKAGE_PATH=${unpublished-typst-deps}
+      ${pkgs.lib.concatMapStringsSep "\n" (
+        src:
+        "echo '--- fig ${src} ---'; typst compile --format svg --root . --features html '${src}' '${pkgs.lib.removeSuffix ".typ" src}.svg'"
+      ) figures}
+    '';
+    name = "build-figures";
+    runtimeInputs = [ pkgs.typst ];
+  };
+
+  # continuously recompiles each figure SVG when its source (or _fig/_data) changes
+  watch-figures = pkgs.writeShellApplication {
+    text = ''
+      export TYPST_PACKAGE_PATH=${unpublished-typst-deps}
+      (trap 'kill 0' SIGINT; ${
+        pkgs.lib.concatMapStringsSep " & " (
+          src:
+          "typst watch --format svg --root . --features html '${src}' '${pkgs.lib.removeSuffix ".typ" src}.svg'"
+        ) figures
+      })
+    '';
+    name = "watch-figures";
+    runtimeInputs = [ pkgs.typst ];
+  };
 in
 {
+  inherit build-figures watch-figures;
+
   # FIXME: refactor this
   # FIXME: include typst deps in watch-open scripts
   watch-script = typixLib.watchTypstProject (commonArgs // watchArgs);
   compile-all = pkgs.writeShellApplication {
-    text = "${pkgs.lib.concatMapStringsSep "; " (
-      typstSource:
-      let
-        p = typixLib.buildTypstProjectLocal (
-          commonArgs
-          // extraArgs
-          // {
-            inherit typstSource;
-            typstOutput = (pkgs.lib.removeSuffix ".typ" typstSource) + ".pdf";
-          }
-        );
-      in
-      "echo '--- building ${typstSource} ---'; ${pkgs.lib.getExe p}"
-    ) (builtins.filter (s: !(pkgs.lib.hasInfix "deck" s)) sources)}";
+    text = "${pkgs.lib.getExe build-figures}; ${
+      pkgs.lib.concatMapStringsSep "; " (
+        typstSource:
+        let
+          p = typixLib.buildTypstProjectLocal (
+            commonArgs
+            // extraArgs
+            // {
+              inherit typstSource;
+              typstOutput = (pkgs.lib.removeSuffix ".typ" typstSource) + ".pdf";
+            }
+          );
+        in
+        "echo '--- building ${typstSource} ---'; ${pkgs.lib.getExe p}"
+      ) (builtins.filter (s: !(pkgs.lib.hasInfix "deck" s)) sources)
+    }";
     name = "compile-all";
   };
   watch-all = pkgs.writeShellApplication {
-    text = "(trap 'kill 0' SIGINT; ${
+    text = "(trap 'kill 0' SIGINT; ${pkgs.lib.getExe build-figures}; ${pkgs.lib.getExe watch-figures} & ${
       pkgs.lib.concatMapStringsSep " & " pkgs.lib.getExe (
         map (
           typstSource:
@@ -100,7 +133,7 @@ in
       inherit name;
       value = pkgs.writeShellApplication {
         text = ''
-          (trap 'kill 0' SIGINT; ${pkgs.zathura}/bin/zathura "${typstOutput}" &
+          (trap 'kill 0' SIGINT; ${pkgs.lib.getExe build-figures}; ${pkgs.lib.getExe watch-figures} & ${pkgs.zathura}/bin/zathura "${typstOutput}" &
           ${
             typixLib.watchTypstProject (
               commonArgs

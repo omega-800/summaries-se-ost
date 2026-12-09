@@ -13,6 +13,18 @@ let
     (map (match ".*/([^/]+/[^/]+.typ)$"))
     (map (pkgs.lib.flip elemAt 0))
   ];
+  # standalone figure sources: any `*/img/*.typ` entry point (underscore-prefixed
+  # files are modules, e.g. `_fig.typ`, `_data.typ`, and are compiled together with
+  # their entry point, not standalone)
+  figures = pkgs.lib.pipe ../.. [
+    (fs.fileFilter (f: pkgs.lib.hasSuffix ".typ" f.name && !(pkgs.lib.hasPrefix "_" f.name)))
+    fs.toList
+    (map toString)
+    (builtins.filter (n: !(pkgs.lib.hasInfix "template" n)))
+    (map (match ".*/([^/]+/[^/]+/[^/]+.typ)$"))
+    (map (pkgs.lib.flip elemAt 0))
+    (builtins.filter (n: pkgs.lib.hasInfix "/img/" n))
+  ];
   names = map (s: builtins.split "/" (elemAt (match "([^/]+/.*)\\.typ$" s) 0)) sources;
   fp = pkgs.lib.concatStringsSep ":" commonArgs.fontPaths;
 
@@ -56,6 +68,7 @@ in
     fp
     typixLib
     sources
+    figures
     ;
   devShells =
     let
