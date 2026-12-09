@@ -408,6 +408,38 @@ The value of ```js this``` in JavaScript depends on how a function is invoked (r
 which is why the same function can have different ```js this```
 references in different objects. Arrow functions have no ```js this```.
 
+#todo[w13 S25..32]
+
+=== The worst concept ever invented in cs history
+
+```js undefined```
+- Variable not declared (e.g., ```js typeof x```)
+- Variable declared but not initialized (e.g., ```js let a```)
+- Missing arguments and nonexistent properties (e.g., ```js obj.missing```)
+- Functions without a ```js return``` statement return ```js undefined``` (e.g., ```js console.log()```)
+
+```js null```
+- An intentional placeholder for "no object/value" (e.g., ```js let amount = null```)
+- A return value meaning "not found" (e.g., ```js getUserById()``` → ```js null```)
+
+Practical tips
+- Use ```js null``` for "intentionally absent" (e.g., an explicitly missing value; ignore the default).
+- Use ```js undefined``` for "not set" (e.g., uninitialized, optional, no return value; use the default).
+- ```js null == undefined``` $->$ ```js true```
+- ```js typeof undefined``` $->$ ```js "undefined"```
+- ```js typeof null``` $->$ ```js "object"```
+
+
+```js
+let u = [{ name: "Michael", birthday: "19.05.1985" }];
+console.log(u.update(0, {birthday: "19.05.1986"}));
+// { name: 'Michael', birthday: '19.05.1986' }
+console.log(u.update(0, {name : undefined, birthday: "19.05.1986"}));
+// { name: 'Michael', birthday: '19.05.1986' }
+console.log(u.update(0, {name : null, birthday: "19.05.1986"}));
+// { name: null, birthday: '19.05.1986' }
+```
+
 === ES Modules
 
 A module is a file with its own scope. You can export functions and values to
@@ -509,6 +541,81 @@ Math.abs(0.1 + 0.2 - 0.3) < Number.EPSILON  // true
 
 ```js ""```, ```js NaN```, ```js null```, ```js undefined``` and ```js 0``` are all falsy. You shouldn't compare using implicit
 boolean conversion or using weak equality (```js ==```). Truthy values are e.g. ```js "0"```, ```js "false"```, ```js []```, and ```js {}``` which might all lead to bugs. Use strict equality ```js ===```.
+
+== Scopes
+
+A scope is created by a:
+- Function
+- Block (ignored by ```js var```)
+- Modules / Classes
+
+```html <script>``` tags do *not* create a scope.
+
+Multiple declarations of ```js var``` or ```js function``` mean the later declaration overrides the earlier one.
+Multiple declarations of ```js let```, ```js const```, or ```js class``` result in a syntax error.
+
+=== Global namespace pollution
+
+skill issue (just use modules)
+
+== Classes
+
+```js
+class Clock {                         // define class
+  #timer                              // private field
+  currentTime                         // field (optional)
+  constructor(currenTime = new Date()) {
+    this.currentTime = currenTime;    // create or set property
+  }
+  start() {                           // method
+    this.#timer = setTimeout(() => {
+      this.currentTime = new Date();
+    }, 1000);
+  }
+  // ...
+  get time() {                        // getter
+    return this.currentTime;
+  }
+  set time(newTime) {                 // setter
+    return this.currentTime = newTime;
+  }
+}
+const clock = new Clock();            // create instance
+
+class AlarmClock extends Clock {      //  inheritance
+  #timer
+  constructor() {
+    super();                          // super call
+  }
+  registerAlarm(time, callback) {     // method
+    // ...
+  }
+  set time(value) {
+    this.#clearTimer();
+    super.time = value;               // super call
+  }
+  #clearTimer() {
+    if (!this.#timer) return;
+    clearTimeout(this.#timer);
+    this.#timer = null;
+  }
+}
+console.log(new AlarmClock() instanceof AlarmClock); // true
+console.log(new AlarmClock() instanceof Clock); // true
+```
+
+- ```js instanceof```: Checks whether an object is an instance of a class.
+- ```js super```: Accesses the parent class.
+
+#todo[w13 S23,31]
+
+== Other language features
+
+#todo[w13 S34..38]
+
+== Shim / Polyfill
+
+#todo[w13 S40..]
 
 = Document Object Model (DOM)
 
@@ -1651,4 +1758,3 @@ The thing that makes Node.js almost usable: https://nodejs.org/api/addons.html
 
 The best and largest free virus or crypto miner registry. Supply chain? Never heard of
 her.
-
