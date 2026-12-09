@@ -17,7 +17,7 @@
     .enumerate()
     .map(((i, e)) => [#align(center + top, text(size: 1.5em, [#{
         i + 1
-      }]))\ #e])
+      }])) #e])
 )
 
 = Suchbäume
@@ -3997,8 +3997,53 @@ Laufzeit für Zugriff auf In- und Out-Kanten
 proportional zur Grösse der Listen
 
 / Scheduling: Kante $(a,b)$ bedeutet, dass Task $a$ terminieren muss bevor Task $b$ gestartet wird
-/ Erreichbarkeit: DFS Baum mit Wurzel $v$: Vertizes erreichbar von $v$ durch gerichtete Pfade
-#todo[W13 S6 diagrams]
+/ Erreichbarkeit: Gegeben DFS Baum mit Wurzel $v$: Vertizes _erreichbar_ von $v$ durch gerichtete Pfade
+  #grid(
+    columns: (1fr, 1fr, 1fr),
+    align: center,
+    diagram(
+      bnode((0, 0), [E], name: <e>),
+      edge(<d>, "-|>"),
+      edge(<a>, "-|>"),
+      bnode((2, 0), [D], name: <d>),
+      edge(<c>, "-|>"),
+      bnode((1, 1), [C], name: <c>),
+      edge(<e>, "-|>"),
+      bnode((3, 1), [F], name: <f>),
+      edge(<d>, "-|>"),
+      bnode((0, 2), [A], name: <a>),
+      edge(<c>, "-|>"),
+      bnode((2, 2), [B], name: <b>),
+      edge(<a>, "-|>"),
+      edge(<c>, "-|>"),
+      edge(<d>, "-|>"),
+      edge(<f>, "-|>"),
+    ),
+    diagram(
+      bnode((0, 0), [E], name: <e>),
+      edge(<d>, "-|>"),
+      bnode((2, 0), [D], name: <d>),
+      bnode((1, 1), [C], name: <c>),
+      edge(<e>, "-|>"),
+      bnode((3, 1), [F], name: <f>),
+      bnode((0, 2), [A], name: <a>),
+      edge(<c>, "-|>"),
+      bbn((2, 2), [B], name: <b>),
+      edge(<a>, "-|>"),
+      edge(<f>, "-|>"),
+      nbn((2.5, 2), $v$),
+    ),
+    diagram(
+      bnode((0, 0), [E], name: <e>),
+      edge(<d>, "-|>"),
+      edge(<a>, "-|>"),
+      bnode((2, 0), [D], name: <d>),
+      bbn((1, 1), [C], name: <c>),
+      edge(<e>, "-|>"),
+      bnode((0, 2), [A], name: <a>),
+      nbn((1.5, 1), $v$),
+    ),
+  )
 / Strong connectivity: Jeder Vertex kann alle anderen Vertizes erreichen \
   #diagram(
     bnode((0, 0), [A], name: <a>),
@@ -4104,7 +4149,8 @@ die Vertizes, welche von $s$ aus erreichbar sind.
     columns: 2,
     $ G $, $ G' $,
     diagram(
-      bnode((0, 0), [A], name: <a>),
+      nbn((0, -.75), $v$, height: 1pt),
+      bbn((0, 0), [A], name: <a>),
       edge(<c>, "-|>", stroke: 2pt),
       edge(<d>, "-|>"),
       edge(<f>, "-|>"),
@@ -4125,7 +4171,8 @@ die Vertizes, welche von $s$ aus erreichbar sind.
       edge(<f>, "-|>", stroke: 2pt),
     ),
     diagram(
-      bnode((0, 0), [A], name: <a>),
+      nbn((0, -.75), $v$, height: 1pt),
+      bbn((0, 0), [A], name: <a>),
       edge(<c>, "<|-"),
       edge(<d>, "<|-"),
       edge(<f>, "<|-"),
@@ -4261,13 +4308,13 @@ die Vertizes, welche von $s$ aus erreichbar sind.
   ..add-num((
     diagram(
       spacing: 2em,
-      nbn((0, -.5), $v_2$),
-      nbn((1, -.5), $v_6$),
-      nbn((2, -.5), $v_7$),
-      nbn((2, 1.4), $v_5$),
-      nbn((0, 2.4), $v_4$),
-      nbn((1, 2.4), $v_1$),
-      nbn((0.5, 1), $v_3$),
+      nbn(height: 1pt, (0, -.5), $v_2$),
+      nbn(height: 1pt, (1, -.5), $v_6$),
+      nbn(height: 1pt, (2, -.5), $v_7$),
+      nbn(height: 1pt, (2, 1.4), $v_5$),
+      nbn(height: 1pt, (0, 2.4), $v_4$),
+      nbn(height: 1pt, (1, 2.4), $v_1$),
+      nbn(height: 1pt, (0.5, 1), $v_3$),
 
       bnode((0, 0), [S], name: <s>),
       bnode((0, 2), [O], name: <o>),
@@ -4292,13 +4339,13 @@ die Vertizes, welche von $s$ aus erreichbar sind.
     ),
     diagram(
       spacing: 2em,
-      nbn((0, -.5), $v_2$),
-      nbn((1, -.5), $v_6$),
-      nbn((2, -.5), $v_7$),
-      nbn((2, 1.4), $v_5$),
-      nbn((0, 2.4), $v_4$),
-      nbn((1, 2.4), $v_1$),
-      nbn((0.5, 1), $v_3$),
+      nbn(height: 1pt, (0, -.5), $v_2$),
+      nbn(height: 1pt, (1, -.5), $v_6$),
+      nbn(height: 1pt, (2, -.5), $v_7$),
+      nbn(height: 1pt, (2, 1.4), $v_5$),
+      nbn(height: 1pt, (0, 2.4), $v_4$),
+      nbn(height: 1pt, (1, 2.4), $v_1$),
+      nbn(height: 1pt, (0.5, 1), $v_3$),
 
       bnode((0, 0), [S], name: <s>),
       bnode((0, 2), [O], name: <o>),
@@ -4324,13 +4371,13 @@ die Vertizes, welche von $s$ aus erreichbar sind.
     ),
     diagram(
       spacing: 2em,
-      nbn((0, -.5), $v_2$),
-      nbn((1, -.5), $v_6$),
-      nbn((2, -.5), $v_7$),
-      nbn((2, 1.4), $v_5$),
-      nbn((0, 2.4), $v_4$),
-      nbn((1, 2.4), $v_1$),
-      nbn((0.5, 1), $v_3$),
+      nbn(height: 1pt, (0, -.5), $v_2$),
+      nbn(height: 1pt, (1, -.5), $v_6$),
+      nbn(height: 1pt, (2, -.5), $v_7$),
+      nbn(height: 1pt, (2, 1.4), $v_5$),
+      nbn(height: 1pt, (0, 2.4), $v_4$),
+      nbn(height: 1pt, (1, 2.4), $v_1$),
+      nbn(height: 1pt, (0.5, 1), $v_3$),
 
       bnode((0, 0), [S], name: <s>, stroke: colors.red),
       bnode((0, 2), [O], name: <o>),
@@ -4356,13 +4403,13 @@ die Vertizes, welche von $s$ aus erreichbar sind.
     ),
     diagram(
       spacing: 2em,
-      nbn((0, -.5), $v_2$),
-      nbn((1, -.5), $v_6$),
-      nbn((2, -.5), $v_7$),
-      nbn((2, 1.4), $v_5$),
-      nbn((0, 2.4), $v_4$),
-      nbn((1, 2.4), $v_1$),
-      nbn((0.5, 1), $v_3$),
+      nbn(height: 1pt, (0, -.5), $v_2$),
+      nbn(height: 1pt, (1, -.5), $v_6$),
+      nbn(height: 1pt, (2, -.5), $v_7$),
+      nbn(height: 1pt, (2, 1.4), $v_5$),
+      nbn(height: 1pt, (0, 2.4), $v_4$),
+      nbn(height: 1pt, (1, 2.4), $v_1$),
+      nbn(height: 1pt, (0.5, 1), $v_3$),
 
       bnode((0, 0), [S], name: <s>),
       bnode((0, 2), [O], name: <o>),
@@ -4393,14 +4440,14 @@ die Vertizes, welche von $s$ aus erreichbar sind.
     ),
     diagram(
       spacing: 2em,
-      nbn((0, -.5), $v_2$),
-      nbn((1, -.5), $v_6$),
-      nbn((2, -.5), $v_7$),
-      nbn((2, 1.4), $v_5$),
+      nbn(height: 1pt, (0, -.5), $v_2$),
+      nbn(height: 1pt, (1, -.5), $v_6$),
+      nbn(height: 1pt, (2, -.5), $v_7$),
+      nbn(height: 1pt, (2, 1.4), $v_5$),
 
-      nbn((0, 2.4), $v_4$),
-      nbn((1, 2.4), $v_1$),
-      nbn((0.5, 1), $v_3$),
+      nbn(height: 1pt, (0, 2.4), $v_4$),
+      nbn(height: 1pt, (1, 2.4), $v_1$),
+      nbn(height: 1pt, (0.5, 1), $v_3$),
 
       bnode((0, 0), [S], name: <s>),
       bnode((0, 2), [O], name: <o>, stroke: colors.red),
@@ -4433,14 +4480,14 @@ die Vertizes, welche von $s$ aus erreichbar sind.
     ),
     diagram(
       spacing: 2em,
-      nbn((0, -.5), $v_2$),
-      nbn((1, -.5), $v_6$),
-      nbn((2, -.5), $v_7$),
-      nbn((2, 1.4), $v_5$),
+      nbn(height: 1pt, (0, -.5), $v_2$),
+      nbn(height: 1pt, (1, -.5), $v_6$),
+      nbn(height: 1pt, (2, -.5), $v_7$),
+      nbn(height: 1pt, (2, 1.4), $v_5$),
 
-      nbn((0, 2.4), $v_4$),
-      nbn((1, 2.4), $v_1$),
-      nbn((0.5, 1), $v_3$),
+      nbn(height: 1pt, (0, 2.4), $v_4$),
+      nbn(height: 1pt, (1, 2.4), $v_1$),
+      nbn(height: 1pt, (0.5, 1), $v_3$),
 
       bnode((0, 0), [S], name: <s>),
       bnode((0, 2), [O], name: <o>),
@@ -4477,14 +4524,14 @@ die Vertizes, welche von $s$ aus erreichbar sind.
     ),
     diagram(
       spacing: 2em,
-      nbn((0, -.5), $v_2$),
-      nbn((1, -.5), $v_6$),
-      nbn((2, -.5), $v_7$),
-      nbn((2, 1.4), $v_5$),
+      nbn(height: 1pt, (0, -.5), $v_2$),
+      nbn(height: 1pt, (1, -.5), $v_6$),
+      nbn(height: 1pt, (2, -.5), $v_7$),
+      nbn(height: 1pt, (2, 1.4), $v_5$),
 
-      nbn((0, 2.4), $v_4$),
-      nbn((1, 2.4), $v_1$),
-      nbn((0.5, 1), $v_3$),
+      nbn(height: 1pt, (0, 2.4), $v_4$),
+      nbn(height: 1pt, (1, 2.4), $v_1$),
+      nbn(height: 1pt, (0.5, 1), $v_3$),
 
       bnode((0, 0), [S], name: <s>),
       bnode((0, 2), [O], name: <o>),
@@ -4521,14 +4568,14 @@ die Vertizes, welche von $s$ aus erreichbar sind.
     ),
     diagram(
       spacing: 2em,
-      nbn((0, -.5), $v_2$),
-      nbn((1, -.5), $v_6$),
-      nbn((2, -.5), $v_7$),
-      nbn((2, 1.4), $v_5$),
+      nbn(height: 1pt, (0, -.5), $v_2$),
+      nbn(height: 1pt, (1, -.5), $v_6$),
+      nbn(height: 1pt, (2, -.5), $v_7$),
+      nbn(height: 1pt, (2, 1.4), $v_5$),
 
-      nbn((0, 2.4), $v_4$),
-      nbn((1, 2.4), $v_1$),
-      nbn((0.5, 1), $v_3$),
+      nbn(height: 1pt, (0, 2.4), $v_4$),
+      nbn(height: 1pt, (1, 2.4), $v_1$),
+      nbn(height: 1pt, (0.5, 1), $v_3$),
 
       bnode((0, 0), [S], name: <s>),
       bnode((0, 2), [O], name: <o>),
