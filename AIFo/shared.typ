@@ -2991,7 +2991,7 @@ If we have more than two classes, we can use
   every point of the two classes on opposite sides, with no classification errors.
 
 #todo[W10B S8 diagram]
-#image("img/s8.svg", width: 100%)
+#align(center, image("img/s8.svg"))
 
 A third feature can make the classes in the second diagram linearly separable:
 $ x_3 = x_1^2 + x_2^2 = "squared distance from the center" $
@@ -3223,7 +3223,7 @@ Prediction for a new $x$:
 === Scaling
 
 #todo[W10B S23 diagram]
-#image("img/s23.svg", width: 100%)
+#align(center, image("img/s23.svg"))
 
 #todo[W10B S31..33
   #{
@@ -3269,7 +3269,7 @@ Prediction for a new $x$:
 === How k shapes the decision regions
 
 #todo[W10B S25..30 diagrams]
-#image("img/s25.svg", width: 100%)
+#align(center, image("img/s25.svg"))
 
 == Comparisons
 
@@ -4023,7 +4023,7 @@ Idea: classify data by asking yes/no questions.
 - With two features, leaf regions are rectangles. With more features, they are higher-dimensional regions.
 
 #todo[W12A S9 diagram]
-#image("img/s9.svg", width: 13em)
+#image("img/s9.svg")
 
 === Impurity
 

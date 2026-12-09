@@ -1,13 +1,6 @@
-// Figure-rendering functions for AIFo's heavy (kNN/ML colormesh) diagrams.
-// Each is compiled in its OWN typst process to isolate RAM, then embedded in
-// doc.typ via `image()`. Thin per-figure wrappers (sNN.typ) set the page size
-// and call one of these.
-// NOTE: must NOT import ../shared.typ (importing executes its whole body ~13GB).
-// All data + helpers live in the light ./_data.typ (let-definitions only).
 #import "../../lib.typ": *
 #import "./_data.typ": *
 
-// W10B S8: three one-vs-rest kNN decision regions.
 #let fig-s8() = {
   let sx = w10-ix
   let sy = w10-iy
@@ -45,7 +38,6 @@
   )
 }
 
-// W10B S23: scaling changes the 5 nearest neighbours (no scaler vs StandardScaler).
 #let fig-s23() = {
   let xmm = w10-sepl.map(x => x * 10)
   let ycm = w10-pw
@@ -119,7 +111,6 @@
   )
 }
 
-// W10B S25..30: how k shapes the decision regions (k = 1, 5, 15, 99).
 #let fig-s25() = {
   let x0 = calc.min(..w10-ix) - 0.3
   let x1 = calc.max(..w10-ix) + 0.3
@@ -147,7 +138,6 @@
     }))
 }
 
-// W12A S32: three unlimited-depth trees on bootstrap samples.
 #let fig-s32() = {
   let pane = seed => {
     let idx = suiji
@@ -202,7 +192,6 @@
   )
 }
 
-// W12A S25: comparing decision boundaries (tree / logistic / kNN).
 #let fig-s25w12() = {
   grid(
     columns: (1fr, 1fr, 1fr),
@@ -239,7 +228,6 @@
   )
 }
 
-// W12B S17: bagging (all features) vs random forest (sqrt).
 #let fig-s17() = {
   grid(
     columns: (1fr, 1fr),

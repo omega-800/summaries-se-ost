@@ -1,10 +1,5 @@
-// Lean data + helpers for the heavy AIFo figures. Imported ONLY by the figure
-// files in AIFo/img/. Deliberately contains NO top-level markup: importing a
-// typst module executes its whole body, and AIFo/shared.typ's body builds all
-// ~59 diagrams (that is what costs ~13 GB), so figures must NOT import it.
 #import "../../lib.typ": *
 
-// ---- iris data (petal length / petal width classification) ----
 #let _w10iris = mltyp.make-iris().at(1)
 #let w10-ix = _w10iris.data.map(p => p.at(2))
 #let w10-iy = _w10iris.data.map(p => p.at(3))
@@ -18,7 +13,6 @@
 #let _i2pts = w10-pts
 #let _i2col = _i2labs.map(l => color-cycle.at(l))
 
-// ---- helpers ----
 #let zscore(a) = {
   let m = a.sum() / a.len()
   let s = calc.sqrt(a.map(x => (x - m) * (x - m)).sum() / a.len())
@@ -35,7 +29,6 @@
     .slice(0, k)
 )
 
-// ---- batch decision-region mesh (one predict over the whole grid) ----
 #let meshgrid(fitted, gxr, gyr, n) = {
   let gx = lq.linspace(gxr.at(0), gxr.at(1), num: n)
   let gy = lq.linspace(gyr.at(0), gyr.at(1), num: n)
@@ -47,7 +40,6 @@
   (gx, gy, range(n).map(j => preds.slice(j * n, (j + 1) * n)))
 }
 
-// Generic pane for tree / random-forest classifiers.
 #let w12-class-pane(model, xarr, yarr, title, xl, yl, gxr, gyr) = {
   let fitted = (model.fit)(_i2pts, _i2labs)
   let (gx, gy, z) = meshgrid(fitted, gxr, gyr, 30)
@@ -70,7 +62,6 @@
   )
 }
 
-// One-vs-rest logistic mesh.
 #let w12-ovr-mesh(gxr, gyr, n) = {
   let gx = lq.linspace(gxr.at(0), gxr.at(1), num: n)
   let gy = lq.linspace(gyr.at(0), gyr.at(1), num: n)
@@ -118,7 +109,6 @@
   )
 }
 
-// ---- memory-friendly kNN (chunked, sorted(key:) on precomputed distances) ----
 #let knn-predict-mesh(pts, y, k, gx, gy) = {
   let npts = pts.len()
   let meshpts = ()
@@ -158,7 +148,6 @@
   let preds = knn-predict-mesh(pts, y, k, gx, gy)
   (gx, gy, range(n).map(j => preds.slice(j * n, (j + 1) * n)))
 }
-// kNN pane for W12A S25's third panel.
 #let w12-knn-pane(xarr, yarr, title, xl, yl, gxr, gyr, k) = {
   let (gx, gy, z) = knn-mesh(_i2pts, _i2labs, k, gxr, gyr, 30)
   diagram2dbx(

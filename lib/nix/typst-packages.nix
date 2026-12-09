@@ -14,7 +14,6 @@ let
     ;
   unpublished-typst-deps = import ./unpublished-typst-deps.nix self pkgs;
 
-  # regenerates the standalone figure SVGs (AIFo/img/s*.svg) in the working tree
   build-figures = pkgs.writeShellApplication {
     text = ''
       export TYPST_PACKAGE_PATH=${unpublished-typst-deps}
@@ -27,7 +26,6 @@ let
     runtimeInputs = [ pkgs.typst ];
   };
 
-  # continuously recompiles each figure SVG when its source (or _fig/_data) changes
   watch-figures = pkgs.writeShellApplication {
     text = ''
       export TYPST_PACKAGE_PATH=${unpublished-typst-deps}
@@ -68,7 +66,7 @@ in
     name = "compile-all";
   };
   watch-all = pkgs.writeShellApplication {
-    text = "(trap 'kill 0' SIGINT; ${pkgs.lib.getExe build-figures}; ${pkgs.lib.getExe watch-figures} & ${
+    text = "(trap 'kill 0' SIGINT; ${pkgs.lib.getExe watch-figures} & ${
       pkgs.lib.concatMapStringsSep " & " pkgs.lib.getExe (
         map (
           typstSource:
@@ -133,7 +131,7 @@ in
       inherit name;
       value = pkgs.writeShellApplication {
         text = ''
-          (trap 'kill 0' SIGINT; ${pkgs.lib.getExe build-figures}; ${pkgs.lib.getExe watch-figures} & ${pkgs.zathura}/bin/zathura "${typstOutput}" &
+          (trap 'kill 0' SIGINT; ${pkgs.lib.getExe watch-figures} & ${pkgs.zathura}/bin/zathura "${typstOutput}" &
           ${
             typixLib.watchTypstProject (
               commonArgs

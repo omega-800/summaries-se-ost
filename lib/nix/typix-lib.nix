@@ -13,9 +13,6 @@ let
     (map (match ".*/([^/]+/[^/]+.typ)$"))
     (map (pkgs.lib.flip elemAt 0))
   ];
-  # standalone figure sources: any `*/img/*.typ` entry point (underscore-prefixed
-  # files are modules, e.g. `_fig.typ`, `_data.typ`, and are compiled together with
-  # their entry point, not standalone)
   figures = pkgs.lib.pipe ../.. [
     (fs.fileFilter (f: pkgs.lib.hasSuffix ".typ" f.name && !(pkgs.lib.hasPrefix "_" f.name)))
     fs.toList
