@@ -13,6 +13,13 @@
 #let _i2pts = w10-pts
 #let _i2col = _i2labs.map(l => color-cycle.at(l))
 
+#let _iris = mltyp.make-iris().at(1)
+#let _irisx = _iris.data.map(p => p.at(2))
+#let _irisy = _iris.data.map(p => p.at(3))
+#let _irpts = _irisx.zip(_irisy)
+
+#let WCSS = math.op("WCSS")
+
 #let zscore(a) = {
   let m = a.sum() / a.len()
   let s = calc.sqrt(a.map(x => (x - m) * (x - m)).sum() / a.len())

@@ -264,3 +264,321 @@
     ),
   )
 }
+
+// W11A k-means++: random vs k-means++ starting centers.
+#let fig-w11-kmeansplus() = {
+  let blobx = ()
+  let centers = ((0, 0), (8, 8), (8, 0))
+  let sizes = (90, 30, 30)
+  let seeds = (1, 2, 3)
+  for j in range(0, 3) {
+    let (_, b) = mltyp.make-blobs(
+      n-samples: sizes.at(j),
+      centers: (centers.at(j),),
+      cluster-std: 1.0,
+      rng: suiji.gen-rng-f(seeds.at(j)),
+    )
+    blobx = blobx + b.x
+  }
+  let X = blobx
+  let px = X.map(p => p.at(0))
+  let py = X.map(p => p.at(1))
+  let kmr = mltyp.k-means(X, 3, init: "random", rng: suiji.gen-rng-f(5)).at(1)
+  let kmp = mltyp
+    .k-means(X, 3, init: "k-means++", rng: suiji.gen-rng-f(6))
+    .at(1)
+  let mk = (km, label) => {
+    let col = km.labels.map(l => color-cycle.at(l))
+    let cxs = km.centers.map(c => c.at(0))
+    let cys = km.centers.map(c => c.at(1))
+    diagram2dbx(
+      width: 20em,
+      height: 10em,
+      title: [#label \ $WCSS = #str(calc.round(km.inertia))$],
+      lq.scatter(px, py, size: 4pt, color: col),
+      lq.scatter(cxs, cys, size: 1em, color: colors.red),
+    )
+  }
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    mk(kmr, [random start]), mk(kmp, [k-means++ start]),
+  )
+}
+
+// W11A scaling: houses k-means unscaled vs standardized.
+#let fig-w11-scaling() = {
+  let (r, a0) = suiji.normal(
+    suiji.gen-rng-f(30),
+    loc: 2000,
+    size: 100,
+    scale: 150,
+  )
+  let (r, b0) = suiji.normal(r, loc: 3.0, size: 100, scale: 0.5)
+  let (r, a1) = suiji.normal(r, loc: 2000, size: 100, scale: 150)
+  let (r, b1) = suiji.normal(r, loc: 5.0, size: 100, scale: 0.5)
+  let (r, a2) = suiji.normal(r, loc: 3600, size: 100, scale: 150)
+  let (r, b2) = suiji.normal(r, loc: 4.0, size: 100, scale: 0.5)
+  let hx = a0 + a1 + a2
+  let hy = b0 + b1 + b2
+  let pane = raw => {
+    let (xs, ys, xl, yl) = if raw {
+      (hx, hy, "living area (sqft)", "bedrooms")
+    } else {
+      (zscore(hx), zscore(hy), "living area (std)", "bedrooms (std)")
+    }
+    let km = mltyp.k-means(xs.zip(ys), 3, rng: suiji.gen-rng-f(20)).at(1)
+    let col = km.labels.map(l => color-cycle.at(l))
+    diagram2dbx(
+      width: 18em,
+      height: 10em,
+      xlabel: xl,
+      ylabel: yl,
+      xaxis: (ticks: auto, exponent: 0),
+      yaxis: (ticks: auto),
+      title: [#if raw { [unscaled] } else { [standardized] }],
+      lq.scatter(xs, ys, size: 3pt, color: col),
+      lq.scatter(
+        km.centers.map(c => c.at(0)),
+        km.centers.map(c => c.at(1)),
+        size: 6pt,
+        color: colors.black,
+      ),
+    )
+  }
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    pane(true), pane(false),
+  )
+}
+
+// W11B Choosing K: same iris, K=2,3,4.
+#let fig-w11-choosek() = {
+  let X = _irpts
+  let kms = (2, 3, 4).map(k => mltyp
+    .k-means(X, k, rng: suiji.gen-rng-f(40 + k))
+    .at(1))
+  let diag = diagram2dbx.with(
+    width: 12em,
+    height: 8em,
+    xlabel: "petal length",
+    ylabel: "petal width",
+  )
+  grid(
+    columns: (1fr, 1fr, 1fr),
+    align: center,
+    ..kms
+      .enumerate()
+      .map(it => {
+        let k = it.at(0) + 2
+        let km = it.at(1)
+        let col = km.labels.map(l => color-cycle.at(l))
+        diag(
+          title: $K = #k$,
+          lq.scatter(_irisx, _irisy, size: 3pt, color: col),
+        )
+      }),
+  )
+}
+
+// W11B Elbow vs silhouette.
+#let fig-w11-elbowsil() = {
+  let (_, bl) = mltyp.make-blobs(
+    n-samples: 150,
+    centers: ((0, 0), (5, 0), (3, 4)),
+    cluster-std: (0.8, 0.8, 0.8),
+    rng: suiji.gen-rng-f(71),
+  )
+  let X = bl.x
+  let Ks = range(1, 11)
+  let wv = Ks.map(k => {
+    mltyp.k-means(X, k, rng: suiji.gen-rng-f(80 + k)).at(1).inertia
+  })
+  let sKs = range(2, 11)
+  let sv = sKs.map(k => {
+    let km = mltyp.k-means(X, k, rng: suiji.gen-rng-f(90 + k)).at(1)
+    mltyp.silhouette-score(X, km.labels)
+  })
+  let wplot = diagram2d(
+    width: 15em,
+    height: 8em,
+    xlabel: $K$,
+    title: [Elbow: $K = 3$],
+    ylabel: $WCSS$,
+    xaxis: (ticks: auto, lim: (0, 10)),
+    ylim: (0, calc.max(..wv)),
+    lq.plot(Ks, wv, mark: none, stroke: colors.darkblue),
+  )
+  let splot = diagram2d(
+    width: 15em,
+    height: 8em,
+    title: [Maximum: $K = 4$],
+    xlabel: $K$,
+    ylabel: $s$,
+    xaxis: (ticks: auto, lim: (0, 10)),
+    ylim: (0, 1),
+    lq.plot(sKs, sv, mark: none, stroke: colors.purple),
+  )
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    wplot, splot,
+  )
+}
+
+// W11B Limits of k-means: moons + unequal clouds.
+#let fig-w11-limits() = {
+  let n = 50
+  let moons = ()
+  for i in range(n) {
+    let t = 3.1415926 * i / (n - 1)
+    let jx = calc.sin(i * 2.3) * 0.12
+    let jy = calc.cos(i * 1.7) * 0.12
+    moons += ((calc.cos(t) + jx, calc.sin(t) + jy),)
+    moons += ((1 - calc.cos(t) + jx, 0.5 - calc.sin(t) + jy),)
+  }
+  let mm = mltyp.k-means(moons, 2, rng: suiji.gen-rng-f(101)).at(1)
+  let mcol = mm.labels.map(l => color-cycle.at(l))
+  let mdiag = diagram2dbx(
+    width: 15em,
+    height: 8em,
+    title: [two moons\ $K = 2$],
+    xaxis: (ticks: none),
+    yaxis: (ticks: none),
+    lq.scatter(
+      moons.map(p => p.at(0)),
+      moons.map(p => p.at(1)),
+      size: 3pt,
+      color: mcol,
+    ),
+  )
+  let a = mltyp
+    .make-blobs(
+      n-samples: 500,
+      centers: ((0, 0),),
+      cluster-std: 0.6,
+      rng: suiji.gen-rng-f(111),
+    )
+    .at(1)
+    .x
+  let b = mltyp
+    .make-blobs(
+      n-samples: 30,
+      centers: ((5, 5),),
+      cluster-std: 0.5,
+      rng: suiji.gen-rng-f(112),
+    )
+    .at(1)
+    .x
+  let c = mltyp
+    .make-blobs(
+      n-samples: 30,
+      centers: ((5, 0),),
+      cluster-std: 0.5,
+      rng: suiji.gen-rng-f(113),
+    )
+    .at(1)
+    .x
+  let un = a + b + c
+  let um = mltyp.k-means(un, 3, rng: suiji.gen-rng-f(114)).at(1)
+  let ucol = um.labels.map(l => color-cycle.at(l))
+  let udiag = diagram2dbx(
+    width: 15em,
+    height: 8em,
+    title: [unequal clouds\ $K = 3$],
+    xaxis: (ticks: none),
+    yaxis: (ticks: none),
+    lq.scatter(
+      un.map(p => p.at(0)),
+      un.map(p => p.at(1)),
+      size: 3pt,
+      color: ucol,
+    ),
+  )
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    mdiag, udiag,
+  )
+}
+
+// W12A S27: regression tree leaf predicts mean (FIFA passing vs overall).
+#let fig-w12-leaf() = {
+  let (r, lo) = suiji.normal(
+    suiji.gen-rng-f(40),
+    loc: 63.1,
+    size: 120,
+    scale: 2.2,
+  )
+  let (r, hi) = suiji.normal(r, loc: 71.3, size: 160, scale: 2.2)
+  let passlo = lq.linspace(38, 61, num: 120)
+  let passhi = lq.linspace(63, 98, num: 160)
+  let px = passlo + passhi
+  let py = lo + hi
+  let reg = (mltyp.decision-tree-regressor(max-depth: 1).fit)(
+    px.map(p => (p,)),
+    py,
+  )
+  let xs = lq.linspace(30, 104, num: 100)
+  let ys = xs.map(x => (reg.predict)(((x,),)).at(0))
+  diagram2dbx(
+    width: 14em,
+    height: 9em,
+    xlabel: "passing",
+    ylabel: "overall",
+    lq.scatter(px, py, size: 2.5pt, color: colors.comment),
+    lq.plot(xs, ys, mark: none, stroke: colors.red + 1.5pt),
+  )
+  align(center, text(
+    size: 0.8em,
+  )[leaf predicts mean: $hat(y) = 1/n_("leaf") sum y_i$])
+}
+
+// W12B S14: bagging averages trees (random-forest-regressor).
+#let fig-w12-rfavg() = {
+  let (r, xn) = suiji.normal(
+    suiji.gen-rng-f(50),
+    loc: 5.0,
+    size: 60,
+    scale: 3.0,
+  )
+  let truefn = v => calc.sin(v) * 2.0 + 0.5 * v - 2.0
+  let (r, noise) = suiji.normal(r, loc: 0.0, size: 60, scale: 0.4)
+  let x = xn
+  let y = xn.enumerate().map(((i, v)) => truefn(v) + noise.at(i))
+  let rf = (
+    mltyp
+      .random-forest-regressor(
+        n-estimators: 60,
+        max-depth: 3,
+        rng: suiji.gen-rng-f(1),
+      )
+      .fit
+  )(x.map(v => (v,)), y)
+  let xs = lq.linspace(-1.5, 11.5, num: 100)
+  let pred = xs.map(v => (rf.predict)(((v,),)).at(0))
+  let truec = xs.map(truefn)
+  diagram2d(
+    width: 15em,
+    height: 10em,
+    xlabel: "x",
+    ylabel: "y",
+    lq.scatter(x, y, size: 2.5pt, color: colors.comment),
+    lq.plot(
+      xs,
+      truec,
+      mark: none,
+      stroke: colors.darkblue + 1.2pt,
+      label: "truth",
+    ),
+    lq.plot(
+      xs,
+      pred,
+      mark: none,
+      stroke: colors.green + 1.5pt,
+      label: "bagging",
+    ),
+    legend: (position: right),
+  )
+}
