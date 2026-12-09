@@ -3706,26 +3706,6 @@ Elemente bilden eine verkettete Liste sortiert nach Adressen:
     edge(<n2>, (5, 4), "--|>"),
   ))
 }
-
-/ Reservation: Sequentielles Durchsuchen nach ausreichendem freien Bereich
-/ Freigabe: Schnelles Zusammenführen freier Bereiche.
-
-Rekombination freier Bereiche passiert wie folgt:
-- *Falls Kein Nachbar frei:* keine Rekombination
-- *Falls Vorheriger Nachbar frei:* Erweitere vorheriges Element, entferne dieses Element
-- *Falls Nachfolgender Nachbar frei:* Erweitere dieses Element, entferne nachfolgendes
-- *Falls Beide Nachbarn frei:* Erweitere vorheriges Element, entferne dieses und nachfolgendes
-
-Es gibt verschiedene Suchalgorithmen für freie Bereiche:
-/ First Fit: Wählt erste passende Lücke am Anfang. \
-  $=>$ Ansammlung vieler kleiner Lücken am Anfang
-/ Next Fit: Wählt erste passende Lücke nach zuletzt reserviertem Bereich. \
-  $=>$ Kleine Lücken überall, schlechter als First Fit
-/ Best Fit: Durchsucht alle Lücken und wählt die kleinste passende aus. \
-  $=>$ Grösster Speicherverschnitt, sehr langsam
-/ Worst Fit: Durchsucht alle Lücken und wählt die grösste aus. \
-  $=>$ Ebenso langsam und auch keine guten Ergebnisse
-
 === Grössenklassen
 
 Bereiche werden nur in bestimmten Grössen zur Verfügung gestellt, z.B.:

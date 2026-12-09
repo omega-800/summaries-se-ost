@@ -11,12 +11,6 @@
   exbox,
 ) = tanki-utils(gen-id(info.module))
 
-#let varstroke = (thickness: 1.5pt, paint: colors.green, dash: "dashed")
-#let barstyle = (
-  stroke: colors.darkblue,
-  fill: colors-l.darkblue.transparentize(50%),
-)
-
 = Kombinatorik
 
 Mathematische Disziplin, die sich mit der Frage befasst, wie viele (und welche)
@@ -37,10 +31,9 @@ miteinander zu kombinieren.
 / Variation: Auf wieviele Arten kann man $k$ mal unter $n$ verschiedenen
   Objekten auswählen?
   $ V_k^n = n^k $
-/ Binomische Formel:
-$
-  (a+b)^n = sum_(k=0)^n binom(n, k) a^k b^(n-k)
-$
+/ Binomische Formel: $
+    (a+b)^n = sum_(k=0)^n binom(n, k) a^k b^(n-k)
+  $
 
 == Erzeugende Funktion
 
@@ -706,7 +699,7 @@ Mittelwertes vom Erwartungswert.
 
     / Abweichung eines Punktes: $ tg(Delta) = tr(Y) - (a tr(X) + b) $
     / Quadratische Abweichung: $ abs(tg(Delta))^2 = (tr(Y) - a tr(X) - b)^2 $
-    / Mitlere quadratische Abweichung: $
+    / Mittlere quadratische Abweichung: $
         tg("Fehler") = E((tr(Y) - a tr(X) - b)^2) = var(tr(Y) - a tr(X) - b)
       $
     / Minimalproblem: Finde $a$ und $b$ so, dass Fehler, bzw\
@@ -1530,114 +1523,11 @@ $
 
 = Katalog von Wahrscheinlichkeitsverteilungen
 
-#let diag-elems-e-v(xs, E, v, fn) = {
-  let mx = calc.max(..xs.map(fn))
-  let mn = calc.min(..xs.map(fn))
-  let unit = (mx - mn) / 10
-  let xunit = (calc.max(..xs) - calc.min(..xs)) / 50
-  (
-    lq.line((E, -unit * 2), (E, mx), stroke: colors.purple + 1.5pt),
-    lq.place(E, mx + unit, tp[$E(X)$]),
-    lq.line(
-      (E - calc.sqrt(v), -unit),
-      (E, -unit),
-      tip: tiptoe.stealth,
-      toe: tiptoe.stealth,
-      stroke: colors.green,
-    ),
-    lq.line(
-      (E - calc.sqrt(v), -unit),
-      (E - calc.sqrt(v), fn(E - calc.sqrt(v))),
-      stroke: varstroke,
-    ),
-    lq.place(E - xunit, -unit * 2.5, $tg(sqrt(var(X)))$, align: right),
-    lq.line(
-      (E + calc.sqrt(v), -unit),
-      (E, -unit),
-      tip: tiptoe.stealth,
-      toe: tiptoe.stealth,
-      stroke: colors.green,
-    ),
-    lq.line(
-      (E + calc.sqrt(v), -unit),
-      (E + calc.sqrt(v), fn(E + calc.sqrt(v))),
-      stroke: varstroke,
-    ),
-    lq.place(E + xunit, -unit * 2.5, $tg(sqrt(var(X)))$, align: left),
-  )
-}
-
-#let F-phi-diag(xs, F, p, E, v, ..dargs) = {
-  let Fs = xs.map(F)
-  let ps = xs.map(p)
-  let common = diag-elems-e-v.with(xs, E, v)
-  grid(
-    columns: (1fr, 1fr),
-    align: center,
-    diagram2d(
-      ..dargs,
-      width: 20em,
-      yaxis: (
-        ticks: none,
-        label: td[$F(x)$],
-      ),
-      xaxis: (
-        ticks: none,
-        label: $x$,
-      ),
-      lq.plot(
-        xs,
-        Fs,
-        mark: none,
-        stroke: colors.darkblue,
-      ),
-      ..common(F),
-    ),
-    diagram2d(
-      ..dargs,
-      width: 20em,
-      yaxis: (
-        ticks: none,
-        label: tr[$phi(x)$],
-      ),
-      xaxis: (
-        ticks: none,
-        label: $x$,
-      ),
-      ..plot-fill(
-        xs,
-        ps,
-        stroke: colors.red,
-      ),
-      ..common(p),
-    ),
-  )
-}
-
-#let (
-  equal,
-  normal,
-  erlang,
-  exponential,
-  poisson,
-  binomial,
-  hypergeometric,
-  power-law,
-  chi-sq,
-) = distributions
-
 == Gleichverteilung
 
-$
-  F(x) = & cases(0 & x <= a, (x - a)/(b-a) space & a<=x<=b, 1 & x > b) #h(5em) &
-  E(X) = & (a + b)/2 &
-  x_(1/2) = & (a+b)/2 \
-  phi(x) = & cases(1/(b-a) space & a<=x<=b, 0 & "sonst") &
-  E(X^2) = & (a^2 + a b + b^2)/3 #h(5em) &
-  var(X) = & (b - a)^2/12 \
-$
+#dists.Gleichverteilung.mafs
 
-#F-phi-diag(lq.linspace(0, 3, num: 100), ..equal(.5, 2.5))
+#dists.Gleichverteilung.diag
 
 == Exponentialverteilung
 
@@ -1645,13 +1535,9 @@ Findet Anwendung bei gedächtnislosen Prozessen, beispielsweise bei:
 - Radioaktivem Zerfall
 - Warteschlangen
 
-$
-  F(x) = & cases(0 & x < 0, 1 - e^(-a x) space & x >= 0) #h(5em) & E(X) = & 1/a & x_(1/2) = & 1/a log 2 \
-  phi(x) = & cases(0 & x < 0, a e^(-a x) space & x >= 0) & E(X^2) = & 2/a^2 #h(5em) & var(X) = & 1/a^2 \
-$
-$1/a =$ Mean Time Between Failure, Masseinheit $1/s$
+#dists.Exponentialverteilung.mafs
 
-#F-phi-diag(lq.linspace(-1, 3, num: 100), ..exponential(1))
+#dists.Exponentialverteilung.diag
 
 #exbox(
   title: [Mit welcher Wahrscheinlichkeit wird ein Bauteil, das eine mittlere
@@ -1715,22 +1601,9 @@ und mit gleichbleibender Rate $lambda$ auftreten, beispielsweise:
 Gegeben $X_i$ unabhängige exponentialverteilte Zufallsvariablen mit Parameter
 $a$ ist die Erlang-Verteilung
 
-$
-       F(x) = & cases(
-                  1 - e^(- a x) sum_(i=0)^(k - 1) (a x)^i/i!
-                  space & x>= 0,
-                  0 & "sonst"
-                ) #h(5em) &   E(X) = & k / a   &           \
-  phi_k (x) = & cases(
-                  a^k (x^(k-1))/((k-1)!) e^(-a x) space & x>= 0,
-                  0 & "sonst"
-                )         & E(X^2) = & (k(k+1)) / a^2
-                                       #h(5em) & var(X) = & k / a^2 \
-$
-$lambda = a x =$ mittlere Anzahl Ereignisse innerhalb vom intervall $x$ \
-$k = 1:$ Exponentialverteilung
+#dists.Erlang.mafs
 
-#F-phi-diag(lq.linspace(-1, 6, num: 100), ..erlang(1, 2))
+#dists.Erlang.diag
 
 #exbox(
   title: [Die Wahrscheinlichkeit für den Verlust eines Datenbits innerhalb von
@@ -1791,72 +1664,9 @@ Gegeben gedächtnisloser Prozesse $T_i$ mit gleichem $a$, wie gross ist die
 Wahrscheinlichkeit, dass in einem Intervall der Länge $l$ genau $k$ Prozesse
 stattfinden?
 
-$
-  S_k = & T_1 +...+T_k \
-  P(S_k <= x) = & F_k (x) && "Erlang-Verteilung" \
-  P(S_k <= l and S_(k+1) > l) = & P({S_k <= l} without {S_(k+1) <= l}) \
-  = & F_k (l) - F_(k+1) (l) \
-  = & P_lambda (k) && "Poisson-Verteilung" \
-  = & e^(- a l) (a l)^k/k! = e^(-lambda) lambda^k/k! \
-  E(X) = & lambda \
-  E(X^2) = & e^(-lambda) lambda (e^lambda + lambda e^lambda) \
-  var(X) = & lambda \
-$
+#dists.Poisson.mafs
 
-#let diag-dist-discrete(xs, F, E, v) = {
-  let mx = calc.max(..xs.map(F)) + .01
-  let mn = calc.min(..xs.map(F))
-  let unit = (mx - mn) / 10
-  let xunit = (calc.max(..xs) - calc.min(..xs)) / 50
-
-  align(center, diagram2d(
-    width: 15cm,
-    height: 6cm,
-    xaxis: (ticks: none, label: $k$),
-    yaxis: (ticks: none, label: $P(X=k)$),
-    lq.bar(xs, xs.map(F), ..barstyle),
-    lq.line((E, -unit * 2), (E, mx), stroke: colors.purple + 1.5pt),
-    lq.place(E, mx + unit, tp[$E(X)$]),
-    lq.line(
-      (E - calc.sqrt(v), -unit),
-      (E, -unit),
-      tip: tiptoe.stealth,
-      toe: tiptoe.stealth,
-      stroke: colors.green,
-    ),
-    lq.line(
-      (E - calc.sqrt(v), -unit),
-      (E - calc.sqrt(v), mx),
-      stroke: varstroke,
-    ),
-    lq.place(
-      E - xunit,
-      -unit * 2.5,
-      $tg(sqrt(var(X)))$,
-      align: right,
-    ),
-    lq.line(
-      (E + calc.sqrt(v), -unit),
-      (E, -unit),
-      tip: tiptoe.stealth,
-      toe: tiptoe.stealth,
-      stroke: colors.green,
-    ),
-    lq.line(
-      (E + calc.sqrt(v), -unit),
-      (E + calc.sqrt(v), mx),
-      stroke: varstroke,
-    ),
-    lq.place(
-      E + xunit,
-      -unit * 2.5,
-      $tg(sqrt(var(X)))$,
-      align: left,
-    ),
-  ))
-}
-
-#diag-dist-discrete(range(15), ..poisson(7.5))
+#dists.Poisson.diag
 
 #exbox(title: "London Bombing Raids")[
   #grid(
@@ -1894,20 +1704,9 @@ Summe vieler kleiner Einflüsse, beispielsweise:
 - Verteilung der in einem Medium diffundierender Moleküle, die in
   einem Punkt konzentriert waren
 
-$
-  F(x) = & 1/(sqrt(2 pi) sigma) integral_(-oo)^x e^(-1/2 ((x - mu)/sigma)^2)
-  dif t #h(5em) & E(X) = & mu
-  #h(5em) & x_(1/2) = & mu \
-  phi(x) = & 1/(sqrt(2 pi) sigma) e^((x - mu)^2/(2 sigma^2)) & E(X^2) = & sigma^2 + mu^2 & var(X) = & sigma^2 \
-  sigma = & "Standardabweichung" \
-$
-$
-  E(X) = & 1/(sqrt(2 pi sigma^2)) integral_(-oo)^(+oo) x e^(- (x - mu)^2/(2
-  sigma^2)) dif x \
-  var(X) = & 1/(sqrt(2 pi sigma^2)) integral_(-oo)^(+oo) (x - mu)^2 e^(- (x - mu)^2/(2 sigma^2)) dif x
-$
+#dists.Normal.mafs
 
-#F-phi-diag(lq.linspace(0, 6, num: 100), ..normal(3, 1))
+#dists.Normal.diag
 
 #exbox(todo[])
 
@@ -2262,18 +2061,9 @@ Wahrscheinlichkeit $p = P(A)$.
 
 $X =$ Anzahl Eintritte von $A$ in $n$ unabhängigen Durchführungen.
 
-$
-  X tilde "Bi"(n, p) space => space P(X=k) = & binom(n, k) p^k (1
-                                                 - p)^(n-k) \
-                                           = & "Anzahl Auswahlen" dot P(k "Eintritte von" A) dot P(n - k "Eintritte von"
-                                                 overline(A)) \
-                                    E(X_i) = & p \
-                                  var(X_i) = & p(1-p) \
-                                      E(X) = & sum_(i=1)^n E(X_i) =n p \
-                                    var(X) = & sum_(i=1)^n var(X_i) =n p (1 - p) \
-$
+#dists.Binomial.mafs
 
-#diag-dist-discrete(range(15), ..binomial(14, .5))
+#dists.Binomial.diag
 
 #exbox(
   title: [Wie gross ist die Wahrscheinlichkeit, dass bei $10$ Würfen eines
@@ -2470,17 +2260,9 @@ Von $N$ Objekten sind $M$ markiert. Daraus werden $n$ Objekte zufällig ausgewä
 
 $X =$ Anzahl markierte Objekte unter den zufällig ausgewählten.
 
-$
-  X tilde "H"(N, M, n) space => space P(X = m) = & (binom(M, m)
-  binom(N - M, n - m))/binom(N, n) = h(m|N;M;n) \
-  = & (binom("Alle Ereignisse" top, "Stichprobenereignisse" top)
-  binom("Alle Ereignisse" bot, "Stichprobenereignisse" bot))/
-  binom("Alle Ereignisse", "Stichprobenereignisse") \
-  E(X) = & n M/N \
-  var(X) = & n M/N (1 - M/N) (N-n)/(N-1) \
-$
+#dists.Hypergeometrisch.mafs
 
-#diag-dist-discrete(range(15), ..hypergeometric(50, 12, 30))
+#dists.Hypergeometrisch.diag
 
 #exbox(
   title: [
@@ -3388,6 +3170,20 @@ Zum testen, ob $x_1, ... , x_n$ eine normalverteilte Stichprobe ist.
   $
 - Funktioniert gut für kleine Stichproben
 - Bestimmung der kritischen Werte $W$ ist nichttrivial: Monte-Carlo-Simulation
+
+= Filtern
+
+#align(center, diagram(
+  spacing: 10em,
+  node((0, 0), [Messung\ \+ Messfehler]),
+  edge("-|>", label: "korrigieren"),
+  node((1, 0), [Systemzustand\ \+ Schätzfehler]),
+  edge("-|>", bend: 20deg, label: "informieren"),
+  edge("<|-", bend: -20deg, label: "vorhersagen"),
+  node((2, 0), [Systemmodell\ \+ Systemfehler]),
+))
+
+#todo[W13A S3..]
 
 = Anhang
 

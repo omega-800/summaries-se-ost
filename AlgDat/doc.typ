@@ -12,6 +12,14 @@
 
 #let exbox = exbox.with(breakable: false)
 
+#let add-num = d => (
+  d
+    .enumerate()
+    .map(((i, e)) => [#align(center + top, text(size: 1.5em, [#{
+        i + 1
+      }]))\ #e])
+)
+
 = Suchbäume
 
 / Multimaps: Ungeordnet, ```java find(k), findAll(k), insert(k,o), remove(e)```
@@ -3254,7 +3262,7 @@ void dfs(Graph<V> graph, Vertex<V> v) {
     [*$tg(->)$*], [back edge],
   ),
 
-  ..(
+  ..add-num((
     diagram(
       bnode((0, 1), [B]),
       edge((1, 0), stroke: colors.darkblue, "<|-"),
@@ -3353,9 +3361,7 @@ void dfs(Graph<V> graph, Vertex<V> v) {
       bbn((2, 1), [D]),
       bbn((4, 1), [E]),
     ),
-  )
-    .enumerate()
-    .map(((i, e)) => [#e\ #align(center, text(size: 1.5em, [#{ i + 1 }]))]),
+  )),
 ))
 
 === Labyrinth
@@ -3530,7 +3536,7 @@ void dfs(Graph<V> graph, Vertex<V> s) {
     [*$tg(->)$*], [back edge],
   ),
 
-  ..(
+  ..add-num((
     diagram(
       nbn((0, 0), $L_0$),
       node(
@@ -3857,9 +3863,7 @@ void dfs(Graph<V> graph, Vertex<V> s) {
       edge(<c>, <d>, stroke: colors.green, "--|>"),
       bbn((4, 1), [D], name: <d>),
     ),
-  )
-    .enumerate()
-    .map(((i, e)) => [#e\ #align(center, text(size: 1.5em, [#{ i + 1 }]))]),
+  )),
 ))
 
 === Eigenschaften
@@ -3976,3 +3980,709 @@ in $O(n + m)$ Zeit zu lösen:
     edge(<c>, <d>, stroke: colors.green, "--|>"),
     bbn((4, 1), [D], name: <d>),
   )
+
+= Gerichtete Graphen
+
+Ein gerichteter Graph (Directed Graph / Digraph) ist ein Graph, dessen Kanten
+alle gerichtet sind.
+
+Ein Digraph $G = (V,E)$ hat die Eigenschaft, dass
+jede Kante nur in eine Richtung geht:
+Kante $(a,b)$ geht von $a$ nach $b$, aber nicht $b$ nach $a$.
+
+Wenn $G$ einfach ist: $m <= n(n-1)$
+
+Wenn In- und Out-Kanten in separaten Adjazenz-Listen sind:
+Laufzeit für Zugriff auf In- und Out-Kanten
+proportional zur Grösse der Listen
+
+/ Scheduling: Kante $(a,b)$ bedeutet, dass Task $a$ terminieren muss bevor Task $b$ gestartet wird
+/ Erreichbarkeit: DFS Baum mit Wurzel $v$: Vertizes erreichbar von $v$ durch gerichtete Pfade
+#todo[W13 S6 diagrams]
+/ Strong connectivity: Jeder Vertex kann alle anderen Vertizes erreichen \
+  #diagram(
+    bnode((0, 0), [A], name: <a>),
+    edge(<c>, "-|>"),
+    edge(<d>, "-|>"),
+    edge(<f>, "-|>"),
+    bnode((4, 0), [G], name: <g>),
+    edge(<a>, "-|>"),
+    edge(<b>, "-|>"),
+    bnode((2, 1), [C], name: <c>),
+    edge(<g>, "-|>"),
+    bnode((2, 2), [D], name: <d>),
+    edge(<e>, "-|>"),
+    edge(<g>, "-|>"),
+    bnode((3, 3), [E], name: <e>),
+    edge(<b>, "-|>"),
+    bnode((0, 4), [F], name: <f>),
+    edge(<d>, "-|>"),
+    edge(<e>, "-|>"),
+    bnode((4, 4), [B], name: <b>),
+    edge(<f>, "-|>"),
+  )
+/ Streng verbundene Komponenten:
+  Maximaler Subgraph, sodass jeder Vertex alle anderen Vertizes im Subgraph erreichen kann
+
+  Laufzeit: $O(n+m)$ mit Tiefensuche, ist aber komplizierter (ähnlich zu
+  Biconnectivity) \
+  #diagram(
+    bnode((0, 0), [A], name: <a>),
+    edge(<c>, "-|>"),
+    edge(<f>, "-|>"),
+    bnode((4, 0), [G], name: <g>),
+    edge(<a>, "-|>"),
+    edge(<b>, "-|>"),
+    bnode((2, 1), [C], name: <c>),
+    edge(<g>, "-|>"),
+    bnode((2, 2), [D], name: <d>),
+    edge(<e>, "-|>"),
+    bnode((3, 3), [E], name: <e>),
+    edge(<b>, "-|>"),
+    bnode((0, 4), [F], name: <f>),
+    edge(<d>, "-|>"),
+    edge(<e>, "-|>"),
+    bnode((4, 4), [B], name: <b>),
+    edge(<f>, "-|>"),
+    node((5, 0), stroke: none, ${A,C,G}$),
+    node((5, 4), stroke: none, ${F, D, E, B}$),
+  )
+
+== Gerichtete Tiefensuche
+
+Wir können die Traversierungs-Algorithmen (DFS und BFS) für Digraphen
+spezialisieren, indem Kanten nur entlang ihrer Richtung traversiert werden.
+Im gerichteten DFS-Algorithmus haben wir vier Typen von Kanten:
+#grid(
+  columns: (1fr, auto),
+  [
+    / Baumkanten (discovery): Kante des Waldes *$td(->)$*
+    / Rückkanten (back): Verbindung zu einem Vorgänger *$tg(->)$*
+    / Vorwärtskanten (forward): Verbindung zu einem Nachfolger im Baum *$to(->)$*
+    / Kreuzungskanten (cross): Alle übrigen Kanten *$->$*
+  ],
+  diagram(
+    bnode((1, 0), [A], name: <a>),
+    edge(<e>, "-|>", stroke: colors.darkblue),
+    edge(<b>, "-|>", stroke: colors.darkblue),
+    edge(<d>, "--|>", stroke: colors.orange),
+    bnode((0, 1), [E], name: <e>),
+    edge(<d>, "-|>"),
+    bnode((2, 1), [B], name: <b>),
+    edge(<d>, "-|>", stroke: colors.darkblue),
+    edge(<c>, "-|>", stroke: colors.darkblue),
+    bnode((1, 2), [D], name: <d>),
+    edge(<c>, "-|>"),
+    bnode((3, 2), [C], name: <c>),
+    edge(<a>, "--|>", stroke: colors.green, bend: -45deg),
+  ),
+)
+Eine gerichtete Tiefensuche beginnt bei einem Vertex $s$ und bestimmt
+die Vertizes, welche von $s$ aus erreichbar sind.
+
+
+
+== Strong Connectivity Algorithmus
+
+#grid(
+  columns: (1fr, auto),
+  [
+    Wähle einen Vertex $v$ in $G$.
+
+    Führe eine Tiefensuche von $v$ in $G$ durch
+    - wenn es einen nicht besuchten Vertex $w$ gibt:\ ```java return false; // NOK```
+
+    $G'$ sei $G$ mit umgekehrten Kanten (Richtungen)
+
+    Führe eine Tiefensuche durch von $v$ in $G'$
+    - wenn es einen nicht besuchten Vertex $w$ gibt:\ ```java return false; // NOK```
+    - sonst: ```java return true; // OK```
+
+    Laufzeit: $O(n+m)$
+  ],
+  grid(
+    columns: 2,
+    $ G $, $ G' $,
+    diagram(
+      bnode((0, 0), [A], name: <a>),
+      edge(<c>, "-|>", stroke: 2pt),
+      edge(<d>, "-|>"),
+      edge(<f>, "-|>"),
+      bnode((4, 0), [G], name: <g>),
+      edge(<a>, "-|>"),
+      edge(<b>, "-|>", stroke: 2pt),
+      bnode((2, 1), [C], name: <c>),
+      edge(<g>, "-|>", stroke: 2pt),
+      bnode((2, 2), [D], name: <d>),
+      edge(<e>, "-|>", stroke: 2pt),
+      edge(<g>, "-|>"),
+      bnode((3, 3), [E], name: <e>),
+      edge(<b>, "-|>"),
+      bnode((0, 4), [F], name: <f>),
+      edge(<d>, "-|>", stroke: 2pt),
+      edge(<e>, "-|>"),
+      bnode((4, 4), [B], name: <b>),
+      edge(<f>, "-|>", stroke: 2pt),
+    ),
+    diagram(
+      bnode((0, 0), [A], name: <a>),
+      edge(<c>, "<|-"),
+      edge(<d>, "<|-"),
+      edge(<f>, "<|-"),
+      bnode((4, 0), [G], name: <g>),
+      edge(<a>, "<|-", stroke: 2pt),
+      edge(<b>, "<|-"),
+      bnode((2, 1), [C], name: <c>),
+      edge(<g>, "<|-", stroke: 2pt),
+      bnode((2, 2), [D], name: <d>),
+      edge(<e>, "<|-"),
+      edge(<g>, "<|-", stroke: 2pt),
+      bnode((3, 3), [E], name: <e>),
+      edge(<b>, "<|-", stroke: 2pt),
+      bnode((0, 4), [F], name: <f>),
+      edge(<d>, "<|-", stroke: 2pt),
+      edge(<e>, "<|-"),
+      bnode((4, 4), [B], name: <b>),
+      edge(<f>, "<|-", stroke: 2pt),
+    ),
+  ),
+)
+
+
+== Transitiver Abschluss
+
+#grid(
+  columns: 2,
+  grid.cell(rowspan: 2)[
+
+    Gegeben ist ein Digraph $G$: der transitive Abschluss von $G$ ist
+    der Digraph $G^*$, sodass $G^*$ die gleichen Vertizes wie $G$ hat und wenn $G$ einen gerichteten Pfad
+    von $u$ nach $v$ hat ($u != v$), dass $G^*$ eine gerichtete Kante von $u$ nach
+    $v$ hat.
+
+    Der transitive Abschluss stellt die gesamte Erreichbarkeitsinformation über
+    einen Digraph zur Verfügung.
+
+  ],
+  diagram(
+    spacing: (2em, 1em),
+    bnode((0, 0), [B], name: <b>),
+    edge(<c>, "-|>"),
+    edge(<d>, "-|>"),
+    bnode((1, 0), [D], name: <d>),
+    edge(<e>, "-|>"),
+    bnode((2, 0), [E], name: <e>),
+    bnode((0, 2), [A], name: <a>),
+    edge(<c>, "-|>"),
+    bnode((1, 2), [C], name: <c>),
+    edge(<d>, "-|>"),
+    nbn((2, 2), $G$),
+  ),
+  diagram(
+    spacing: (2em, 1em),
+    bnode((0, 0), [B], name: <b>),
+    edge(<c>, "-|>"),
+    edge(<d>, "-|>"),
+    edge(<e>, "-|>", bend: 45deg, stroke: colors.darkblue),
+    bnode((1, 0), [D], name: <d>),
+    edge(<e>, "-|>"),
+    bnode((2, 0), [E], name: <e>),
+    bnode((0, 2), [A], name: <a>),
+    edge(<d>, "-|>", stroke: colors.darkblue),
+    edge(<e>, "-|>", stroke: colors.darkblue),
+    edge(<c>, "-|>"),
+    bnode((1, 2), [C], name: <c>),
+    edge(<e>, "-|>", stroke: colors.darkblue),
+    edge(<d>, "-|>"),
+    nbn((2, 2), $G^*$),
+  ),
+)
+
+/ Berechnung: Tiefensuche, beginnend bei jedem Vertex $O(n(n+m))$ oder
+  Floyd-Warshall Algorithmus (Dynamische Programmierung)
+
+=== Floyd-Warshall Algorithmus
+
+/ Idee:
+  + Nummerierung der Vertizes: $1, 2, ..., n$
+  + beachte nur Pfade mit Vertizes $1, 2, ..., k$ als Zwischenvertex \
+    #diagram(
+      spacing: 2em,
+      bnode((0, 0), [i], name: <i>),
+      edge(
+        <j>,
+        "--|>",
+        label: [
+          Enthält nur Vertizes $1,...,k$ (füge diese Kante hinzu)
+        ],
+        label-side: left,
+      ),
+      edge(
+        <k>,
+        "-|>",
+        label: [
+          Enthält nur Vertizes $1,...,k-1$
+        ],
+        label-side: right,
+      ),
+      bnode((2, 1), [j], name: <j>),
+      bnode((1, 2), [k], name: <k>),
+      edge(
+        <j>,
+        "-|>",
+        label: [
+          Enthält nur Vertizes $1,...,k-1$
+        ],
+        label-side: right,
+      ),
+    )
+
+#todo[W13 S13 code]
+
+#todo[
+  Floyd-Warshall's Algorithmus nummeriert die Vertizes von $G$ als
+  $v_1 , ..., v_n$ und berechnet eine Serie von Digraphen $G_0, ..., G_n$
+  - $G_0 = G$
+  - $G_k$ hat eine gerichtete Kante $(v_i, v_j)$, falls $G$ einen gerichteten
+    Pfad von $v_i$ nach $v_j$ mit Zwischenvertex aus der Menge ${v_1 , ..., v_k}$ hat
+  Es gilt: $G_n = G^*$
+
+  In der Phase $k$, Digraph $G_k$ ist aus
+  $G_(k −1)$ berechnet
+
+  Laufzeit: $O(n^3)$
+
+  Annahme: ```java areAdjacent(from, to)```
+  mit $O(1)$ (d.h. Adjazenz-Matrix)
+]
+#exbox(grid(
+  columns: (1fr, 1fr, 1fr, 1fr),
+  align: center,
+  ..add-num((
+    diagram(
+      spacing: 2em,
+      nbn((0, -.5), $v_2$),
+      nbn((1, -.5), $v_6$),
+      nbn((2, -.5), $v_7$),
+      nbn((2, 1.4), $v_5$),
+      nbn((0, 2.4), $v_4$),
+      nbn((1, 2.4), $v_1$),
+      nbn((0.5, 1), $v_3$),
+
+      bnode((0, 0), [S], name: <s>),
+      bnode((0, 2), [O], name: <o>),
+      edge(<d>, "-|>", bend: 20deg),
+      bnode((1, 0), [J], name: <j>),
+      edge(<s>, "-|>"),
+      edge(<b>, "-|>", bend: 20deg),
+      edge(<d>, "-|>"),
+      edge(<m>, "-|>"),
+      bnode((2, 0), [B], name: <b>),
+      edge(<j>, "-|>", bend: 20deg),
+      edge(<m>, "-|>"),
+      bnode((1, 2), [L], name: <l>),
+      edge(<o>, "-|>"),
+      bnode((0, 1), [D], name: <d>),
+      edge(<s>, "-|>"),
+      edge(<l>, "-|>"),
+      edge(<o>, "-|>", bend: 20deg),
+      bnode((2, 1), [M], name: <m>),
+      edge(<d>, "-|>", bend: -25deg),
+      edge(<l>, "-|>"),
+    ),
+    diagram(
+      spacing: 2em,
+      nbn((0, -.5), $v_2$),
+      nbn((1, -.5), $v_6$),
+      nbn((2, -.5), $v_7$),
+      nbn((2, 1.4), $v_5$),
+      nbn((0, 2.4), $v_4$),
+      nbn((1, 2.4), $v_1$),
+      nbn((0.5, 1), $v_3$),
+
+      bnode((0, 0), [S], name: <s>),
+      bnode((0, 2), [O], name: <o>),
+      edge(<d>, "-|>", bend: 20deg),
+      bnode((1, 0), [J], name: <j>),
+      edge(<s>, "-|>"),
+      edge(<b>, "-|>", bend: 20deg),
+      edge(<d>, "-|>"),
+      edge(<m>, "-|>"),
+      bnode((2, 0), [B], name: <b>),
+      edge(<j>, "-|>", bend: 20deg),
+      edge(<m>, "-|>"),
+      bnode((1, 2), [L], name: <l>, stroke: colors.red),
+      edge(<o>, "-|>"),
+      bnode((0, 1), [D], name: <d>),
+      edge(<s>, "-|>"),
+      edge(<l>, "-|>"),
+      edge(<o>, "-|>", bend: 20deg),
+      bnode((2, 1), [M], name: <m>),
+      edge(<d>, "-|>", bend: -25deg),
+      edge(<l>, "-|>"),
+      edge(<o>, "-|>", stroke: colors.red, bend: -20deg),
+    ),
+    diagram(
+      spacing: 2em,
+      nbn((0, -.5), $v_2$),
+      nbn((1, -.5), $v_6$),
+      nbn((2, -.5), $v_7$),
+      nbn((2, 1.4), $v_5$),
+      nbn((0, 2.4), $v_4$),
+      nbn((1, 2.4), $v_1$),
+      nbn((0.5, 1), $v_3$),
+
+      bnode((0, 0), [S], name: <s>, stroke: colors.red),
+      bnode((0, 2), [O], name: <o>),
+      edge(<d>, "-|>", bend: 20deg),
+      bnode((1, 0), [J], name: <j>),
+      edge(<s>, "-|>"),
+      edge(<b>, "-|>", bend: 20deg),
+      edge(<d>, "-|>"),
+      edge(<m>, "-|>"),
+      bnode((2, 0), [B], name: <b>),
+      edge(<j>, "-|>", bend: 20deg),
+      edge(<m>, "-|>"),
+      bnode((1, 2), [L], name: <l>),
+      edge(<o>, "-|>"),
+      bnode((0, 1), [D], name: <d>),
+      edge(<s>, "-|>"),
+      edge(<l>, "-|>"),
+      edge(<o>, "-|>", bend: 20deg),
+      bnode((2, 1), [M], name: <m>),
+      edge(<d>, "-|>", bend: -25deg),
+      edge(<l>, "-|>"),
+      edge(<o>, "-|>", bend: -20deg),
+    ),
+    diagram(
+      spacing: 2em,
+      nbn((0, -.5), $v_2$),
+      nbn((1, -.5), $v_6$),
+      nbn((2, -.5), $v_7$),
+      nbn((2, 1.4), $v_5$),
+      nbn((0, 2.4), $v_4$),
+      nbn((1, 2.4), $v_1$),
+      nbn((0.5, 1), $v_3$),
+
+      bnode((0, 0), [S], name: <s>),
+      bnode((0, 2), [O], name: <o>),
+      edge(<s>, "-|>", stroke: colors.red, bend: 45deg),
+      edge(<l>, "-|>", stroke: colors.red, bend: -20deg),
+      edge(<d>, "-|>", bend: 20deg),
+      bnode((1, 0), [J], name: <j>),
+      edge(<o>, "-|>", stroke: colors.red, bend: 20deg),
+      edge(<l>, "-|>", stroke: colors.red),
+      edge(<s>, "-|>"),
+      edge(<b>, "-|>", bend: 20deg),
+      edge(<d>, "-|>"),
+      edge(<m>, "-|>"),
+      bnode((2, 0), [B], name: <b>),
+      edge(<j>, "-|>", bend: 20deg),
+      edge(<m>, "-|>"),
+      bnode((1, 2), [L], name: <l>),
+      edge(<o>, "-|>", bend: -20deg),
+      bnode((0, 1), [D], name: <d>, stroke: colors.red),
+      edge(<s>, "-|>"),
+      edge(<l>, "-|>"),
+      edge(<o>, "-|>", bend: 20deg),
+      bnode((2, 1), [M], name: <m>),
+      edge(<s>, "-|>", stroke: colors.red),
+      edge(<d>, "-|>", bend: -25deg),
+      edge(<l>, "-|>"),
+      edge(<o>, "-|>", bend: -20deg),
+    ),
+    diagram(
+      spacing: 2em,
+      nbn((0, -.5), $v_2$),
+      nbn((1, -.5), $v_6$),
+      nbn((2, -.5), $v_7$),
+      nbn((2, 1.4), $v_5$),
+
+      nbn((0, 2.4), $v_4$),
+      nbn((1, 2.4), $v_1$),
+      nbn((0.5, 1), $v_3$),
+
+      bnode((0, 0), [S], name: <s>),
+      bnode((0, 2), [O], name: <o>, stroke: colors.red),
+      edge(<s>, "-|>", bend: 45deg),
+      edge(<l>, "-|>", bend: -20deg),
+      edge(<d>, "-|>", bend: 20deg),
+      bnode((1, 0), [J], name: <j>),
+      edge(<o>, "-|>", bend: 20deg),
+      edge(<l>, "-|>"),
+      edge(<s>, "-|>"),
+      edge(<b>, "-|>", bend: 20deg),
+      edge(<d>, "-|>"),
+      edge(<m>, "-|>"),
+      bnode((2, 0), [B], name: <b>),
+      edge(<j>, "-|>", bend: 20deg),
+      edge(<m>, "-|>"),
+      bnode((1, 2), [L], name: <l>),
+      edge(<o>, "-|>", bend: -20deg),
+      edge(<s>, "-|>", stroke: colors.red, bend: -20deg),
+      edge(<d>, "-|>", stroke: colors.red, bend: 20deg),
+      bnode((0, 1), [D], name: <d>),
+      edge(<s>, "-|>"),
+      edge(<l>, "-|>", bend: 20deg),
+      edge(<o>, "-|>", bend: 20deg),
+      bnode((2, 1), [M], name: <m>),
+      edge(<s>, "-|>"),
+      edge(<d>, "-|>", bend: -25deg),
+      edge(<l>, "-|>"),
+      edge(<o>, "-|>", bend: -20deg),
+    ),
+    diagram(
+      spacing: 2em,
+      nbn((0, -.5), $v_2$),
+      nbn((1, -.5), $v_6$),
+      nbn((2, -.5), $v_7$),
+      nbn((2, 1.4), $v_5$),
+
+      nbn((0, 2.4), $v_4$),
+      nbn((1, 2.4), $v_1$),
+      nbn((0.5, 1), $v_3$),
+
+      bnode((0, 0), [S], name: <s>),
+      bnode((0, 2), [O], name: <o>),
+      edge(<s>, "-|>", bend: 45deg),
+      edge(<l>, "-|>", bend: -20deg),
+      edge(<d>, "-|>", bend: 20deg),
+      bnode((1, 0), [J], name: <j>),
+      edge(<o>, "-|>", bend: 20deg),
+      edge(<l>, "-|>"),
+      edge(<s>, "-|>"),
+      edge(<b>, "-|>", bend: 20deg),
+      edge(<d>, "-|>"),
+      edge(<m>, "-|>"),
+      bnode((2, 0), [B], name: <b>),
+      edge(<s>, "-|>", stroke: colors.red, bend: -45deg),
+      edge(<o>, "-|>", stroke: colors.red),
+      edge(<d>, "-|>", stroke: colors.red),
+      edge(<m>, "-|>", stroke: colors.red),
+      edge(<j>, "-|>", bend: 20deg),
+      edge(<m>, "-|>"),
+      bnode((1, 2), [L], name: <l>),
+      edge(<o>, "-|>", bend: -20deg),
+      edge(<s>, "-|>", bend: -20deg),
+      edge(<d>, "-|>", bend: 20deg),
+      bnode((0, 1), [D], name: <d>),
+      edge(<s>, "-|>"),
+      edge(<l>, "-|>", bend: 20deg),
+      edge(<o>, "-|>", bend: 20deg),
+      bnode((2, 1), [M], name: <m>, stroke: colors.red),
+      edge(<s>, "-|>"),
+      edge(<d>, "-|>", bend: -25deg),
+      edge(<l>, "-|>"),
+      edge(<o>, "-|>", bend: -20deg),
+    ),
+    diagram(
+      spacing: 2em,
+      nbn((0, -.5), $v_2$),
+      nbn((1, -.5), $v_6$),
+      nbn((2, -.5), $v_7$),
+      nbn((2, 1.4), $v_5$),
+
+      nbn((0, 2.4), $v_4$),
+      nbn((1, 2.4), $v_1$),
+      nbn((0.5, 1), $v_3$),
+
+      bnode((0, 0), [S], name: <s>),
+      bnode((0, 2), [O], name: <o>),
+      edge(<s>, "-|>", bend: 45deg),
+      edge(<l>, "-|>", bend: -20deg),
+      edge(<d>, "-|>", bend: 20deg),
+      bnode((1, 0), [J], name: <j>, stroke: colors.red),
+      edge(<o>, "-|>", bend: 20deg),
+      edge(<l>, "-|>"),
+      edge(<s>, "-|>"),
+      edge(<b>, "-|>", bend: 20deg),
+      edge(<d>, "-|>"),
+      edge(<m>, "-|>"),
+      bnode((2, 0), [B], name: <b>),
+      edge(<s>, "-|>", bend: -45deg),
+      edge(<o>, "-|>"),
+      edge(<d>, "-|>"),
+      edge(<m>, "-|>"),
+      edge(<j>, "-|>", bend: 20deg),
+      edge(<m>, "-|>"),
+      bnode((1, 2), [L], name: <l>),
+      edge(<o>, "-|>", bend: -20deg),
+      edge(<s>, "-|>", bend: -20deg),
+      edge(<d>, "-|>", bend: 20deg),
+      bnode((0, 1), [D], name: <d>),
+      edge(<s>, "-|>"),
+      edge(<l>, "-|>", bend: 20deg),
+      edge(<o>, "-|>", bend: 20deg),
+      bnode((2, 1), [M], name: <m>),
+      edge(<s>, "-|>"),
+      edge(<d>, "-|>", bend: -25deg),
+      edge(<l>, "-|>"),
+      edge(<o>, "-|>", bend: -20deg),
+    ),
+    diagram(
+      spacing: 2em,
+      nbn((0, -.5), $v_2$),
+      nbn((1, -.5), $v_6$),
+      nbn((2, -.5), $v_7$),
+      nbn((2, 1.4), $v_5$),
+
+      nbn((0, 2.4), $v_4$),
+      nbn((1, 2.4), $v_1$),
+      nbn((0.5, 1), $v_3$),
+
+      bnode((0, 0), [S], name: <s>),
+      bnode((0, 2), [O], name: <o>),
+      edge(<s>, "-|>", bend: 45deg),
+      edge(<l>, "-|>", bend: -20deg),
+      edge(<d>, "-|>", bend: 20deg),
+      bnode((1, 0), [J], name: <j>),
+      edge(<o>, "-|>", bend: 20deg),
+      edge(<l>, "-|>"),
+      edge(<s>, "-|>"),
+      edge(<b>, "-|>", bend: 20deg),
+      edge(<d>, "-|>"),
+      edge(<m>, "-|>"),
+      bnode((2, 0), [B], name: <b>, stroke: colors.red),
+      edge(<s>, "-|>", bend: -45deg),
+      edge(<o>, "-|>"),
+      edge(<d>, "-|>"),
+      edge(<m>, "-|>"),
+      edge(<j>, "-|>", bend: 20deg),
+      edge(<m>, "-|>"),
+      bnode((1, 2), [L], name: <l>),
+      edge(<o>, "-|>", bend: -20deg),
+      edge(<s>, "-|>", bend: -20deg),
+      edge(<d>, "-|>", bend: 20deg),
+      bnode((0, 1), [D], name: <d>),
+      edge(<s>, "-|>"),
+      edge(<l>, "-|>", bend: 20deg),
+      edge(<o>, "-|>", bend: 20deg),
+      bnode((2, 1), [M], name: <m>),
+      edge(<s>, "-|>"),
+      edge(<d>, "-|>", bend: -25deg),
+      edge(<l>, "-|>"),
+      edge(<o>, "-|>", bend: -20deg),
+    ),
+  ))
+))
+
+== DAG's und topologische Ordnung
+
+#grid(
+  columns: 2,
+  grid.cell(rowspan: 2)[
+    Ein gerichteter azyklischer Graph (Directed Acyclic Graph (DAG)) ist ein Digraph, der keine gerichtete
+    Zyklen enthält.
+
+    Eine topologische Ordnung eines Digraphs ist definiert durch die
+    Nummerierung: $v_1 , ..., v_n$ der Vertizes, sodass für jede Kante
+    $(v_i , v_j)$ gilt: $i < j$
+
+    Beispiel: in einem Task-Scheduling Digraphen bestimmt die
+    topologische Ordnung die Task-Sequenz mit Präzedenzbedingung
+
+    / Theorem: Ein Digraph erlaubt nur dann eine topologische Ordnung, wenn es sich um einen DAG handelt.
+  ],
+  diagram(
+    spacing: (2em, 1em),
+    bnode((0, 0), [B], name: <b>),
+    edge(<c>, "-|>"),
+    edge(<d>, "-|>"),
+    bnode((1, 0), [D], name: <d>),
+    edge(<e>, "-|>"),
+    bnode((2, 0), [E], name: <e>),
+    bnode((0, 2), [A], name: <a>),
+    edge(<c>, "-|>"),
+    bnode((1, 2), [C], name: <c>),
+    edge(<d>, "-|>"),
+    nbn((2, 2), [DAG\ $G$]),
+  ),
+  diagram(
+    spacing: (2em, 1em),
+    bnode((0, 0), [B], name: <b>),
+    edge(<c>, "-|>"),
+    edge(<d>, "-|>"),
+    bnode((1, 0), [D], name: <d>),
+    edge(<e>, "-|>"),
+    bnode((2, 0), [E], name: <e>),
+    bnode((0, 2), [A], name: <a>),
+    edge(<c>, "-|>"),
+    bnode((1, 2), [C], name: <c>),
+    edge(<d>, "-|>"),
+    nbn((2, 2), box(width: 6em)[Topological\ ordering\ of $G$]),
+    nbn((0, -.75), $v_1$),
+    nbn((1, -.75), $v_4$),
+    nbn((2, -.75), $v_5$),
+    nbn((0, 2.75), $v_2$),
+    nbn((1, 2.75), $v_3$),
+  ),
+)
+
+=== Topologische Sortierung
+
+Nummeriere Vertizes, sodass für $(u,v)$ in $E$ gilt: $u < v$
+
+Laufzeit: $O(n + m)$
+
+#todo[W13 S23..25]
+
+#let topodiag = s => {
+  let nr = (p, n) => if s > n {
+    nbn(p, box(
+      inset: 2pt,
+      fill: if s == n + 1 {
+        colors-l.purple
+      },
+      $#(9 - n)$,
+    ))
+  }
+  diagram(
+    spacing: 1.5em,
+    bnode((1, 0), [A], name: <a>),
+    edge(<g>, "-|>"),
+    edge(<b>, "-|>", stroke: if s > 0 and s < 8 { 2pt } else { 1pt }),
+    bnode((2, 0), [I], name: <i>),
+    edge(<g>, "-|>"),
+    edge(<h>, "-|>"),
+    bnode((0, 1), [B], name: <b>),
+    edge(<g>, "-|>", stroke: if s > 4 and s < 7 { 2pt } else { 1pt }),
+    edge(<e>, "-|>", stroke: if s > 2 and s < 5 { 2pt } else { 1pt }),
+    edge(<c>, "-|>", stroke: if s > 0 and s < 3 { 2pt } else { 1pt }),
+    bnode((1.5, 1), [G], name: <g>),
+    edge(<h>, "-|>", stroke: if s == 5 { 2pt } else { 1pt }),
+    bnode((3, 1), [H], name: <h>),
+    edge(<f>, "-|>"),
+    edge(<d>, "-|>"),
+    bnode((1, 2), [E], name: <e>),
+    edge(<f>, "-|>", stroke: if s == 3 { 2pt } else { 1pt }),
+    bnode((2, 2), [F], name: <f>),
+    edge(<d>, "-|>"),
+    bnode((0, 3), [C], name: <c>),
+    edge(<d>, "-|>", stroke: if s == 1 { 2pt } else { 1pt }),
+    bnode((3, 3), [D], name: <d>),
+    if s == 0 {
+      nbn((0.5, 0), box(
+        inset: 2pt,
+        fill: colors-l.purple,
+        $v$,
+      ))
+    },
+    nr((3, 3.5), 0),
+    nr((0, 3.5), 1),
+    nr((2, 2.5), 2),
+    nr((1, 2.5), 3),
+    nr((3, 0.5), 4),
+    nr((1.5, 1.5), 5),
+    nr((0, 0.5), 6),
+    nr((1, -.5), 7),
+    nr((2, -.5), 8),
+  )
+}
+
+#exbox(grid(
+  columns: (1fr, 1fr, 1fr, 1fr), align: center, ..add-num(
+    range(10).map(
+      topodiag,
+    ),
+  )
+))

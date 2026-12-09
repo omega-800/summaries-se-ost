@@ -3,7 +3,7 @@
 #import "@preview/lilaq:0.6.0" as lq
 // TODO: migrate to 0.6.0
 #import "@preview/fletcher:0.5.8" as fletcher: node
-#import "@preview/chronos:0.2.1"
+#import "@preview/chronos:0.2.1" as chronos: _sync
 #import "@preview/finite:0.5.0"
 #import "@preview/suiji:0.5.1"
 #import "@preview/wrap-it:0.1.1" as wrap-it: wrap-content
