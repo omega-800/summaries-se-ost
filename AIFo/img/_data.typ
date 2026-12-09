@@ -18,6 +18,22 @@
 #let _irisy = _iris.data.map(p => p.at(3))
 #let _irpts = _irisx.zip(_irisy)
 
+#let _squares = (
+  (0, 0),
+  (0, 1),
+  (1, 0),
+  (1, 1),
+  (5, 0),
+  (5, 1),
+  (6, 0),
+  (6, 1),
+  (2.5, 4),
+  (2.5, 5),
+  (3.5, 4),
+  (3.5, 5),
+)
+#let _pts2 = ((1, 3), (1, 2), (1, 1), (2, 2), (2, 1), (3, 1))
+
 #let WCSS = math.op("WCSS")
 
 #let zscore(a) = {

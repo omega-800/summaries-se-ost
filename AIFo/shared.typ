@@ -1230,7 +1230,7 @@ Expected test error splits into three parts:
 #let optx = xse.at(_pos)
 #let opty = ysv.at(_pos)
 #align(center, {
-  pad(left: 3cm, diagram2dnx(
+  pad(left: 3cm, top: 1em, bottom: 1em, diagram2dnx(
     width: 10cm,
     legend: (position: (100%, 0pt)),
     ylim: (0, 20),
@@ -2517,88 +2517,6 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
 #let _i2pts = w10-pts
 #let _i2col = _i2labs.map(l => color-cycle.at(l))
 
-// Batch decision-region mesh. Fits/evaluates the whole grid in ONE predict call
-// (instead of one call per mesh point) and returns a 2D class array for colormesh.
-#let meshgrid(fitted, gxr, gyr, n) = {
-  let gx = lq.linspace(gxr.at(0), gxr.at(1), num: n)
-  let gy = lq.linspace(gyr.at(0), gyr.at(1), num: n)
-  let pts = ()
-  for y in gy {
-    for x in gx { pts.push((x, y)) }
-  }
-  let preds = (fitted.predict)(pts)
-  (gx, gy, range(n).map(j => preds.slice(j * n, (j + 1) * n)))
-}
-#let w12-class-pane(model, xarr, yarr, title, xl, yl, gxr, gyr) = {
-  let fitted = (model.fit)(_i2pts, _i2labs)
-  let (gx, gy, z) = meshgrid(fitted, gxr, gyr, 30)
-  diagram2dbx(
-    width: 11em,
-    height: 9em,
-    xlabel: xl,
-    ylabel: yl,
-    title: title,
-    lq.colormesh(
-      gx,
-      gy,
-      z,
-      map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
-      min: 0,
-      max: 2,
-      z-index: 1,
-    ),
-    lq.scatter(xarr, yarr, size: 3.5pt, color: _i2col),
-  )
-}
-
-// One-vs-rest logistic mesh. Fits the 3 binary models ONCE and batch-evaluates
-// predict-proba over the whole grid (previously: 3 fits PER mesh point).
-#let w12-ovr-mesh(gxr, gyr, n) = {
-  let gx = lq.linspace(gxr.at(0), gxr.at(1), num: n)
-  let gy = lq.linspace(gyr.at(0), gyr.at(1), num: n)
-  let pts = ()
-  for y in gy {
-    for x in gx { pts.push((x, y)) }
-  }
-  let fitted = range(3).map(c => {
-    let yb = _i2labs.map(v => if v == c { 1.0 } else { 0.0 })
-    (mltyp.logistic-regression().fit)(_i2pts, yb)
-  })
-  let probas = fitted.map(m => (m.predict-proba)(pts))
-  let preds = range(pts.len()).map(i => {
-    let best = 0
-    let bp = -1.0
-    for c in range(3) {
-      let p = probas.at(c).at(i)
-      if p > bp {
-        bp = p
-        best = c
-      }
-    }
-    best
-  })
-  (gx, gy, range(n).map(j => preds.slice(j * n, (j + 1) * n)))
-}
-#let w12-ovr-pane(xarr, yarr, title, xl, yl, gxr, gyr) = {
-  let (gx, gy, z) = w12-ovr-mesh(gxr, gyr, 30)
-  diagram2dbx(
-    width: 11em,
-    height: 9em,
-    xlabel: xl,
-    ylabel: yl,
-    title: title,
-    lq.colormesh(
-      gx,
-      gy,
-      z,
-      map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
-      min: 0,
-      max: 2,
-      z-index: 1,
-    ),
-    lq.scatter(xarr, yarr, size: 3.5pt, color: _i2col),
-  )
-}
 #let _ab-pts = (
   (1.0, 2.0, 1),
   (2.0, 8.0, 1),
@@ -3541,11 +3459,11 @@ center with probability proportional to its squared distance to the nearest exis
 / n_init: number of complete runs from different initial centers. Each run repeats
   assignment and updating; keep the result with the lowest WCSS.
 
-#image("img/w11kpp.svg")
+#align(center, image("img/w11kpp.svg"))
 
 === Scaling
 
-#image("img/w11scale.svg")
+#align(center, image("img/w11scale.svg"))
 
 === scikit-learn
 
@@ -3574,57 +3492,17 @@ K in k-means is not k in KNN
 / k in KNN: how many labeled neighbors vote on one prediction
 / K in k-means: how many groups we split the data into
 
-#image("img/w11ck.svg")
+#align(center, image("img/w11ck.svg"))
 
 === Elbow
 
 The elbow: the $K$ after which an extra cluster
 buys little.
 
-#exbox[
-  #{
-    let sq = _squares
-    let px = sq.map(p => p.at(0))
-    let py = sq.map(p => p.at(1))
-    let km5 = mltyp.k-means(sq, 5, rng: suiji.gen-rng-f(55)).at(1)
-    let col5 = km5.labels.map(l => color-cycle.at(l))
-    let Ks = range(1, 6)
-    let wv = Ks.map(k => {
-      mltyp.k-means(sq, k, rng: suiji.gen-rng-f(60 + k)).at(1).inertia
-    })
-    let left = diagram2dbx(
-      width: 10em,
-      height: 10em,
-      title: $K=5$,
-      xaxis: (lim: (-1, 7), ticks: range(7), subticks: none, label: $x_1$),
-      yaxis: (lim: (-1, 6), ticks: range(6), subticks: none, label: $x_2$),
-      lq.scatter(px, py, size: 1em, color: col5),
-    )
-    let right = diagram2d(
-      width: 20em,
-      height: 12em,
-      xlabel: $K$,
-      ylabel: $WCSS$,
-      xaxis: (lim: (0, 5.5), ticks: auto),
-      lq.plot(Ks, wv, stroke: colors.darkblue),
-      lq.scatter(
-        (3,),
-        (wv.at(2),),
-        label: [elbow],
-        color: colors.red,
-        size: 1em,
-      ),
-    )
-    grid(
-      columns: (1fr, 2fr),
-      align: center,
-      left, right,
-    )
-  }
-  - K = 3 is a sensible choice: WCSS falls sharply up to this point. WCSS drops from 99 to 6.
-  - Increasing K from 3 to 4 or 5 reduces WCSS by only 1 per added cluster.
-  - The smallest WCSS would pick K = 12 (WCSS 0).
-]
+#align(center, image("img/w11elbow.svg"))
+- K = 3 is a sensible choice: WCSS falls sharply up to this point. WCSS drops from 99 to 6.
+- Increasing K from 3 to 4 or 5 reduces WCSS by only 1 per added cluster.
+- The smallest WCSS would pick K = 12 (WCSS 0).
 
 #todo[
   What if there is no clear elbow?
@@ -3697,7 +3575,7 @@ $
 
 === Elbow vs silhouette
 
-#image("img/w11es.svg")
+#align(center, image("img/w11es.svg"))
 
 / The two criteria pick different $K$: the WCSS curve has its elbow at $K = 3$,
   while the silhouette score peaks at $K = 4$. Both are heuristics. Find a
@@ -3706,7 +3584,7 @@ $
 
 === Limits of k-means
 
-#image("img/w11lim.svg")
+#align(center, image("img/w11lim.svg"))
 
 [The moons become one cluster each: k-means cuts each crescent in half.
 The small clouds get absorbed: k-means merges them into one cluster instead
@@ -3796,7 +3674,7 @@ Idea: classify data by asking yes/no questions.
 - With two features, leaf regions are rectangles. With more features, they are higher-dimensional regions.
 
 #todo[W12A S9 diagram]
-#image("img/s9.svg")
+#align(center, image("img/s9.svg"))
 
 === Impurity
 
@@ -3917,11 +3795,11 @@ data in that leaf. The predicted class has the largest count. The probability ve
 
 #todo[W12A S25]
 #todo[W12A S25 diagrams]
-#image("img/s25w12.svg")
+#align(center, image("img/s25w12.svg"))
 
 #todo[W12A S26..28]
 #todo[W12A S27 diagram]
-#image("img/w12leaf.svg")
+#align(center, image("img/w12leaf.svg"))
 
 === Standardization
 
@@ -4039,7 +3917,7 @@ E.g. Petal width ≤ 0.8 cm and petal width ≤ 8 mm separate exactly the same f
 
 #todo[W12A S32]
 #todo[W12A S32 diagrams]
-#image("img/s32.svg")
+#align(center, image("img/s32.svg"))
 
 === Pruning
 
@@ -4234,7 +4112,7 @@ Bagging can reduce prediction variance by averaging trees trained on different s
 
 #todo[W12B S14..16]
 #todo[W12B S14 diagram]
-#image("img/w12rfavg.svg")
+#align(center, image("img/w12rfavg.svg"))
 
 == Random forests
 
@@ -4248,7 +4126,7 @@ With random forest every split chooses from a random subset of features
 
 #todo[W12B S17]
 #todo[W12B S17 diagram]
-#image("img/s17.svg")
+#align(center, image("img/s17.svg"))
 
 == Boosting
 
@@ -4294,48 +4172,7 @@ Instance weights affect training. Predictor weights affect the final vote.
   )
 }
 #todo[W12B S27 diagram]
-#{
-  let w = (0.85, 1.30, 1.85)
-  let score = (x1, x2) => (
-    (if x1 < 2.5 { w.at(0) } else { -w.at(0) })
-      + (if x2 > 6.5 { w.at(1) } else { -w.at(1) })
-      + (if x1 < 7.75 { w.at(2) } else { -w.at(2) })
-  )
-  let zf = (xi, yi) => if score(xi, yi) > 0 { 1.0 } else { 0.0 }
-  diagram2dbx(
-    width: 12em,
-    height: 10em,
-    xlabel: "$x_1$",
-    ylabel: "$x_2$",
-    xaxis: (lim: (0, 10), ticks: auto),
-    yaxis: (lim: (0, 10), ticks: auto),
-    lq.colormesh(
-      lq.linspace(0, 10, num: 60),
-      lq.linspace(0, 10, num: 60),
-      zf,
-      map: (
-        colors.green.transparentize(55%),
-        colors.purple.transparentize(55%),
-      ),
-      min: 0,
-      max: 1,
-      z-index: 1,
-    ),
-    lq.line((2.5, 0), (2.5, 10), stroke: colors.red + 1pt),
-    lq.line((0, 6.5), (10, 6.5), stroke: colors.red + 1pt),
-    lq.line((7.75, 0), (7.75, 10), stroke: colors.red + 1pt),
-    lq.place(1.2, 3.0, text(size: 0.7em)[+4.00]),
-    lq.place(1.2, 8.5, text(size: 0.7em)[+1.40]),
-    lq.place(5.0, 3.0, text(size: 0.7em)[-0.30]),
-    lq.place(5.0, 8.5, text(size: 0.7em)[+2.30]),
-    lq.place(8.8, 3.0, text(size: 0.7em)[-4.00]),
-    lq.place(8.8, 8.5, text(size: 0.7em)[-1.40]),
-    lq.place(5.0, 8.0, text(size: 1.2em)[★]),
-  )
-  align(center, text(
-    size: 0.8em,
-  )[decision score = #text(colors.purple)[triangle] − #text(colors.green)[square]; ★ → triangle (+2.30)])
-}
+#align(center, image("img/w12s27.svg"))
 
 === Comparison with bagging
 

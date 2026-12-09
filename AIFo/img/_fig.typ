@@ -582,3 +582,89 @@
     legend: (position: right),
   )
 }
+
+// W12B S27: AdaBoost decision-score regions with three stumps.
+#let fig-w12s27() = {
+  let w = (0.85, 1.30, 1.85)
+  let score = (x1, x2) => (
+    (if x1 < 2.5 { w.at(0) } else { -w.at(0) })
+      + (if x2 > 6.5 { w.at(1) } else { -w.at(1) })
+      + (if x1 < 7.75 { w.at(2) } else { -w.at(2) })
+  )
+  let zf = (xi, yi) => if score(xi, yi) > 0 { 1.0 } else { 0.0 }
+  diagram2dbx(
+    width: 12em,
+    height: 10em,
+    xlabel: "$x_1$",
+    ylabel: "$x_2$",
+    xaxis: (lim: (0, 10), ticks: auto),
+    yaxis: (lim: (0, 10), ticks: auto),
+    lq.colormesh(
+      lq.linspace(0, 10, num: 60),
+      lq.linspace(0, 10, num: 60),
+      zf,
+      map: (
+        colors.green.transparentize(55%),
+        colors.purple.transparentize(55%),
+      ),
+      min: 0,
+      max: 1,
+      z-index: 1,
+    ),
+    lq.line((2.5, 0), (2.5, 10), stroke: colors.red + 1pt),
+    lq.line((0, 6.5), (10, 6.5), stroke: colors.red + 1pt),
+    lq.line((7.75, 0), (7.75, 10), stroke: colors.red + 1pt),
+    lq.place(1.2, 3.0, text(size: 0.7em)[+4.00]),
+    lq.place(1.2, 8.5, text(size: 0.7em)[+1.40]),
+    lq.place(5.0, 3.0, text(size: 0.7em)[-0.30]),
+    lq.place(5.0, 8.5, text(size: 0.7em)[+2.30]),
+    lq.place(8.8, 3.0, text(size: 0.7em)[-4.00]),
+    lq.place(8.8, 8.5, text(size: 0.7em)[-1.40]),
+    lq.place(5.0, 8.0, text(size: 1.2em)[★]),
+  )
+  align(center, text(
+    size: 0.8em,
+  )[decision score = #text(colors.purple)[triangle] − #text(colors.green)[square]; ★ → triangle (+2.30)])
+}
+
+// W11B Elbow: squares K=5 scatter + WCSS elbow curve.
+#let fig-w11-elbow() = {
+  let sq = _squares
+  let px = sq.map(p => p.at(0))
+  let py = sq.map(p => p.at(1))
+  let km5 = mltyp.k-means(sq, 5, rng: suiji.gen-rng-f(55)).at(1)
+  let col5 = km5.labels.map(l => color-cycle.at(l))
+  let Ks = range(1, 6)
+  let wv = Ks.map(k => {
+    mltyp.k-means(sq, k, rng: suiji.gen-rng-f(60 + k)).at(1).inertia
+  })
+  let left = diagram2dbx(
+    width: 10em,
+    height: 10em,
+    title: $K=5$,
+    xaxis: (lim: (-1, 7), ticks: range(7), subticks: none, label: $x_1$),
+    yaxis: (lim: (-1, 6), ticks: range(6), subticks: none, label: $x_2$),
+    lq.scatter(px, py, size: 1em, color: col5),
+  )
+  let right = diagram2d(
+    width: 20em,
+    height: 12em,
+    xlabel: $K$,
+    ylabel: $WCSS$,
+    xaxis: (lim: (0, 5.5), ticks: auto),
+    lq.plot(Ks, wv, stroke: colors.darkblue),
+    lq.scatter(
+      (3,),
+      (wv.at(2),),
+      label: [elbow],
+      color: colors.red,
+      size: 1em,
+    ),
+  )
+  v(1em)
+  grid(
+    columns: (1fr, 2fr),
+    align: center,
+    left, right,
+  )
+}
