@@ -4833,7 +4833,7 @@ shadowing function is ignored.
   };
   ```,
   ```
-  // TODO: output
+  Hi, I'm Base
   ```,
   ```cpp
   struct Base {
@@ -4848,7 +4848,7 @@ shadowing function is ignored.
   };
   ```,
   ```
-  // TODO: output
+  Hi, I'm Derived
   ```,
   ```cpp
   struct Base {
@@ -4863,7 +4863,7 @@ shadowing function is ignored.
   };
   ```,
   ```
-  // TODO: output
+  Hi, I'm Derived
   ```,
 ))
 
@@ -5004,7 +5004,27 @@ uses inheritance with dynamic polymorphism: iostreams.
 Assigning or passing by value a derived class value to a base class variable/parameter incurs
 object slicing $=>$ only base class member variables are transferred.
 
-#todo[W12 S27]
+```cpp
+struct Base {
+  int member{};
+  explicit Base(int initial) : member{initial} { }
+  virtual ~Base() = default;
+  virtual auto modify() -> void { member++; }
+  auto print(std::ostream & out) -> void const;
+};
+struct Derived : Base {
+  using Base::Base;
+  auto modify() -> void { member += 2; }
+};
+auto modifyAndPrint(Base base) -> void {
+  base.modify();
+  base.print(std::cout);
+}
+auto main() -> int {
+  Derived derived{25};
+  modifyAndPrint(derived); // 26
+}
+```
 
 === Problems with Member Hiding
 
@@ -5013,22 +5033,73 @@ parameters are used. This can be problematic, esp. with const/non-const.
 
 Example: ```cpp Derived::modify(int)``` hides ```cpp Base::modify()```
 
-#todo[W12 S28]
+#code(
+  ```cpp
+  struct Base {
+    // ...
+    virtual void modify();
+  };
+  struct Derived : Base {
+    using Base::Base;
+    void modify(int value) { member += value; }
+  };
+  auto main() -> int {
+    Derived derived{25};
+    derived.modify();
+  }
+  ```,
+  highlights: (
+    (line: 11, start: 3, end: 40),
+  ),
+)
 
 By "using" the base class' member the hidden name(s) become visible
 ```cpp using Base::modify;```. This enables a call to ```cpp derived.modify()```.
-
-#todo[W12 S29]
+```cpp
+struct Derived : Base {
+  // ...
+  using Base::modify;
+};
+```
 
 === Assignment through references
 
 Assignment cannot be implemented properly for virtual inheritance structures.
 
-#todo[W12 S30]
+#todo[W12 S30
+
+  wtf
+
+  With virtual inheritance, a compiler-generated assignment operator may not
+  copy every base-class subobject correctly
+
+  In a diamond-shaped hierarchy, multiple paths share one virtual base. The most-derived class is responsible for assigning that shared base, but an automatically generated assignment operator for an intermediate class can’t always know whether it should do so. Custom assignment operators may be needed.
+
+
+  the assignment uses Book’s assignment operator and copies only the Book subobject—pages in this case. It does not copy EBook’s currentPageNumber. This is base-class assignment, not object slicing; some still refers to designPatterns.
+
+]
 
 The assignment to the reference of the base class overwrites the Base part of the derived object
 
 #todo[W12 S31]
+
+#diagram(
+  node(
+    (0, 0),
+    table[designPatterns: EBook][```cpp pageNr = 395```][#box(
+      stroke: colors.fg,
+      table[Book][```cpp content = 395```],
+    )],
+  ),
+  node(
+    (1, 0),
+    table[refactoring: EBook][```cpp pageNr = 400```][#box(
+      stroke: colors.fg,
+      table[Book][```cpp content = 430```],
+    )],
+  ),
+)
 
 === Preventing object slicing
 
@@ -5036,7 +5107,19 @@ You can declare the copy-operations as deleted.
 
 #todo[W12 S32]
 
-#todo[W12 S33..]
+== Guidelines
+
+- You should only apply inheritance and virtual member functions if you know what you do
+- Do not create classes with virtual members by default
+- If you design base classes with polymorphic behavior, understand the common abstraction that they represent
+  - Do not provide too many members or too few
+  - Extract from existing class(es) the base after you see the commonality arise
+- Follow the Liskov Substitution Principle
+  - Base class states must be valid for subclasses
+  - Do not break invariants of the base class
+  - Invariant signature: Member functions in subclasses must accept the same argument types as the base class (C++)
+  - Covariant return type: Return values must be inside the base class member function's range
+  - Don't change semantics unexpectedly
 
 #pagebreak()
 #bibliography("./cit.bib")

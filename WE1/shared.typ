@@ -637,10 +637,10 @@ console.log(new AlarmClock() instanceof Clock); // true
   Drawbacks: Object-oriented concepts such as method overriding may not work properly, and there may be performance costs.
 
 ```js
-this.name1 = "Bob";
+this.name = "Bob";
 console.log(this)               // this from current execution context
 const test = () => {
-  console.log("2", this.name1); // this is fixed
+  console.log("2", this.name);  // this is fixed
 }
 const dummy1 = {
   name: "Lea",
