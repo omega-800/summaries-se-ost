@@ -131,7 +131,7 @@ in
       inherit name;
       value = pkgs.writeShellApplication {
         text = ''
-          (trap 'kill 0' SIGINT; ${pkgs.lib.getExe watch-figures} & ${pkgs.zathura}/bin/zathura "${typstOutput}" &
+          (trap 'kill 0' SIGINT; ${pkgs.zathura}/bin/zathura "${typstOutput}" &
           ${
             typixLib.watchTypstProject (
               commonArgs

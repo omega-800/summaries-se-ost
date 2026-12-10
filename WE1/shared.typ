@@ -408,6 +408,38 @@ The value of ```js this``` in JavaScript depends on how a function is invoked (r
 which is why the same function can have different ```js this```
 references in different objects. Arrow functions have no ```js this```.
 
+See @context.
+
+=== The worst concept ever invented in cs history
+
+```js undefined```
+- Variable not declared (e.g., ```js typeof x```)
+- Variable declared but not initialized (e.g., ```js let a```)
+- Missing arguments and nonexistent properties (e.g., ```js obj.missing```)
+- Functions without a ```js return``` statement return ```js undefined``` (e.g., ```js console.log()```)
+
+```js null```
+- An intentional placeholder for "no object/value" (e.g., ```js let amount = null```)
+- A return value meaning "not found" (e.g., ```js getUserById()``` → ```js null```)
+
+Practical tips
+- Use ```js null``` for "intentionally absent" (e.g., an explicitly missing value; ignore the default).
+- Use ```js undefined``` for "not set" (e.g., uninitialized, optional, no return value; use the default).
+- ```js null == undefined``` $->$ ```js true```
+- ```js typeof undefined``` $->$ ```js "undefined"```
+- ```js typeof null``` $->$ ```js "object"```
+
+
+```js
+let u = [{ name: "Michael", birthday: "19.05.1985" }];
+console.log(u.update(0, {birthday: "19.05.1986"}));
+// { name: 'Michael', birthday: '19.05.1986' }
+console.log(u.update(0, {name : undefined, birthday: "19.05.1986"}));
+// { name: 'Michael', birthday: '19.05.1986' }
+console.log(u.update(0, {name : null, birthday: "19.05.1986"}));
+// { name: null, birthday: '19.05.1986' }
+```
+
 === ES Modules
 
 A module is a file with its own scope. You can export functions and values to
@@ -509,6 +541,209 @@ Math.abs(0.1 + 0.2 - 0.3) < Number.EPSILON  // true
 
 ```js ""```, ```js NaN```, ```js null```, ```js undefined``` and ```js 0``` are all falsy. You shouldn't compare using implicit
 boolean conversion or using weak equality (```js ==```). Truthy values are e.g. ```js "0"```, ```js "false"```, ```js []```, and ```js {}``` which might all lead to bugs. Use strict equality ```js ===```.
+
+== Scopes
+
+A scope is created by a:
+- Function
+- Block (ignored by ```js var```)
+- Modules / Classes
+
+```html <script>``` tags do *not* create a scope.
+
+Multiple declarations of ```js var``` or ```js function``` mean the later declaration overrides the earlier one.
+Multiple declarations of ```js let```, ```js const```, or ```js class``` result in a syntax error.
+
+=== Global namespace pollution
+
+skill issue (just use modules)
+
+== Classes
+
+```js
+class Clock {                         // define class
+  #timer                              // private field
+  currentTime                         // field (optional)
+  constructor(currenTime = new Date()) {
+    this.currentTime = currenTime;    // create or set property
+  }
+  start() {                           // method
+    this.#timer = setTimeout(() => {
+      this.currentTime = new Date();
+    }, 1000);
+  }
+  // ...
+  get time() {                        // getter
+    return this.currentTime;
+  }
+  set time(newTime) {                 // setter
+    return this.currentTime = newTime;
+  }
+}
+const clock = new Clock();            // create instance
+
+class AlarmClock extends Clock {      //  inheritance
+  #timer
+  constructor() {
+    super();                          // super call
+  }
+  registerAlarm(time, callback) {     // method
+    // ...
+  }
+  set time(value) {
+    this.#clearTimer();
+    super.time = value;               // super call
+  }
+  #clearTimer() {
+    if (!this.#timer) return;
+    clearTimeout(this.#timer);
+    this.#timer = null;
+  }
+}
+console.log(new AlarmClock() instanceof AlarmClock); // true
+console.log(new AlarmClock() instanceof Clock); // true
+```
+
+- ```js instanceof```: Checks whether an object is an instance of a class.
+- ```js super```: Accesses the parent class.
+
+== Context <context>
+
+```js this``` refers to the current context. Depending on how a function is called, ```js this``` refers to a different value:
+
+- If a function is called as an object’s method, ```js this``` refers to that object.
+  Example: ```js object.foo();```
+- If an unbound function is called, ```js this``` refers to the global object, or to ```js undefined``` in strict mode.
+  Example: ```js foo();```
+- If a function is called with ```js new```, ```js this``` refers to the newly created object.
+  Example: ```js new Foo();``` \
+  Note: Since the introduction of the ```js class``` keyword, this is no longer necessary!
+- The context can be explicitly set with ```js apply()``` or ```js call()```.
+  ```js
+  sayHi.call(user);   // Mia
+  sayHi.apply(user);  // Mia
+  ```
+- The context can be explicitly bound with ```js bind()```.
+  ```js
+  const boundFoo = foo.bind({counter: 11});
+  boundFoo();
+  ```
+
+=== Arrow Functions
+
+- Arrow functions capture ```js this``` from the current execution context when they are created.
+- ```js apply()``` and ```js call()``` no longer work to set ```js this```.
+- They can be used in classes to "bind" methods.
+  Drawbacks: Object-oriented concepts such as method overriding may not work properly, and there may be performance costs.
+
+```js
+this.name1 = "Bob";
+console.log(this)               // this from current execution context
+const test = () => {
+  console.log("2", this.name1); // this is fixed
+}
+const dummy1 = {
+  name: "Lea",
+  test: test
+};
+dummy1.test();                  // Bob
+```
+
+=== Event Handlers
+
+In an event handler, ```js this``` is automatically set to ```js event.currentTarget```.
+
+=== Gotchas
+
+```js
+class Person {
+  constructor(name) { this.name = name; }
+  wakeUp() { console.log(`${this.name} is awake!`); }
+}
+class Alarm  {
+  registerAlarm(callback) {
+    setTimeout(() => { callback(); }, 1000);
+  }
+}
+const person = new Person("Michael");
+const alarm = new Alarm();
+alarm.registerAlarm(person.wakeUp);
+// Cannot read property 'name' of undefined
+
+// Solution:
+// 1: Keep context:
+alarm.registerAlarm(() => person.wakeUp());
+alarm.registerAlarm(person.wakeUp.bind(person));
+// 2: Use arrow functions
+class Person2 {
+  constructor(name) { this.name = name; }
+  wakeUp = () => { console.log(`${this.name} is awake!`); }
+}
+```
+
+== Other language features
+
+The only good thing about js is the syntactic sugar.
+
+=== Spread
+
+Shallow on object ops
+
+```js
+const listA = [1, 2, 3], listB = [4, 5, 6];
+const listAB = [...listA, ...listB]; // [ 1, 2, 3, 4, 5, 6 ]
+const objA = {first: "Michael"}, objB = {last: "Gfeller"};
+const objAB = {...objA, ...objB};    // {first: 'Michael', last: 'Gfeller'}
+const sum = (a, b, c) => a + b + c;
+console.log(sum(...listA));          // 6
+```
+
+=== Destructuring
+
+```js
+const [a, b] = [10, 20];        // array destructuring
+const {c, d} = {c: 10, d: 20};  // object destructuring
+function print({message}) {     // object destructuring
+  console.log(message);
+}
+function printWithDefaults({message = "message"} = {}) {
+  console.log(message);
+}
+```
+
+=== Nullish coalescing operator
+
+```js ??``` returns its right-hand side operand when its left-hand side operand is
+```js null``` or ```js undefined```, and otherwise returns its left-hand side operand.
+```js
+console.log(null ?? 'default'); // default
+console.log(0 ?? 42);           // 0
+```
+The nullish coalescing operator can be seen as a special case of the logical OR
+(```js ||```) operator. The latter returns the right-hand side operand if the
+left operand is any falsy value.
+```js
+console.log(0 || 42);           // 42
+```
+
+=== Optional chaining
+
+Accesses an object's property or calls a function. If the object accessed or
+function called using this operator is ```js null``` or ```js undefined```,
+the expression short circuits and evaluates to ```js undefined``` instead of throwing an error.
+
+```js
+const adventurer = {
+  name: 'Alice',
+  cat: { name: 'Dinah' }
+};
+const dogName = adventurer.dog?.name; // undefined
+```
+
+== Shim / Polyfill
+
+Because js wasn't messy enough on its own: A polyfill is a shim for a browser
+API.
 
 = Document Object Model (DOM)
 
@@ -1651,4 +1886,3 @@ The thing that makes Node.js almost usable: https://nodejs.org/api/addons.html
 
 The best and largest free virus or crypto miner registry. Supply chain? Never heard of
 her.
-
