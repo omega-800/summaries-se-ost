@@ -4775,7 +4775,10 @@ Implementing a design pattern with dynamic dispatch provides you with the abilit
 - Provide common interface for a variety of dynamically changing or different implementations
 - Implement patterns e.g., Strategy, Template Method, Composite, Decorator
 
-#todo[W12 S11 Sequence is important -> sequence of initialization if multiple base classes
+#todo[
+  #todo[order of con/destruction]
+
+  W12 S11 Sequence is important -> sequence of initialization if multiple base classes
 
   With interface inheritance, base class must be public
   - Private inheritance is possible, but only useful for mix-in classes that provide friend function
@@ -4808,6 +4811,11 @@ abstraction. Copying carries the danger of slicing (an object is only copied par
 If a function is reimplemented in a derived class, it shadows its counterpart in
 the base class. However, if accessed through a declared base object, the
 shadowing function is ignored.
+
+#todo[virtual keyword in the derived class isn't necessary
+
+  final keyword exists as well
+]
 
 #exbox(grid(
   columns: 2,
@@ -4923,7 +4931,68 @@ struct Derived : Base {         auto sayHello() const -> void; };
   }
   ```,
 )
-#todo[W12 S21]
+#todo[W12 S21
+
+  virtual from base class propagates up even if derived class functions in between
+  aren't marked virtual. only if it's an override
+]
+
+#todo(exbox(breakable: true, title: "fuckery", ```cpp
+struct Animal {
+  auto makeSound() -> void {cout << "---\n";}
+  virtual auto move() -> void {cout << "---\n";}
+  Animal() {cout << "animal born\n";}
+  ~Animal() {cout << "animal died\n";}
+};
+struct Bird : Animal {
+  virtual auto makeSound() -> void {cout << "chirp\n";}
+  auto move() -> void {cout << "fly\n";}
+  Bird() {cout << "bird hatched\n";}
+  ~Bird() {cout << "bird crashed\n";}
+};
+struct Hummingbird : Bird {
+  auto makeSound() -> void {cout << "peep\n";}
+  virtual auto move() -> void {cout << "hum\n";}
+  Hummingbird() {cout << "hummingbird hatched\n";}
+  ~Hummingbird() {cout << "hummingbird died\n";}
+};
+
+auto main() -> int {
+  cout << "(a)----------------------------\n";
+  Hummingbird hummingbird;
+  Bird bird = hummingbird;
+  Animal & animal = hummingbird;
+  cout << "(b)-----------------------------\n";
+  hummingbird.makeSound();
+  bird.makeSound();
+  animal.makeSound();
+  cout << "(c)-----------------------------\n";
+  hummingbird.move();
+  bird.move();
+  animal.move();
+  cout << "(d)-----------------------------\n";
+}
+
+
+// (a)----------------------------
+// animal born
+// bird hatched
+// hummingbird hatched
+// (b)-----------------------------
+// peep
+// chirp
+// ---
+// (c)-----------------------------
+// hum
+// fly
+// hum
+// (d)-----------------------------
+// bird crashed
+// animal died
+// hummingbird died
+// bird crashed
+// animal died
+```))
 
 == Abstract base classes
 
@@ -5097,6 +5166,21 @@ The assignment to the reference of the base class overwrites the Base part of th
     table[refactoring: EBook][```cpp pageNr = 400```][#box(
       stroke: colors.fg,
       table[Book][```cpp content = 430```],
+    )],
+  ),
+
+  node(
+    (0, 1),
+    table[designPatterns: EBook][```cpp pageNr = 395```][#box(
+      stroke: colors.fg,
+      table[Book][```cpp content = 395```],
+    )],
+  ),
+  node(
+    (1, 1),
+    table[refactoring: EBook][```cpp pageNr = 400```][#box(
+      stroke: colors.fg,
+      table[Book][```cpp content = 395```],
     )],
   ),
 )
