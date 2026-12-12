@@ -1925,7 +1925,6 @@ EAP Provides a protocol to encapsulate different authentication methods.
   ))
 }
 
-
 Whereas the native EAP types send their credentials immediately, tunneled EAP
 types form an encrypted tunnel first and then transmit the credentials with
 native EAP within that tunnel.
@@ -1965,8 +1964,6 @@ authentication.
 / EAP-MSCHAPv2: is the most common inner method.
 / EAP-TLS: EAP-FAST is capable of using it as an inner method. This has become
   quite popular with EAP-Chaining (Authenticating Computer and User).
-
-
 
 
 #{
@@ -5160,3 +5157,136 @@ Tor Browser: make every user look alike
 Consequence: you can only be anonymous in a crowd – your fingerprint must not stand out.
 
 #todo[W12 updated slides]
+
+= Messaging
+
+#[
+  #let node = node.with(width: 2em, height: 4em)
+  / In-transit Encrpytion: Server can read messages \ #diagram(
+      spacing: (10em, 0em),
+      node((0, 0), shape: mobile.with(label: "Alice")),
+      edge("-", label: [Secure Channel], stroke: 4pt + colors.green),
+      node((1, 0), shape: server.with(label: "Server"), width: 4em),
+      edge("-", label: [Secure Channel], stroke: 4pt + colors.green),
+      node((2, 0), shape: mobile.with(label: "Bob")),
+    )
+  / End-to-end Encrpytion (E2EE): \ #todo(diagram(
+      spacing: (10em, 0em),
+      node((0, 0), shape: mobile.with(label: "Alice")),
+      node((1, 0), shape: server.with(label: "Server"), width: 4em),
+      node((2, 0), shape: mobile.with(label: "Bob")),
+      edge(
+        (0, 0),
+        (2, 0),
+        "-",
+        label: [Secure Channel],
+        stroke: 4pt + colors.green,
+      ),
+    ))
+]
+
+Challenges with E2EE Messaging:
+- Offline parties (Asynchronous messaging)
+- Group chats
+- Usability
+
+Desired properties:
+- Secure Channel
+- Perfect Forward Secrecy
+- Post-compromise security
+- Maybe: Plausible deniability
+
+== Messaging Layer Security (MLS) Protocol
+
+#rfc(9420) #rfc(9750)
+
+MLS is purpose-built for group communication.
+
+#todo[W13 S10..23]
+
+Protocol stack:
+#{
+  let node = node.with(width: 16em)
+  align(center, diagram(
+    spacing: (4em, 0pt),
+    node((0, 0), [Application Layer (messages etc)]),
+    node((0, 1), [Security Protocol (MLS)]),
+    edge((1, 1)),
+    node((0, 2), [Delivery Service (DS)]),
+    node((1, 1), [Authentication Service]),
+  ))
+}
+
+=== Epochs
+
+Parties may enter or leave the group
+- Ex-member should not be able to read messages
+- New members should not read old messages
+
+Every change a new _epoch_ gets created.
+Add, Remove or Update is proposed (Proposal) and applied
+(Commit), each action gives a fresh group secret.
+
+=== Key Ratcheting
+
+Idea: Evolve current key and delete old one
+$=>$ Ephemeral Keys, ideally one per message
+
+
+#let cnode = node.with(width: 1em, height: 1em, shape: fletcher.shapes.circle)
+#let nbn = cnode.with(stroke: none)
+#diagram(
+  spacing: 2em,
+  nbn((0, -1), tr[AES Key]),
+  nbn((1, -1), td[KDF]),
+  cnode((1, 0), fill: colors-l.darkblue),
+  edge("-|>"),
+  cnode((1, 1), fill: colors-l.darkblue),
+  edge("-|>"),
+  edge((0, 2), "-|>"),
+  cnode((1, 2), fill: colors-l.darkblue),
+  cnode((0, 2), fill: colors-l.red),
+)
+
+#diagram(
+  spacing: 2em,
+  nbn((0, -1), tr[Msg key]),
+  nbn((1, -1), tp[Hash]),
+  nbn((2, -1), td[DH]),
+  cnode((2, 0), fill: colors-l.darkblue),
+  edge("-|>"),
+  cnode((2, 1), fill: colors-l.darkblue),
+  edge("-|>"),
+  edge((1, 1), "-|>"),
+  cnode((2, 4), fill: colors-l.darkblue),
+  cnode((1, 1), fill: colors-l.purple),
+  edge("-|>"),
+  edge((0, 2), "-|>"),
+  cnode((1, 2), fill: colors-l.purple),
+  edge("-|>"),
+  edge((0, 3), "-|>"),
+  cnode((1, 3), fill: colors-l.purple),
+  cnode((0, 2), fill: colors-l.red),
+  cnode((0, 3), fill: colors-l.red),
+)
+
+== E2EE shortcomings
+
+=== Encryption Ends on the Device
+
+- End device (phone, computer) contains all messages
+- Often unencrypted (if device is unlocked)
+  - Spyware can exfiltrate them, e.g., Pegasus (NSO group)
+- Backups of the end device contain the messages
+  - Often not encrypted by default
+
+=== Metadata Remains Visible
+
+- E2EE hides what is said – not who talks to whom
+  - Server sees sender, recipients, time, IP address, size, group membership
+- Metadata reveals relationships and habits
+  - “We kill people based on metadata” – M. Hayden, former NSA/CIA director (2014)
+- Mitigations
+  - Sealed sender (Signal), no phone number needed (Threema), Tor (lecture #12)
+
+#todo[W13 S26..]

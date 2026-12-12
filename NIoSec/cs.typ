@@ -1,7 +1,7 @@
 #import "../lib.typ": *
 #import "./info.typ": info
 
-#show: cheatsheet.with(..info)
+#show: cheatsheet.with(..info, fsize: 5pt)
 #let hd = highlight.with(fill: colors-l.darkblue)
 #let hg = highlight.with(fill: colors-l.green)
 #let hp = highlight.with(fill: colors-l.purple)
@@ -216,6 +216,232 @@ Avoids the need to trust intermediate name servers and resolvers
 
 = Network Access Control (NAC)
 
+Umbrella term for managing access to a network.
+Provides an authentic channel on the data link layer. Auth doesn't happen at
+authenticator (enforcement point) but at server.
+
+Authenticates users, determines what data they
+can access and actions they can perform,
+health of the computer or mobile device is checked.
+
+#todo[diagrams summary S29..32]
+
+== Port-Based Network Access Control - IEEE 802.1X
+
+/ EAP: Extensible Authentication Protocol
+/ EAPOL: EAP over LAN
+/ #tp[MSK]: EAP Master Session Key.
+  Established between supplicant and authenticator after successful
+  #tg[authentication]
+/ PAE: Port Access Entity. 802.1X Supplicants and Authenticators are PAEs
+/ Authentication Server [AS]: The device that handles authentication, authorization,
+  and accounting (AAA) services on a network. User accounts are created and
+  stored, privileges and policies are applied
+/ Authenticator [A]: Network device that is attempted to be accessed, e.g.
+  AP/switch. It takes the unmodified EAP frame, encapsulates it within the RADIUS
+  packet sent to the [AS], authorizes the port if the [AS] tells it to.
+/ Supplicant [S]: The client device, such as a smartphone or laptop computer, that
+  wants to access the network.
+
+$
+  limits("[S]")_(tg("User credentials"), tp("MSK")) stretch(<->)^"EAPOL" limits("[A]")_(tp("MSK"))
+  stretch(<->)^"EAP RADIUS" limits("[AS]")_(tg("User credentials"))
+$
+The actual EAP identity exchange and authentication is occurring between
+[S] and [AS]. The authentication can be initiated by either [A] or [S]:
+/ Authenticator [A]: If the link state changes from down to up or periodically as
+  long as the port remains up and unauthenticated. The switch sends an
+  EAP-request/identity frame to the endpoint to request its identity
+/ Supplicant [S]: Triggers [A] to request an identity by sending an
+  `EAPoL_Start` message at any time.
+
+== Extensible Authentication Protocol (EAP)
+
+EAP Provides a protocol to encapsulate different authentication methods.
+
+=== Native mode
+
+/ EAP-MD5: Uses MD5 to hide the credentials in a
+  hash. Does not have a mechanism for mutual authentication. The
+  server validates the client, but the client does not authenticate the server.
+/ EAP-TLS: Uses TLS to provide the secure identity transaction through X.509
+  certificates#comment[, which provide strong authentication. It's an open IETF standard.
+    Authentication occurs automatically, with no intervention by user, there's no
+    dependency on user password. Autonomous enrollment benefits from this (IoT
+    devices can each have their certificate instead of username/password)]
+
+=== Tunneled mode
+
+Form encrypted tunnel, then transmit credentials with
+native EAP within.
+
+/ Inner identity: User/device's actual credentials sent with
+  native EAP
+/ Outer identity: Typically set to "anonymous", the identity that is
+  used between [S] and [AS] for initial TLS tunnel setup
+
+#comment[
+  Cisco ISE is able to read that outer identity and use it to help make identity
+  store selection decisions. Most supplicants (except e.g. Android) will hide this
+  option from the end user, and only administrators see the outer identity.
+]
+
+==== Protected EAP (PEAP)
+
+Forms encrypted TLS tunnel between client and server, using the X.509
+certificate on the server. After the tunnel has been formed, PEAP uses one of
+the following EAP types as an inner method for authenticating the client using
+EAP within the outer tunnel.
+/ MSCHAPv2: Most common inner method, allows for simple
+  transmission of username and password to the RADIUS server.
+/ PEAP: Capable of using EAP-TLS as an inner method but it is rarely used
+
+==== Flexible Authentication via Secure Tunneling (EAP-FAST)
+
+Allows faster re-authentications, faster wireless roaming. It forms a TLS outer
+tunnel, then transmits client credentials within. It has
+the ability to use Protected Access Credentials (PACs). A PAC is
+like a secure "cookie", stored locally on the host as "proof" of a successful
+authentication.
+/ EAP-MSCHAPv2: The most common inner method
+/ EAP-TLS: Popular with EAP-Chaining (Authenticating Computer + User)
+
+== Secure Device Identity (DevID) - IEEE 802.1AR-2018
+
+/ DevID: Secure Device Identifier
+/ IDevID: Initial Device Identifier. Created in manufacturing, unmodifiable
+/ LDevID: Local Device Identifier. One or more created by network admin
+/ DevID Module: Hardware module storing DevID secrets, credentials and
+  the entire credential chain up to root cert. Contains a strong
+  RNG, implements asymmetric algorithms (2048 bit RSA and/or 256 bit ECDSA)
+  as well as a SHA-256 Hash Function.
+
+A DevID is cryptographically bound to a device and supports authentication of
+the device's identity. An IDevID provided by the supplier of a device can be
+supplemented by LDevIDs facilitating enrollment (provisioning of authentication
+and authorization credentials) by local network administrators.
+
+=== Use of DevIDs
+
+/ EAP-TLS Authentication: Device auth can be based on its DevID cert.
+/ Consumer Devices: Similar but more secure than access control based on a MAC
+  address list which can easily be spoofed. A switch, router or access point can
+  allow access based on a registered commonName (CN), serialNumber (SN) or a
+  subjectAltName contained in the DevID certificate.
+/ Enterprise Devices:
+  Similar to the consumer device use case but the DevID is usually registered
+  with a central AAA server (white-listing).
+/ DevID Module based on TPM:
+  TPMs have unique non-erasable Endorsement Key (EK) to which DevID secrets
+  and credentials can be bound
+
+== Media Acccess Layer Security (MACsec) - IEEE 802.1AE
+
+Network security standard, operates at the medium access control layer,
+defines connectionless data confidentiality and integrity for media access
+independent protocols.
+
+/ CA: Connectivity Association, "in group" that is allowed to read
+  messages
+/ SecY: MAC Security Entity
+/ CAK: CA Key, shared between the MAC Security Entities in a CA
+/ SC: Secure Channel, from one party to all the others. $n$ entities=$n$
+  channels
+/ SA: Secure Association, like in IPSec IKE
+
+Each SC comprises a succession of SAs each with a different SAK (SA Key) (for
+rekeying).
+
+#todo[summary S33 diagrams + todos]
+
+=== SC and SA Identifiers
+
+/ SAI: Secure Association Identifier (System identifier + Port identifier)
+/ SCI: Secure Channel Identifier (SAI + Association number)
+/ System Identifier: MAC address of sender
+/ Port Identifier: Allows for multiple channels
+
+The Association Number (2 bits) allows the overlapping rekeying of the Secure
+Association during which two different SAKs co-exist.
+
+#todo[summary S34..36]
+
+= Firewalls
+
+A Firewall is a host that mediates access to a network. Characteristics:
++ All traffic from inside to outside, and vice versa, must pass through it
++ Only authorized traffic, defined by local security policy, is allowed
++ The firewall itself is immune to penetration #comment[\*rawr\*]
+Techniques used to control authorized access:
+/ Service control (original use): e.g. https
+/ Direction control: e.g. ftps inbound only
+/ User control: e.g. rdp only in corporate net for internal users
+/ Behaviour control: e.g. SPAM filtered out of email protocols
+Types of setups:
+/ Bastion host: Critical hardened server in the network that serves as a
+  platform for application level or circuit level gateways
+/ Single Bastion Inline: Single firewall device between internal and external
+  router, typically with stateful filters/application proxies implemented
+/ Single Bastion T: Has an additional network interface where externally
+  visible servers are placed (DMZ)
+/ Double Bastion Inline: DMZ sandwiched between bastion firewalls
+/ Firewall-on-a-Stick: One interface with VLAN trunk.
+/ Personal Firewall / Host-Resident Firewall: Firewall is on the machine
+#todo[summary S37 diagrams]
+Types of firewalls:
+#table(
+  columns: (auto, 1fr),
+  [Layer], [Type],
+  table.cell(rowspan: 2)[_Application_],
+  [
+    Application Level Firewall ("deep packet inspection")
+  ],
+  [
+    Application Gateways / Proxies ("termination of connection & inspection")
+  ],
+  [_Transport_],
+  [
+    Packet Filtering Firewall ("check header")
+  ],
+  table.cell(rowspan: 2)[_Network_],
+  [
+    "Primitive Packet" Filter
+  ],
+  [
+    "Secure" Router / Screening Router
+  ],
+)
+
+#todo[summary S37..47]
+
+= IoT Security
+
+/ IT: Information technology (PCs, servers -- wired).
+  bougth by: Enterprise IT
+/ OT: Operational technology (medical machinery -- wired).
+  bougth by: Enterprise OT
+/ PT: Personal technology (smartphones -- wireless).
+  bougth by: Consumers (employees)
+/ IoT: Sensor / actuator technology (Single-purpose device -- wireless).
+  bougth by: Consumers, IT and OT
+
+== What is an IoT System
+
+/ Sensor: Electrical component that detects events/changes in environment
+/ Actuator: Responsible for moving or controlling a mechanism/system
+/ Software: Compiled instructions that control the sensors and actuators
+/ Network: Channel through which the devices communicate
+
+=== Layered Architecture
+
+$ "Cloud" <-> "Gateway" <-> "Devices" $
+/ Scale: There are many times more devices than clients -- servers cannot handle that many connections
+/ Energy: Talking to the cloud directly would "kill" battery-powered devices.
+/ Reach: Long-haul communication is costly
+/ Security: TLS is required, not all devices have full cryptographic support
+Gateway structures the traffic -- and becomes a high-value target itself.
+
+#todo[summary S48..]
 
 #pagebreak()
 
