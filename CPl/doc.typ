@@ -1509,6 +1509,39 @@ public)
   ```,
 ))
 
+=== Order of initialization / destruction <class-init-sequence>
+
+Base constructors are called in the order of initialization:
+#code(
+  ```cpp
+  struct Multiple : Base, MixIn {
+    Multiple() : MixIn{}, Base{} { }; // The compiler may warn that
+  }; // the list's order differs from the declaration order.
+  ```,
+  highlights: ((line: 2, start: 16, end: 30),),
+)
+First ```cpp Base``` gets constructed, then ```cpp Mixin```, and only then
+```cpp Multiple```, regardless of how
+the constructor of ```cpp Multiple``` is defined.
+Destruction happens in reverse order, so `Multiple -> MixIn -> Base`.
+
+Base constructors can be explicitly called in the member initializer list, but
+if a constructor of a base is omitted its default constructor is called.
+
+You should put base class constructor calls before the initialization of
+members. The compiler enforces this rule, even though you can put the list of
+initializers in wrong order.
+
+#code(
+  ```cpp
+  struct Multiple : Base, MixIn {
+    int mvar;
+    Multiple(int i) : mvar{i}, Base{}, MixIn{} { }; // Compiler warning,
+  }; // mvar{i} should be last
+  ```,
+  highlights: ((line: 3, start: 21, end: 27),),
+)
+
 == Implementation
 
 === Constructors
@@ -1518,15 +1551,12 @@ public)
 
 Date::Date(int year, int month, int day)
   : year{year}, month{month}, day{day} {
-  if (!isValidDate()) {                         // only create valid
+  if (!isValidDate())                           // only create valid
     throw std::out_of_range{"invalid date"};    // instances, throw if
-  }                                             // invalid
-}
-Date::Date() : Date{1980, 1, 1} {               // default values
-}
+}                                               // invalid
+Date::Date() : Date{1980, 1, 1} { }             // default values
 Date::Date(Date const & other)
-  : Date{other.year, other.month, other.day} {
-}
+  : Date{other.year, other.month, other.day} { }
 ```]
 
 One must initialize all members and enforce an invariant (properties for a value
@@ -4424,8 +4454,6 @@ constexpr bool is_integer<int> = true;
 
 == Heap Memory Management
 
-#todo[W11 S8]
-
 Always rely on library classes for managing memory (if possible).
 / Resource Acquisition Is Initialization (RAII) Idiom:
   - Allocation in the constructor
@@ -4470,7 +4498,38 @@ Not suited for class hierarchies, use ```cpp std::shared_ptr<Base>``` instead
 
 It can wrap to-be-freed pointers from C functions when interfacing "legacy" code.
 Some C functions return pointers that must be deallocated with ```c free(ptr)```.
-#todo[W11 S14,15]
+Using a ```cpp unique_ptr``` we can make sure that ```c free``` will be called
+as soon as it needs to be destructed $=>$ no memory leak.
+
+#exbox(title: ```c __cxa_demangle()```)[```cpp
+auto demangle(std::string const & name) -> std::string {
+  auto cleanup = [] (char * ptr){ free(ptr); };
+  std::unique_ptr<char, decltype(cleanup)> toBeFreed {
+    __cxxabiv1::__cxa_demangle(name.c_str(), 0, 0, 0), cleanup
+  };
+  std::string result(toBeFreed.get());
+  return result;
+}
+```]
+
+A ```cpp std::unique_ptr``` storing the address of the deleter function/lambda
+has an extra pointer and thus is twice the size. Better provide a deleter type
+as template argument, which implies no space overhead.
+```cpp
+struct free_deleter {
+  template<typename T>
+  auto operator()(T * p) const -> void {
+    free(const_cast<std::remove_const_t<T> *>(p));
+  }
+};
+template<typename T>
+using unique_C_ptr = std::unique_ptr<T, free_deleter>;
+auto plain_demangle(char const * name) -> std::string {
+  unique_C_ptr<char> toBeFreed{__cxxabiv1::__cxa_demangle(name, 0, 0, 0)};
+  std::string result(toBeFreed.get());
+  return result;
+}
+```
 
 ==== Guidelines
 
@@ -4678,8 +4737,7 @@ points to the alive pointee or is empty.
   struct Person {
     std::shared_ptr<Person> child;
     std::weak_ptr<Person> parent;
-    auto acquireMoney() const
-                        -> void {
+    void acquireMoney() const {
       auto locked = parent.lock();
       if (locked)
         begForMoney(*locked);
@@ -4714,11 +4772,21 @@ points to the alive pointee or is empty.
       node((2, 1), [locked]),
       edge((1, 1.5), (3, 1.5), "--"),
       node((2, 2), table[\<empty\>][locked]),
+      node(
+        (1, .8),
+        height: 2em,
+        box(width: 10em)[parent is acquired],
+        stroke: none,
+      ),
+      node(
+        (1, 2.2),
+        height: 2em,
+        box(width: 10em)[parent is gone],
+        stroke: none,
+      ),
     )
   },
 ))
-
-#todo[W11 S29]
 
 Publicly deriving from ```cpp std::enable_shared_from_this<T>``` provides the member functions
 ```cpp weak_from_this()``` and ```cpp shared_from_this()```.
@@ -4726,19 +4794,21 @@ It internally stores a ```cpp std::weak_ptr``` to the ```cpp this``` object.
 Now one can create a shared or weak pointer from the ```cpp this``` reference
 and not copying the object if done with ```cpp make_shared<T>(this)```.
 
-#todo[W11 S30]
-
-```cpp
-struct Person : std::enable_shared_from_this<Person> {
-  std::shared_ptr<Person> child;
-  std::weak_ptr<Person> parent;
-  auto spawn() -> std::shared_ptr<Person> {
-    child = std::make_shared<Person>();
-    child->parent = weak_from_this();
-    return child;
-  }
-};
-```
+#code(
+  ```cpp
+  struct Person : std::enable_shared_from_this<Person> {
+    std::shared_ptr<Person> child;
+    std::weak_ptr<Person> parent;
+    auto spawn() -> std::shared_ptr<Person> {
+      child = std::make_shared<Person>();
+      child->parent = make_shared<Person>(this);
+      child->parent = weak_from_this();
+      return child;
+    }
+  };
+  ```,
+  highlights: ((line: 6, start: 5, end: 99),),
+)
 
 / Curiously Recurring Template Pattern (CRTP): When a class derives from a class
   template instantiated with itself
@@ -4761,7 +4831,7 @@ template<typename T, typename Compare>
 struct IndexableSet : std::set<T, Compare> { /* ... */ };
 ```
 
-== Dynamic bindings
+== Dynamic polymorphism
 
 So that code can use one common interface while the actual behavior comes from
 whichever derived-class object it's given.
@@ -4775,20 +4845,19 @@ Implementing a design pattern with dynamic dispatch provides you with the abilit
 - Provide common interface for a variety of dynamically changing or different implementations
 - Implement patterns e.g., Strategy, Template Method, Composite, Decorator
 
+
+With interface inheritance, base class must be public.
+Private inheritance is possible, but only useful for mix-in classes that provide
+friend function.
+
+Private inheritance can be used for some mix-in base classes that only add
+friend functions, like boost/operators.hpp helper classes.
+Most often, private base classes (with members) are wrong design!
+
+Reminder: Sequence is important! @class-init-sequence
 #todo[
-  #todo[order of con/destruction]
-
-  W12 S11 Sequence is important -> sequence of initialization if multiple base classes
-
-  With interface inheritance, base class must be public
-  - Private inheritance is possible, but only useful for mix-in classes that provide friend function
-  Private inheritance can be used for some mix-in base classes that only add friend functions, like boost/operators.hpp helper classes
-  - Most often, private base classes (with members) are wrong design!
-
-    W12 S12
+  W12 S13 test
 ]
-
-== Dynamic polymorphism
 
 C++' default mechanisms support value classes with copying/moving and
 deterministic lifetimes. Operator and function overloading and templates allow
@@ -4799,12 +4868,8 @@ Dynamic polymorphism needs object references or (smart) pointers to work, which
 brings some syntax overhead. It also means that the base interface must be a good
 abstraction. Copying carries the danger of slicing (an object is only copied partially).
 
-#todo[
-  Implementing design patterns for run-time flexibility: i.e., Strategy, Composite, Decorator
-  Client code uses abstract interface and gets parameterized/called with reference to concrete instance
-  But: if run-time flexibility is not required, templates can implement many patterns with compile-
-  time flexibility as well
-]
+If run-time flexibility is not required, templates can implement many patterns with
+compiletime flexibility as well.
 
 === ```cpp virtual``` Member functions
 
@@ -4812,10 +4877,10 @@ If a function is reimplemented in a derived class, it shadows its counterpart in
 the base class. However, if accessed through a declared base object, the
 shadowing function is ignored.
 
-#todo[virtual keyword in the derived class isn't necessary
-
-  final keyword exists as well
-]
+The ```cpp virtual``` keyword in the derived class isn't necessary, it's only
+required in the base class. The ```cpp final``` specifier exists as well, which
+ensures that the function is ```cpp virtual``` and specifies that it may not be
+overridden by derived classes.
 
 #exbox(grid(
   columns: 2,
@@ -4931,13 +4996,28 @@ struct Derived : Base {         auto sayHello() const -> void; };
   }
   ```,
 )
-#todo[W12 S21
 
-  virtual from base class propagates up even if derived class functions in between
-  aren't marked virtual. only if it's an override
-]
+```cpp virtual``` from base class "propagates" up even if derived class
+functions in between aren't marked ```cpp virtual```. Of course, if there's an
+```cpp override```, then the derived class' function is called.
 
-#todo(exbox(breakable: true, title: "fuckery", ```cpp
+From the example below:
+#align(center, diagram(
+  spacing: (3em, 1em),
+  node((1, 0), inset: 0pt, table[hummingbird\ : Hummingbird][#box(
+    stroke: colors.fg,
+    table[Bird][#box(stroke: colors.fg, table[Animal])],
+  )]),
+  node((2, 0), inset: 0pt, table[bird : Bird][#box(
+    stroke: colors.fg,
+    table[Animal],
+  )]),
+  node((0, 0), ```cpp animal```),
+  edge(<b>, "-|>"),
+  node((.85, .5), " ", name: <b>, stroke: none),
+))
+
+#exbox(title: "fuckery", ```cpp
 struct Animal {
   auto makeSound() -> void {cout << "---\n";}
   virtual auto move() -> void {cout << "---\n";}
@@ -4958,41 +5038,28 @@ struct Hummingbird : Bird {
 };
 
 auto main() -> int {
-  cout << "(a)----------------------------\n";
-  Hummingbird hummingbird;
+  cout << "(a)--------------\n"; // (a)--------------
+  Hummingbird hummingbird;       // animal born
+                                 // bird hatched
+                                 // hummingbird hatched
   Bird bird = hummingbird;
   Animal & animal = hummingbird;
-  cout << "(b)-----------------------------\n";
-  hummingbird.makeSound();
-  bird.makeSound();
-  animal.makeSound();
-  cout << "(c)-----------------------------\n";
-  hummingbird.move();
-  bird.move();
-  animal.move();
-  cout << "(d)-----------------------------\n";
+  cout << "(b)--------------\n"; // (b)--------------
+  hummingbird.makeSound();       // peep
+  bird.makeSound();              // chirp
+  animal.makeSound();            // ---
+  cout << "(c)--------------\n"; // (c)--------------
+  hummingbird.move();            // hum
+  bird.move();                   // fly
+  animal.move();                 // hum
+  cout << "(d)--------------\n"; // (d)--------------
+  /* bird */                     // bird crashed
+                                 // animal died
+  /* hummingbird */              // hummingbird died
+                                 // bird crashed
+                                 // animal died
 }
-
-
-// (a)----------------------------
-// animal born
-// bird hatched
-// hummingbird hatched
-// (b)-----------------------------
-// peep
-// chirp
-// ---
-// (c)-----------------------------
-// hum
-// fly
-// hum
-// (d)-----------------------------
-// bird crashed
-// animal died
-// hummingbird died
-// bird crashed
-// animal died
-```))
+```)
 
 == Abstract base classes
 
@@ -5013,7 +5080,7 @@ Otherwise when allocated on the heap with ```cpp std::make_unique<Derived>```
 and assigned to a  ```cpp std::unique_ptr<Base>``` only the destructor of
 ```cpp Base``` is called.
 
-#exbox[
+#exbox(breakable: true)[
   Non-virtual Destructor:
   ```cpp
   struct Fuel {
@@ -5134,62 +5201,114 @@ struct Derived : Base {
 === Assignment through references
 
 Assignment cannot be implemented properly for virtual inheritance structures.
+Let's say we have this inheritance structure:
 
-#todo[W12 S30
+```cpp
+struct Book { /* ... */ };
+struct EBook : Book { /* ... */ };
+```
 
-  wtf
+The assignment to the reference of the base class #tr[overwrites *only* the
+  Base part of the derived object].
 
-  With virtual inheritance, a compiler-generated assignment operator may not
-  copy every base-class subobject correctly
+#grid(
+  columns: (1fr, auto),
+  ```cpp
+  EBook a{395};
+  EBook b{430};
+  b.openPage(400);
 
-  In a diamond-shaped hierarchy, multiple paths share one virtual base. The most-derived class is responsible for assigning that shared base, but an automatically generated assignment operator for an intermediate class can’t always know whether it should do so. Custom assignment operators may be needed.
 
 
-  the assignment uses Book’s assignment operator and copies only the Book subobject—pages in this case. It does not copy EBook’s currentPageNumber. This is base-class assignment, not object slicing; some still refers to designPatterns.
 
-]
+  Book & some = b;
+  some = a;
+  // now book b has a pageNr
+  // that exceeds its content
 
-The assignment to the reference of the base class overwrites the Base part of the derived object
 
-#todo[W12 S31]
 
-#diagram(
-  node(
-    (0, 0),
-    table[designPatterns: EBook][```cpp pageNr = 395```][#box(
-      stroke: colors.fg,
-      table[Book][```cpp content = 395```],
-    )],
-  ),
-  node(
-    (1, 0),
-    table[refactoring: EBook][```cpp pageNr = 400```][#box(
-      stroke: colors.fg,
-      table[Book][```cpp content = 430```],
-    )],
-  ),
+  ```,
+  diagram(
+    node(
+      (0, 0),
+      table[a: EBook][```cpp pageNr = 395```][#box(
+        stroke: colors.fg,
+        table[Book][```cpp content = 395```],
+      )],
+    ),
+    node(
+      (1, 0),
+      table[b: EBook][```cpp pageNr = 400```][#box(
+        stroke: colors.fg,
+        table[Book][```cpp content = 430```],
+      )],
+    ),
+    node((2, 0), [```cpp some```]),
+    edge(<b>, "-|>"),
+    node((1.45, .25), name: <b>, " ", stroke: none),
 
-  node(
-    (0, 1),
-    table[designPatterns: EBook][```cpp pageNr = 395```][#box(
-      stroke: colors.fg,
-      table[Book][```cpp content = 395```],
-    )],
-  ),
-  node(
-    (1, 1),
-    table[refactoring: EBook][```cpp pageNr = 400```][#box(
-      stroke: colors.fg,
-      table[Book][```cpp content = 395```],
-    )],
+    node(
+      (0, 1),
+      table[a: EBook][```cpp pageNr = 395```][#box(
+        stroke: colors.fg,
+        table[Book][```cpp content = 395```],
+      )],
+    ),
+    node(
+      (1, 1),
+      table[b: EBook][```cpp pageNr = 400```][#box(
+        stroke: colors.fg,
+        table[Book][```cpp content = 395```],
+      )],
+    ),
+    node((2, 1), [```cpp some```]),
+    edge(<a>, "-|>"),
+    node((1.45, 1.25), name: <a>, " ", stroke: none),
   ),
 )
 
 === Preventing object slicing
 
-You can declare the copy-operations as deleted.
+You can declare the copy-operations as deleted to prevent object slicing
+entirely.
 
-#todo[W12 S32]
+```cpp
+struct Book {
+  //...
+  auto operator=(Book const & other) -> Book & = delete;
+  Book(Book const & other) = delete;
+};
+struct EBook : Book {
+  //...
+  EBook(EBook const & other) : Book{content}, pageNr{other.pageNr} { }
+  auto operator=(EBook const & other) -> EBook & {
+    content = other.content;
+    pageNr = other.pageNr;
+    return *this;
+  }
+};
+```
+Which would disallow the following:
+#code(
+  ```cpp
+  void readBook(Book book);
+  auto main() -> int {
+    EBook designPatterns{"..."};
+    readBook(designPatterns);
+    EBook refactoring{"..."};
+    Book & some = designPatterns;
+    some = refactoring;
+    EBook copy = designPatterns;
+    copy = refactoring;
+  }
+  ```,
+  highlights: (
+    (line: 1, start: 0, end: 99),
+    (line: 4, start: 3, end: 99),
+    (line: 7, start: 3, end: 99),
+  ),
+)
 
 == Guidelines
 
