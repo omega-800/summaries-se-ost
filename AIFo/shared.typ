@@ -5032,9 +5032,9 @@ cell fires a _spike_. Learning makes synapses stronger or weaker.
 #grid(
   columns: (2fr, 1fr),
   [
-    - Multiply each input $x_i$ by its weight $w_i$.
-    - Add the weighted inputs and the bias $b$ to obtain $z$.
-    - Apply an activation function $g$ to obtain the output.
+    + Multiply each input $x_i$ by its weight $w_i$.
+    + Add the weighted inputs and the bias $b$ to obtain $z$.
+    + Apply an activation function $g$ to obtain the output.
   ],
   $
     z = & b + sum_(i=1)^d w_i x_i
@@ -5116,11 +5116,11 @@ decision boundary $z= 0$ is linear.
   edge("-|>"),
   node((2, 1), stroke: none, [$0$ or $1$]),
   node((2.5, 1), stroke: none, height: 2em, diagram2dbx(
-    title: [step(z)],
+    title: $"step"(z)$,
     width: 5em,
     height: 4em,
-    xaxis: (ticks: (0,)),
-    yaxis: (ticks: (0, 1), lim: (-.1, 1.1)),
+    xaxis: (subticks: none, ticks: (0,)),
+    yaxis: (subticks: none, ticks: (0, 1), lim: (-.1, 1.1)),
     lq.plot((-1, 0, 0, 1), (0, 0, 1, 1)),
   )),
 ))
@@ -5383,28 +5383,30 @@ The features are learned from data via training the network.
 
 === Forward pass in matrix form
 
-#todo[
+Layer $l$ has $n_l$ units and gets $h^(l-1)$ as input, starting with $h^((0)) = x$:
+$
+   z^((l)) = & W^((l)) h^((l-1)) + b^((l)) \
+   h^((l)) = & g_l (z^((l))) \
+  W^((l)) in & RR^(n_l times n_(l-1)) \
+  b^((l)) in & RR^(n_l) \
+$
 
-  Layer $l$ has $n_l$ units and gets $h^(l-1)$ as input, starting with $h^((0)) =
-  x$:
-  $
-     z^((l)) = & W^((l)) h^((l-1)) + b^((l)) \
-     h^((l)) = & g_l (z^((l))) \
-    W^((l)) in & RR^(n_l times n_(l-1)) \
-    b^((l)) in & RR^(n_l) \
-  $
-  $g_l$ is the layer's activation. \
-  Output $hat(y) = h^((L))$ of the last layer $L$.\
-  $w_(j,k)^((l))$ from unit $k$ of layer $l-1$ to unit $j$ of layer $l$.
+$g_l$ is the layer's activation.
 
-  First layer: row $j$ contains neuron $j$'s weights
-  $
-    z_j^((1)) = underbrace(
-      w_(j,1)^((1)) x_1 + ... + w_(j,d)^((1)) x_d, "row" j "of"
-      W^((1)) "times" x
-    ) + b_j^((1))
-  $
-]
+Output $hat(y)$ (prediction) is $h^((L))$ of the last layer $L$.
+
+$w_(j,k)^((l))$ are the weights from unit $k$ of layer $l-1$ to unit $j$ of layer $l$.
+
+#let colors = (..colors, comment: colors.comment.darken(20%))
+#let comment = text.with(colors.comment)
+
+// First layer: row $j$ contains neuron $j$'s weights.
+// $
+//   z_j^((1)) = underbrace(
+//     w_(j,1)^((1)) x_1 + ... + w_(j,d)^((1)) x_d, "row" j "of"
+//     W^((1)) "times" x
+//   ) + b_j^((1))
+// $
 
 #{
   let cnode = cnode.with(width: 1.5em, height: 1.5em)
@@ -5432,16 +5434,21 @@ The features are learned from data via training the network.
 
       cnode((1, 0), $1$),
       edge((2, 0), "-|>", label: $b_1^((1))$),
-      cnode((1, 1), $2$, stroke: colors.comment),
-      edge((2, 1), "-|>", label: $b_2^((1))$, stroke: colors.comment),
-      nbn((1, 2), $dots.v$),
-      cnode((1, 3), $n_1$, stroke: colors.comment),
-      edge((2, 3), "-|>", label: $b_(n_1)^((1))$, stroke: colors.comment),
+      cnode((1, 1), $comment(2)$, stroke: colors.comment),
+      edge((2, 1), "-|>", label: $comment(b_2^((1)))$, stroke: colors.comment),
+      nbn((1, 2), $comment(dots.v)$),
+      cnode((1, 3), $comment(n_1)$, stroke: colors.comment),
+      edge(
+        (2, 3),
+        "-|>",
+        label: $comment(b_(n_1)^((1)))$,
+        stroke: colors.comment,
+      ),
 
       nbn((2, 0), $h_1^((1))$),
-      nbn((2, 1), $h_2^((1))$),
-      nbn((2, 2), $dots.v$),
-      nbn((2, 3), $h_(n_1)^((1))$),
+      nbn((2, 1), $comment(h_2^((1)))$),
+      nbn((2, 2), $comment(dots.v)$),
+      nbn((2, 3), $comment(h_(n_1)^((1)))$),
 
       nbn((0, 4), box(width: 6em)[$d$ features]),
       nbn((1, 4), box(width: 6em)[$n_1$ units]),
@@ -5464,54 +5471,94 @@ The features are learned from data via training the network.
 
       cnode((1, 0), $1$),
       edge((2, 0), "-|>", label: $b_1^((2))$),
-      cnode((1, 1), $2$, stroke: colors.comment),
-      edge((2, 1), "-|>", label: $b_2^((2))$, stroke: colors.comment),
-      nbn((1, 2), $dots.v$),
-      cnode((1, 3), $n_2$, stroke: colors.comment),
-      edge((2, 3), "-|>", label: $b_(n_2)^((2))$, stroke: colors.comment),
+      cnode((1, 1), $comment(2)$, stroke: colors.comment),
+      edge((2, 1), "-|>", label: $comment(b_2^((2)))$, stroke: colors.comment),
+      nbn((1, 2), $comment(dots.v)$),
+      cnode((1, 3), $comment(n_2)$, stroke: colors.comment),
+      edge(
+        (2, 3),
+        "-|>",
+        label: $comment(b_(n_2)^((2)))$,
+        stroke: colors.comment,
+      ),
 
       nbn((2, 0), $h_1^((2))$),
-      nbn((2, 1), $h_2^((2))$),
-      nbn((2, 2), $dots.v$),
-      nbn((2, 3), $h_(n_2)^((2))$),
+      nbn((2, 1), $comment(h_2^((2)))$),
+      nbn((2, 2), $comment(dots.v)$),
+      nbn((2, 3), $comment(h_(n_2)^((2)))$),
 
       nbn((0, 4), box(width: 6em)[$n_1$ outputs]),
       nbn((1, 4), box(width: 6em)[$n_2$ units]),
     )),
 
     $
-      vec(z_1^((1)), dots.v, z_(n_1)^((1))) = & mat(
+      vec(z_1^((1)), comment(dots.v), comment(z_(n_1)^((1)))) = & mat(
         w_(1,1)^((1)), dots, w_(1,d)^((1));
-        dots.v, dots.down, dots.v;
-        w_(n_1,1)^((1)), dots, w_(n_1,d)^((1));
+        comment(dots.v), comment(dots.down), comment(dots.v);
+        comment(w_(n_1,1)^((1))), comment(dots), comment(w_(n_1,d)^((1)));
       )
-      &&dot vec(x_1, dots.v, x_d)
-      &&+ vec(b_1^((1)), dots.v, b_(n_1)^((1))) \
+      &&dot vec(
+        x_1,
+        comment(dots.v), comment(x_d),
+      )
+      &&+ vec(
+        b_1^((1)),
+        comment(dots.v), comment(b_(n_1)^((1))),
+      ) \
       = & W^((1)) &&dot x &&+ b^((1)) \
       z_1^((1)) = & w_(1,1)^((1)) x_1 + ... + w_(1,d)^((1)) &&x_d &&+ b_1^((1)) \
       h^((1)) = & g_1 (z^((1)))
     $,
     $
-      vec(z_1^((2)), dots.v, z_(n_2)^((2))) = & mat(
+      vec(
+        z_1^((2)),
+        comment(dots.v), comment(z_(n_2)^((2))),
+      ) = & mat(
         w_(1,1)^((2)), dots, w_(1,n_1)^((2));
-        dots.v, dots.down, dots.v;
-        w_(n_2,1)^((2)), dots,
-        w_(n_2,n_1)^((2));
-      )
-      &&dot vec(h_1^((1)), dots.v, h_(n_1)^((1)))
-      &&+ vec(b_1^((2)), dots.v, b_(n_2)^((2))) \
-      = & W^((2)) &&dot h^((1)) &&+ b^((2)) \
-      z_1^((2)) = & w_(1,1)^((2)) h_1^((1)) + ... + w_(1,n_1)^((2)) &&h_(n_1)^((1)) &&+ b_1^((2)) \
+        comment(dots.v), comment(dots.down), comment(dots.v), ;
+        comment(w_(n_2,1)^((2))), comment(dots),
+        comment(w_(n_2,n_1)^((2))), ;
+      ) && dot vec(
+        h_1^((1)),
+        comment(dots.v), comment(h_(n_1)^((1))),
+      ) && + vec(
+        b_1^((2)),
+        comment(dots.v), comment(b_(n_2)^((2))),
+      ) \
+      = & W^((2)) && dot h^((1)) && + b^((2)) \
+      z_1^((2)) = & w_(1,1)^((2)) h_1^((1)) + ... + w_(1,n_1)^((2)) && h_(n_1)^((1)) && + b_1^((2)) \
       h^((2)) = & g_2 (z^((2)))
     $,
   )
 }
 
-#todo[
-  W13 S34,35
-]
-
 / Layer $l$:
+  $
+        && vec(
+             comment(z_1^((l))),
+             comment(dots.v),
+             z_j^((l)),
+             comment(dots.v), comment(z_(n_l)^((l))),
+           ) =       & mat(
+                         comment(w_(1,1)^((l))), comment(dots), comment(w_(1,n_(l-1))^((l))), ;
+                         comment(dots.v), comment(dots.down), comment(dots.v), ;
+                         w_(j,1)^((l)), dots, w_(j,n_(l-1))^((l));
+                         comment(dots.v), comment(dots.down), comment(dots.v), ;
+                         comment(w_(n_l,1)^((l))), comment(dots),
+                         comment(w_(n_l,n_(l-1))^((l))), ;
+                       )       && dot vec(
+                                    comment(h_1^((l-1))),
+                                    comment(dots.v),
+                                    h_j^((l-1)),
+                                    comment(dots.v), comment(h_(n_(l-1))^((l-1))),
+                                  )             && + vec(
+                                                     comment(b_1^((l))),
+                                                     comment(dots.v),
+                                                     b_j^((l)),
+                                                     comment(dots.v), comment(b_(n_l)^((l))),
+                                                   ) \
+    <=> && z^((l)) = & W^((l)) && dot h^((l-1)) && + b^((l)) \
+  $
   $n_(l−1)$ inputs $-> n_l$ neurons. For any neuron $j$:
   $ z_j^((l)) = sum_(k=1)^(n_(l-1)) w_(j,k)^((l)) h_k^((l-1)) + b_j^((l)) $ For an elementwise activation, such as ReLU: $ h_j^((l)) = g_l (z_j^((l))), quad j in {1, 2, ..., n_l} $
 / Last layer $l = L$: Layer supplies $n_(L-1)$ values, the output layer has
@@ -5523,26 +5570,26 @@ The features are learned from data via training the network.
     align(center, diagram(
       spacing: (6em, 1em),
       cnode((0, 0), $h_1^((L-1))$),
-      edge((1, 1), "-|>", stroke: colors.comment),
-      edge((1, 3), "-|>", stroke: colors.comment),
-      edge((1, 0), "-|>", label: $w_(1,1)^((L))$, label-pos: .3),
+      edge((1, 1), "-|>"),
+      edge((1, 3), "-|>"),
+      edge((1, 0), "-|>", label: $ w_(1,1)^((L)) $, label-pos: .3),
       cnode((0, 1), $h_2^((L-1))$),
-      edge((1, 1), "-|>", stroke: colors.comment),
-      edge((1, 3), "-|>", stroke: colors.comment),
-      edge((1, 0), "-|>", label: $w_(1,2)^((L))$, label-pos: .3),
+      edge((1, 1), "-|>"),
+      edge((1, 3), "-|>"),
+      edge((1, 0), "-|>", label: $ w_(1,2)^((L)) $, label-pos: .3),
       nbn((0, 2), $dots.v$),
       cnode((0, 3), $h_(n_(L-1))^((L-1))$),
-      edge((1, 1), "-|>", stroke: colors.comment),
-      edge((1, 3), "-|>", stroke: colors.comment),
-      edge((1, 0), "-|>", label: $w_(1,n_(L-1))^((L))$, label-pos: .3),
+      edge((1, 1), "-|>"),
+      edge((1, 3), "-|>"),
+      edge((1, 0), "-|>", label: $ w_(1,n_(L-1))^((L)) $, label-pos: .3),
 
       cnode((1, 0), $1$),
       edge((2, 0), "-|>", label: $b_1^((L))$),
-      cnode((1, 1), $2$, stroke: colors.comment),
-      edge((2, 1), "-|>", label: $b_2^((L))$, stroke: colors.comment),
+      cnode((1, 1), $2$),
+      edge((2, 1), "-|>", label: $b_2^((L))$),
       nbn((1, 2), $dots.v$),
-      cnode((1, 3), $n_L$, stroke: colors.comment),
-      edge((2, 3), "-|>", label: $b_(n_L)^((L))$, stroke: colors.comment),
+      cnode((1, 3), $n_L$),
+      edge((2, 3), "-|>", label: $b_(n_L)^((L))$),
 
       nbn((2, 0), $hat(y)_1$),
       nbn((2, 1), $hat(y)_2$),
@@ -5554,7 +5601,57 @@ The features are learned from data via training the network.
     ))
   }
 
-#exbox(title: "Forward pass by hand", todo[W13 S36,37])
+#exbox(title: "Forward pass by hand", [
+  Given an MLP of shape $2 -> 2 "(ReLU)" -> 1 "(identity)"$ and the input $x =
+  vec(2, 1)$:
+
+  #grid(
+    columns: (3fr, 2fr),
+    [
+      $
+        W^((1)) = & mat(1, -3; 0.5, 2) && b^((1)) = vec(0, -1) \
+        W^((2)) = & mat(2, 1)          && b^((2)) = -1 \
+      $
+      We can compute the two hidden outputs $h^((1))$ and the result $hat(y)$ by hand:
+      $
+        z^((1)) = & mat(1, -3; 0.5, 2) vec(2, 1) + && (0,-1) = vec(-1, 2) \
+        h^((1)) = & "ReLU"(z^((1))) = vec(0, 2) \
+         hat(y) = & mat(2, 1) vec(0, 2) - 1 = 1
+      $
+
+    ],
+    [#diagram(
+        spacing: (2em, 1em),
+
+        cnode((-1, 0), $x_1$),
+        edge(<s1>, "-|>", label: $1$, label-pos: .3),
+        edge(<s3>, "-|>", label: $0.5$, label-pos: .3),
+        cnode((-1, 2), $x_2$),
+        edge(<s1>, "-|>", label: $-3$, label-pos: .3),
+        edge(<s3>, "-|>", label: $2$, label-pos: .3),
+
+        cnode((1, 0), $h_1$, name: <s1>),
+        edge((2, 1), "-|>"),
+
+        cnode((1, 2), $h_2$, name: <s3>),
+        edge((2, 1), "-|>"),
+
+        cnode((2, 1), $hat(y)$),
+        edge("-|>"),
+        node((3, 1), stroke: none, [output]),
+
+        nbn((-1, 3.5), box(width: 10em)[input]),
+        nbn((1, 3.5), box(width: 10em)[ReLU]),
+        nbn((1, -1), box(width: 10em)[$b = 0$]),
+        nbn((1, 2.75), box(width: 10em)[$b = -1$]),
+        nbn((2, 0.25), box(width: 10em)[$b = -1$]),
+      )
+
+      Unit 1 outputs zero; unit 2 outputs 2. The output neuron combines
+      these values and adds its bias.
+    ],
+  )
+])
 
 === Counting parameters
 
@@ -5599,8 +5696,6 @@ n_l$ weights and $n_l$ bias terms.
   },
 ))
 
-#todo[W13 S31..]
-
 === Universal approximation theorem
 
 An MLP with one hidden layer of sigmoid units and a linear output can approximate any continuous
@@ -5609,6 +5704,9 @@ units.
 
 Intuition: steep sigmoids are smoothed steps; their weighted sum approximates a
 curve.
+
+Larger networks can fit more complex patterns, but may overfit. Use cross-validation to choose the
+network size.
 
 
 #todo[W13 S41,42]
@@ -5795,7 +5893,7 @@ Training learns $101770$ parameters: weights and biases.
   columns: 2,
   align: horizon,
   gutter: 0pt,
-  grid(columns: 28, gutter: 1pt, ..data-6.map(
+  grid(columns: 28, gutter: 1.25pt, ..data-6.map(
       x => box(
         height: 3pt,
         width: 3pt,
@@ -5867,32 +5965,25 @@ The target is a _one-hot_ label, which means the correct class has entry 1; all 
 Each output position corresponds to one digit, from 0 to 9.
 For an image of the digit 6:
 
+#let histdiagnr = diagram2dbx.with(
+  yaxis: (
+    subticks: none,
+    label: [target $y_k$],
+    ticks: (0, 1),
+    lim: (0, 1.2),
+  ),
+  xaxis: (subticks: none, label: [digit class $k$], ticks: range(10)),
+  height: 2cm,
+  width: 7cm,
+)
 #grid(
   columns: (1fr, 1fr),
-  align(center, diagram2dbx(
-    yaxis: (
-      subticks: none,
-      label: [target $y_k$],
-      ticks: (0, 1),
-      lim: (0, 1.2),
-    ),
-    xaxis: (subticks: none, label: [digit class $k$], ticks: range(10)),
+  align(center, histdiagnr(
     title: [label $y_i$ (one-hot): a 6],
-    height: 2cm,
-    width: 7cm,
     lq.bar(range(10), (..(0,) * 6, 1, 0, 0, 0)),
   )),
-  align(center, diagram2dbx(
-    yaxis: (
-      subticks: none,
-      label: [target $y_k$],
-      ticks: (0, 1),
-      lim: (0, 1.2),
-    ),
-    xaxis: (subticks: none, label: [digit class $k$], ticks: range(10)),
+  align(center, histdiagnr(
     title: [network output $hat(p)_(i k)$ (softmax)],
-    height: 2cm,
-    width: 7cm,
     lq.bar(range(10), (4, 1, 1, 3, 1, 7, 22, 1, 8, 2).map(x => x / 50), fill: (
       ..(colors.comment,) * 6,
       colors.darkblue,
@@ -5943,7 +6034,7 @@ For an image of the digit 6:
     ),
     edge("-|>", stroke: colors.purple),
     node((3, 0), width: 8em, [loss $L$\ cross-entropy], stroke: colors.red),
-    edge("-|>", stroke: colors.red, label: tr[Backpropagation]),
+    edge("-|>", stroke: colors.red, label: tr[backpropagation]),
     node(
       (3, 1),
       width: 8em,
@@ -5976,9 +6067,76 @@ Training needs three things:
 / Gradient: direction for every weight
 / Learning rate $alpha$: step size
 
-#todo[W13B S3..]
-
 === Backpropagation
+
+Before fit our network might look like this (simplified):
+
+#let ns = (7, 3, 2, 5, 4, 7, 4, 6, 9, 3).map(x => x / 50)
+
+#grid(
+  columns: (2fr, 3fr),
+  align: center + horizon,
+  {
+    let cnode = cnode.with(width: .5em, height: .5em)
+    diagram(
+      spacing: (7em, .5em),
+      cnode((1.75, 5), stroke: none, text(2em, $...$)),
+      ..range(11)
+        .map(i => if calc.rem(i, 2) != 0 {
+          (cnode((2, i + .5), $dots.v$, stroke: none),)
+        } else {
+          (
+            ..range(10).map(j => edge((2, i + .5), (3, j + 1))),
+            cnode((2, i + .5)),
+          )
+        })
+        .join(),
+      ..ns
+        .enumerate()
+        .map(((i, p)) => (
+          cnode((3, i + 1), fill: color.mix(
+            (colors.bg, (1 - p) * 20%),
+            // for dramatic effect
+            (colors.darkblue, (p - .05) * 200%),
+          )),
+          edge((3, i + 1), (3.4, i + 1), "-|>"),
+          cnode(
+            (3.5, i + 1),
+            stroke: none,
+            $hat(p)_#i$,
+          ),
+        ))
+        .join(),
+    )
+  },
+  histdiagnr(title: [predicted probabilities], height: 3cm, lq.bar(
+    range(10),
+    ns,
+    fill: (
+      ..(colors.comment,) * 6,
+      colors.darkblue,
+      colors.comment,
+      colors.red,
+      colors.comment,
+    ),
+  )),
+)
+
+We can see that the number $8$ gets predicted, even though $6$ was the input. We
+can also observe that the output probabilities are scattered among all of the numbers
+relatively evenly. That is bad :( We don't want that.
+
+Each of the neurons could tell the earlier layers how they should change their
+weights so that the loss gets minimized. Backpropagation implements this as follows:
+
+- Every weight and bias gets its own gradient $(partial L)/(partial w)$ on every
+  step: $101770$ for this network.
+- Backpropagation (Rumelhart, Hinton and Williams, 1986) computes the gradients in one
+  backward pass. ```py fit()``` does it during training
+
+#todo[3b1b]
+
+#todo[W13B S11..]
 
 #grid(
   columns: (1fr, auto),
@@ -6009,9 +6167,9 @@ Training needs three things:
         shift: -.2,
         label-side: right,
       ),
-      cnode((0, 2), $x_2$, stroke: colors.comment),
+      cnode((0, 2), $comment(x_2)$, stroke: colors.comment),
       edge((1, 2), stroke: colors.comment),
-      cnode((1, 2), $h_2$, stroke: colors.comment),
+      cnode((1, 2), $comment(h_2)$, stroke: colors.comment),
       edge((2, 1), stroke: colors.comment),
       cnode((2, 1), $hat(p)$),
       edge("-|>"),
