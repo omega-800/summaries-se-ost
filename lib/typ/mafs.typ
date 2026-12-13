@@ -144,6 +144,8 @@
   }
 }
 
+#let sigmoid = x => calc.exp(x) / (1 + calc.exp(x))
+
 #let lerp(xs, ys) = {
   let y-avg = ys.sum() / ys.len()
   let x-avg = xs.sum() / xs.len()

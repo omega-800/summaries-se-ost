@@ -1878,7 +1878,7 @@
         width: 100%,
         lq.plot(
           xs,
-          xs.map(x => calc.exp(x) / (1 + calc.exp(x))),
+          xs.map(sigmoid),
           mark: none,
         ),
       ),

@@ -1,4 +1,793 @@
 #import "../lib.typ": *
+
+
+#let data-6 = (
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+)
+
 #let rng = suiji.gen-rng-f(1)
 
 #let exbox = exbox.with(breakable: false)
@@ -4214,6 +5003,1112 @@ forest = RandomForestRegressor(n_estimators=200, oob_score=True)
 ada = AdaBoostRegressor(DecisionTreeRegressor(max_depth=3),
                         n_estimators=300)
 ```
+
+= Neural Networks
+
+#todo[W13 recap S1..13]
+
+*BRO WDYM ALL MY WORK THAT I DIDN'T COMMIT HAS BEEN DELETED*
+
+#let (
+  bnode,
+  nbn,
+) = bn-abbrevs
+#let cnode = node.with(
+  height: 1em,
+  width: 1em,
+  shape: fletcher.shapes.circle,
+  inset: 0pt,
+)
+
+== Neurons
+
+The brain contains about 86 billion _neurons_, each with the input from up to
+10000 others through _synapses_. When the summed input passes a threshold, the
+cell fires a _spike_. Learning makes synapses stronger or weaker.
+
+=== Artificial neurons: simple computational units
+
+#grid(
+  columns: (2fr, 1fr),
+  [
+    - Multiply each input $x_i$ by its weight $w_i$.
+    - Add the weighted inputs and the bias $b$ to obtain $z$.
+    - Apply an activation function $g$ to obtain the output.
+  ],
+  $
+    z = & b + sum_(i=1)^d w_i x_i
+  $,
+)
+
+#align(center, diagram(
+  spacing: (10em, 1em),
+
+  node(
+    enclose: ((1, 1), (2, 1)),
+    inset: 1.5em,
+    shape: fletcher.shapes.ellipse,
+    stroke: colors.green,
+  ),
+  nbn((1.5, 2), box(width: 10em, tg[neuron])),
+
+  cnode((0, 0), $1$),
+  edge(<s>, "-|>", label: $b$, label-pos: .2),
+  cnode((0, 1), $x_1$),
+  edge(<s>, "-|>", label: $w_1$, label-pos: .2),
+  cnode((0, 2), $x_2$),
+  edge(<s>, "-|>", label: $w_2$, label-pos: .2),
+  cnode((1, 1), $Sigma$, name: <s>),
+  edge("-|>", label: $z$),
+  cnode((2, 1), $g$, name: <g>),
+  edge(<g>, (3, 1), "-|>", label: $h=g(z)$),
+  node((3, 1), stroke: none, "output"),
+
+  nbn((0, 3), box(width: 10em)[inputs]),
+  nbn((1, 3), box(width: 10em)[weighted sum +\ bias term]),
+  nbn((1.5, 0), box(width: 10em)[pre-activation]),
+  nbn((2, 3), box(width: 10em)[activation function]),
+  nbn((2.5, 0), box(width: 10em)[activation]),
+))
+
+=== Threshold logic unit and perceptron
+
+A _threshold logic unit_ (TLU) uses a step
+activation: output $1$ if $z >= 0$, otherwise $0$. Its
+decision boundary $z= 0$ is linear.
+
+#let step = (s: 8pt, ..args) => curve(
+  curve.move((0pt, s * .75)),
+  curve.line((s / 2, s * .75)),
+  curve.line((s / 2, 0pt)),
+  curve.line((s, 0pt)),
+  ..args,
+)
+#let relu = (s: 8pt, ..args) => curve(
+  curve.move((0pt, s * .75)),
+  curve.line((s / 2, s * .75)),
+  curve.line((s, 0pt)),
+  ..args,
+)
+#let sigm = (s: 8pt, ..args) => curve(
+  curve.move((0pt, s)),
+  curve.cubic((3 * s / 4, s), (s / 4, 0pt), (s, 0pt)),
+  ..args,
+)
+#let ident = (s: 8pt, ..args) => curve(
+  curve.move((0pt, s)),
+  curve.line((s, 0pt)),
+  ..args,
+)
+
+#align(center, diagram(
+  spacing: (10em, 1em),
+
+  cnode((0, 0), $1$),
+  edge(<s>, "-|>", label: $b$, label-pos: .2),
+  cnode((0, 1), $x_1$),
+  edge(<s>, "-|>", label: $w_1$, label-pos: .2),
+  cnode((0, 2), $x_2$),
+  edge(<s>, "-|>", label: $w_2$, label-pos: .2),
+  cnode((1, 1), $Sigma$, name: <s>),
+  edge("-|>"),
+  cnode((1.5, 1), step(), name: <g>),
+  edge("-|>"),
+  node((2, 1), stroke: none, [$0$ or $1$]),
+  node((2.5, 1), stroke: none, height: 2em, diagram2dbx(
+    title: [step(z)],
+    width: 5em,
+    height: 4em,
+    xaxis: (ticks: (0,)),
+    yaxis: (ticks: (0, 1), lim: (-.1, 1.1)),
+    lq.plot((-1, 0, 0, 1), (0, 0, 1, 1)),
+  )),
+))
+
+A _binary perceptron_ learns the weights and bias
+of a threshold unit. The figure shows a layer of
+three threshold units, each with its own
+parameters.
+
+#align(center, diagram(
+  spacing: (2em, 1em),
+
+  cnode((-1, 0), $1$),
+  edge(<s1>, "-|>", stroke: colors.green),
+  edge(<s2>, "-|>", stroke: colors.darkblue),
+  edge(<s3>, "-|>", stroke: colors.purple),
+  cnode((-1, 1), $x_1$),
+  edge(<s1>, "-|>", stroke: colors.green),
+  edge(<s2>, "-|>", stroke: colors.darkblue),
+  edge(<s3>, "-|>", stroke: colors.purple),
+  cnode((-1, 2), $x_2$),
+  edge(<s1>, "-|>", stroke: colors.green),
+  edge(<s2>, "-|>", stroke: colors.darkblue),
+  edge(<s3>, "-|>", stroke: colors.purple),
+
+  cnode((1, 0), $Sigma$, name: <s1>, stroke: colors.green),
+  edge("-|>", stroke: colors.green),
+  cnode((2, 0), step(stroke: colors.green), stroke: colors.green),
+  edge("-|>", stroke: colors.green),
+  node((3, 0), stroke: none, [output $1$]),
+
+  cnode((1, 1), $Sigma$, name: <s2>, stroke: colors.darkblue),
+  edge("-|>", stroke: colors.darkblue),
+  cnode((2, 1), step(stroke: colors.darkblue), stroke: colors.darkblue),
+  edge("-|>", stroke: colors.darkblue),
+  node((3, 1), stroke: none, [output $2$]),
+
+  cnode((1, 2), $Sigma$, name: <s3>, stroke: colors.purple),
+  edge("-|>", stroke: colors.purple),
+  cnode((2, 2), step(stroke: colors.purple), stroke: colors.purple),
+  edge("-|>", stroke: colors.purple),
+  node((3, 2), stroke: none, [output $3$]),
+))
+
+=== XOR Problem
+
+The XOR problem shows that a single-layer perceptron cannot classify inputs
+correctly when the output is $1$ for different bits and $0$ for matching bits.
+A neural network with a hidden layer and a nonlinear activation function can learn this pattern.
+
+Given inputs $x_1, x_2 in {0,1}$ and weights $w_1 = w_2 = 1$, if we have $b =
+-1.5$ then our $z = x_1 + x_2 - 1.5$. This results in an "AND" operation. If we
+change the bias to $b=-0.5$, the results change to reflect an "OR" operation via
+$z = x_1 + x_2 - 0.5$.
+
+Both gates are _linearly separable_: one straight line separates the $0$s from the
+$1$s.
+
+With XOR no single line separates the classes, it is *not* linearly
+separable.
+No choice of $b, w_1, w_2$ lets one TLU classify all four correctly
+using these inputs.
+That means we need to combine several threshold units.
+
+#align(center, diagram(
+  spacing: (2em, 1em),
+
+  cnode((-1, 0), $x_1$),
+  edge(<s1>, "-|>", stroke: colors.green, label: $tg(1)$, label-pos: .3),
+  edge(<s3>, "-|>", stroke: colors.purple, label: $tp(-1)$, label-pos: .3),
+  cnode((-1, 2), $x_2$),
+  edge(<s1>, "-|>", stroke: colors.green, label: $tg(1)$, label-pos: .3),
+  edge(<s3>, "-|>", stroke: colors.purple, label: $tp(-1)$, label-pos: .3),
+
+  cnode((1, 0), $h_1$, name: <s1>, stroke: colors.green),
+  edge((2, 1), "-|>", stroke: colors.green),
+
+  cnode((1, 2), $h_2$, name: <s3>, stroke: colors.purple),
+  edge((2, 1), "-|>", stroke: colors.purple),
+
+  cnode((2, 1), $hat(y)$, stroke: colors.darkblue),
+  edge("-|>", stroke: colors.darkblue),
+  node((3, 1), stroke: none, [output]),
+
+  nbn((-1, 3), box(width: 10em)[input]),
+  nbn((1, 3), box(width: 10em)[hidden layer]),
+  nbn((1, -.75), box(width: 10em)[$tg(b = -0.5)$]),
+  nbn((1, 2.5), box(width: 10em)[$tp(b = 1.5)$]),
+  node((4, 1), stroke: none, [$td(hat(y) = "step"(tg(h_1) + tp(h_2) - 1.5))$]),
+))
+
+
+#let xdiag = diagram2dbx.with(
+  xaxis: (lim: (-.5, 1.5), ticks: (0, 1), label: $x_1$),
+  yaxis: (lim: (-.5, 1.5), ticks: (0, 1), label: $x_2$),
+  width: 3cm,
+  height: 3cm,
+)
+#grid(
+  columns: (1fr, 1fr, 1fr),
+  align: center,
+  xdiag(
+    title: [AND: $b=-1.5$],
+    lq.fill-between(
+      (0, 1.5),
+      (1.5, 0),
+      y2: (2, 2),
+      fill: colors-l.darkblue.transparentize(50%),
+    ),
+    lq.line((0, 1.5), (1.5, 0), stroke: colors.darkblue + 2pt),
+    lq.scatter(
+      (0, 0, 1, 1),
+      (0, 1, 0, 1),
+      size: 1em,
+      color: (..(colors.comment,) * 3, colors.darkblue),
+    ),
+  ),
+  xdiag(
+    title: [OR: $b=-0.5$],
+    lq.fill-between(
+      (-0.5, 1.5),
+      (1, -1),
+      y2: (2, 2),
+      fill: colors-l.darkblue.transparentize(50%),
+    ),
+    lq.line((-0.5, 1), (1, -0.5), stroke: colors.darkblue + 2pt),
+    lq.scatter(
+      (0, 0, 1, 1),
+      (0, 1, 0, 1),
+      size: 1em,
+      color: (colors.comment, ..(colors.darkblue,) * 3),
+    ),
+  ),
+  xdiag(
+    title: [XOR],
+    lq.fill-between(
+      (-0.5, 1.5),
+      (1, -1),
+      y2: (2, 0),
+      fill: colors-l.darkblue.transparentize(50%),
+    ),
+    lq.line((0, 1.5), (1.5, 0), stroke: colors.purple + 2pt),
+    lq.line((-0.5, 1), (1, -0.5), stroke: colors.green + 2pt),
+    lq.scatter(
+      (0, 0, 1, 1),
+      (0, 1, 0, 1),
+      size: 1em,
+      color: (colors.comment, ..(colors.darkblue,) * 2, colors.comment),
+    ),
+  ),
+
+  table(
+    columns: 4,
+    $x_1$, $x_2$, [sum $z$], [output],
+    $0$, $0$, $−1.5$, $0$,
+    $0$, $1$, $−0.5$, $0$,
+    $1$, $0$, $−0.5$, $0$,
+    $1$, $1$, $0.5$, $td(1)$,
+  ),
+  table(
+    columns: 4,
+    $x_1$, $x_2$, [sum $z$], [output],
+    $0$, $0$, $−0.5$, $0$,
+    $0$, $1$, $0.5$, $td(1)$,
+    $1$, $0$, $0.5$, $td(1)$,
+    $1$, $1$, $0.5$, $td(1)$,
+  ),
+  table(
+    columns: 5,
+    $x_1$, $x_2$, $tg(h_1)$, $tp(h_2)$, [output],
+    $0$, $0$, $0$, $tp(1)$, $0$,
+    $0$, $1$, $tg(1)$, $tp(1)$, $td(1)$,
+    $1$, $0$, $tg(1)$, $tp(1)$, $td(1)$,
+    $1$, $1$, $tg(1)$, $0$, $0$,
+  ),
+)
+
+== Multilayer perceptron (MLP)
+
+An MLP is comprised of an input layer, one or more hidden
+layers, and an output layer.
+Each hidden or output unit has its own
+weights and bias term (one color per
+unit).
+/ Fully connected: every unit gets every output of the layer before.
+/ Feed-forward: information flows from the input to the output only.
+
+#align(center, diagram(
+  spacing: (8em, 1em),
+
+  cnode((0, 0), $x_1$),
+  edge(<s1>, "-|>", stroke: colors.green),
+  edge(<s2>, "-|>", stroke: colors.darkblue),
+  cnode((0, 1), $x_2$),
+  edge(<s1>, "-|>", stroke: colors.green),
+  edge(<s2>, "-|>", stroke: colors.darkblue),
+  cnode((0, 2), $x_3$),
+  edge(<s1>, "-|>", stroke: colors.green),
+  edge(<s2>, "-|>", stroke: colors.darkblue),
+
+  cnode((1, 0.5), $$, name: <s1>, stroke: colors.green),
+  edge("-|>", stroke: colors.purple),
+  cnode((2, 1), $hat(y)$, stroke: colors.purple),
+
+  cnode((1, 1.5), $$, name: <s2>, stroke: colors.darkblue),
+  edge((2, 1), "-|>", stroke: colors.purple),
+
+  nbn((0, 3), box(width: 10em)[*input layer*\ the features]),
+  nbn((1, 3), box(width: 10em)[*hidden layer*\ own weights per unit]),
+  nbn((2, 3), box(width: 10em)[*output layer*\ the prediction]),
+))
+
+A _deep_ neural network contains many hidden layers.
+The features are learned from data via training the network.
+
+#exbox(
+  title: [Facial recognition],
+  [Early layers react to light and dark pixels,
+    then to edges. Later layers can combine edges into
+    facial parts, e.g., eyes, nose etc. and
+    features useful for recognition. Last layer
+    might combine them into a face.],
+)
+
+=== Activation functions
+
+#grid(
+  columns: (1fr, 1fr, 1fr, 1fr),
+  align: center,
+  ..(
+    ("step", x => if x < 0 { 0 } else { 1 }),
+    ("sigmoid", sigmoid),
+    ("tanh", calc.tanh),
+    ("ReLU", x => calc.max(0, x)),
+  ).map(((n, f)) => {
+    let xs = lq.linspace(-4, 4)
+    diagram2dbx(
+      width: 3.5cm,
+      height: 2cm,
+      xaxis: (ticks: (-4, 0, 4)),
+      yaxis: (ticks: auto),
+      title: n,
+      lq.plot(xs, xs.map(f), mark: none),
+    )
+  })
+)
+/ sigmoid: $sigma(z) = 1\/(1 + e^(-1))$: output in $(0, 1)$, used for binary class probabilities at the output
+/ tanh: output in $(−1, 1)$, centered at $0$
+/ ReLU: $"ReLU"(z) = max(0, z)$, a common choice for hidden layers
+
+#notbox(title: [
+  What does an MLP compute if every
+  activation is the identity $g(z) = z$?
+])[
+  A linear function of a linear function is linear: the layers
+  collapse to one model $b+w^top x$, which cannot solve XOR.
+  The nonlinear activation lets hidden layers build new
+  features.
+]
+
+=== Forward pass in matrix form
+
+#todo[
+
+  Layer $l$ has $n_l$ units and gets $h^(l-1)$ as input, starting with $h^((0)) =
+  x$:
+  $
+     z^((l)) = & W^((l)) h^((l-1)) + b^((l)) \
+     h^((l)) = & g_l (z^((l))) \
+    W^((l)) in & RR^(n_l times n_(l-1)) \
+    b^((l)) in & RR^(n_l) \
+  $
+  $g_l$ is the layer's activation. \
+  Output $hat(y) = h^((L))$ of the last layer $L$.\
+  $w_(j,k)^((l))$ from unit $k$ of layer $l-1$ to unit $j$ of layer $l$.
+
+  First layer: row $j$ contains neuron $j$'s weights
+  $
+    z_j^((1)) = underbrace(
+      w_(j,1)^((1)) x_1 + ... + w_(j,d)^((1)) x_d, "row" j "of"
+      W^((1)) "times" x
+    ) + b_j^((1))
+  $
+]
+
+#{
+  let cnode = cnode.with(width: 1.5em, height: 1.5em)
+  table(
+    columns: (1fr, 1fr),
+    [First layer $l=1$], [Second layer $l=2$],
+    [$d$ input features $-> n_1$ units; $h^((0)) = x$],
+    [Layer 1's $n_1$ outputs $-> n_1$ units],
+
+    align(center, diagram(
+      spacing: (6em, 1em),
+      cnode((0, 0), $x_1$),
+      edge((1, 1), "-|>", stroke: colors.comment),
+      edge((1, 3), "-|>", stroke: colors.comment),
+      edge((1, 0), "-|>", label: $w_(1,1)^((1))$, label-pos: .3),
+      cnode((0, 1), $x_2$),
+      edge((1, 1), "-|>", stroke: colors.comment),
+      edge((1, 3), "-|>", stroke: colors.comment),
+      edge((1, 0), "-|>", label: $w_(1,2)^((1))$, label-pos: .3),
+      nbn((0, 2), $dots.v$),
+      cnode((0, 3), $x_d$),
+      edge((1, 1), "-|>", stroke: colors.comment),
+      edge((1, 3), "-|>", stroke: colors.comment),
+      edge((1, 0), "-|>", label: $w_(1,d)^((1))$, label-pos: .3),
+
+      cnode((1, 0), $1$),
+      edge((2, 0), "-|>", label: $b_1^((1))$),
+      cnode((1, 1), $2$, stroke: colors.comment),
+      edge((2, 1), "-|>", label: $b_2^((1))$, stroke: colors.comment),
+      nbn((1, 2), $dots.v$),
+      cnode((1, 3), $n_1$, stroke: colors.comment),
+      edge((2, 3), "-|>", label: $b_(n_1)^((1))$, stroke: colors.comment),
+
+      nbn((2, 0), $h_1^((1))$),
+      nbn((2, 1), $h_2^((1))$),
+      nbn((2, 2), $dots.v$),
+      nbn((2, 3), $h_(n_1)^((1))$),
+
+      nbn((0, 4), box(width: 6em)[$d$ features]),
+      nbn((1, 4), box(width: 6em)[$n_1$ units]),
+    )),
+    align(center, diagram(
+      spacing: (6em, 1em),
+      cnode((0, 0), $h_1^((1))$),
+      edge((1, 1), "-|>", stroke: colors.comment),
+      edge((1, 3), "-|>", stroke: colors.comment),
+      edge((1, 0), "-|>", label: $w_(1,1)^((2))$, label-pos: .3),
+      cnode((0, 1), $h_2^((1))$),
+      edge((1, 1), "-|>", stroke: colors.comment),
+      edge((1, 3), "-|>", stroke: colors.comment),
+      edge((1, 0), "-|>", label: $w_(1,2)^((2))$, label-pos: .3),
+      nbn((0, 2), $dots.v$),
+      cnode((0, 3), $h_(n_1)^((1))$),
+      edge((1, 1), "-|>", stroke: colors.comment),
+      edge((1, 3), "-|>", stroke: colors.comment),
+      edge((1, 0), "-|>", label: $w_(1,n_1)^((2))$, label-pos: .3),
+
+      cnode((1, 0), $1$),
+      edge((2, 0), "-|>", label: $b_1^((2))$),
+      cnode((1, 1), $2$, stroke: colors.comment),
+      edge((2, 1), "-|>", label: $b_2^((2))$, stroke: colors.comment),
+      nbn((1, 2), $dots.v$),
+      cnode((1, 3), $n_2$, stroke: colors.comment),
+      edge((2, 3), "-|>", label: $b_(n_2)^((2))$, stroke: colors.comment),
+
+      nbn((2, 0), $h_1^((2))$),
+      nbn((2, 1), $h_2^((2))$),
+      nbn((2, 2), $dots.v$),
+      nbn((2, 3), $h_(n_2)^((2))$),
+
+      nbn((0, 4), box(width: 6em)[$n_1$ outputs]),
+      nbn((1, 4), box(width: 6em)[$n_2$ units]),
+    )),
+
+    $
+      vec(z_1^((1)), dots.v, z_(n_1)^((1))) = & mat(
+        w_(1,1)^((1)), dots, w_(1,d)^((1));
+        dots.v, dots.down, dots.v;
+        w_(n_1,1)^((1)), dots, w_(n_1,d)^((1));
+      )
+      &&dot vec(x_1, dots.v, x_d)
+      &&+ vec(b_1^((1)), dots.v, b_(n_1)^((1))) \
+      = & W^((1)) &&dot x &&+ b^((1)) \
+      z_1^((1)) = & w_(1,1)^((1)) x_1 + ... + w_(1,d)^((1)) &&x_d &&+ b_1^((1)) \
+      h^((1)) = & g_1 (z^((1)))
+    $,
+    $
+      vec(z_1^((2)), dots.v, z_(n_2)^((2))) = & mat(
+        w_(1,1)^((2)), dots, w_(1,n_1)^((2));
+        dots.v, dots.down, dots.v;
+        w_(n_2,1)^((2)), dots,
+        w_(n_2,n_1)^((2));
+      )
+      &&dot vec(h_1^((1)), dots.v, h_(n_1)^((1)))
+      &&+ vec(b_1^((2)), dots.v, b_(n_2)^((2))) \
+      = & W^((2)) &&dot h^((1)) &&+ b^((2)) \
+      z_1^((2)) = & w_(1,1)^((2)) h_1^((1)) + ... + w_(1,n_1)^((2)) &&h_(n_1)^((1)) &&+ b_1^((2)) \
+      h^((2)) = & g_2 (z^((2)))
+    $,
+  )
+}
+
+#todo[
+  W13 S34,35
+]
+
+/ Layer $l$:
+  $n_(l−1)$ inputs $-> n_l$ neurons. For any neuron $j$:
+  $ z_j^((l)) = sum_(k=1)^(n_(l-1)) w_(j,k)^((l)) h_k^((l-1)) + b_j^((l)) $ For an elementwise activation, such as ReLU: $ h_j^((l)) = g_l (z_j^((l))), quad j in {1, 2, ..., n_l} $
+/ Last layer $l = L$: Layer supplies $n_(L-1)$ values, the output layer has
+  $n_L$ units.
+  $ z_j^((L)) = sum_(k=1)^(n_(l-1)) w_(j,k)^((L)) h_k^((L-1)) + b_j^((L)) $ It provides us with the prediction: $ hat(y) = h^((L)) = g_L (z^((L))) $
+  #{
+    let cnode = cnode.with(width: 2em, height: 2em)
+
+    align(center, diagram(
+      spacing: (6em, 1em),
+      cnode((0, 0), $h_1^((L-1))$),
+      edge((1, 1), "-|>", stroke: colors.comment),
+      edge((1, 3), "-|>", stroke: colors.comment),
+      edge((1, 0), "-|>", label: $w_(1,1)^((L))$, label-pos: .3),
+      cnode((0, 1), $h_2^((L-1))$),
+      edge((1, 1), "-|>", stroke: colors.comment),
+      edge((1, 3), "-|>", stroke: colors.comment),
+      edge((1, 0), "-|>", label: $w_(1,2)^((L))$, label-pos: .3),
+      nbn((0, 2), $dots.v$),
+      cnode((0, 3), $h_(n_(L-1))^((L-1))$),
+      edge((1, 1), "-|>", stroke: colors.comment),
+      edge((1, 3), "-|>", stroke: colors.comment),
+      edge((1, 0), "-|>", label: $w_(1,n_(L-1))^((L))$, label-pos: .3),
+
+      cnode((1, 0), $1$),
+      edge((2, 0), "-|>", label: $b_1^((L))$),
+      cnode((1, 1), $2$, stroke: colors.comment),
+      edge((2, 1), "-|>", label: $b_2^((L))$, stroke: colors.comment),
+      nbn((1, 2), $dots.v$),
+      cnode((1, 3), $n_L$, stroke: colors.comment),
+      edge((2, 3), "-|>", label: $b_(n_L)^((L))$, stroke: colors.comment),
+
+      nbn((2, 0), $hat(y)_1$),
+      nbn((2, 1), $hat(y)_2$),
+      nbn((2, 2), $dots.v$),
+      nbn((2, 3), $hat(y)_(n_L)$),
+
+      nbn((0, 4), box(width: 6em)[$n_(L-1)$ outputs]),
+      nbn((1, 4), box(width: 6em)[$n_L$ units]),
+    ))
+  }
+
+#exbox(title: "Forward pass by hand", todo[W13 S36,37])
+
+=== Counting parameters
+
+A fully connected layer with $n_(l-1)$ inputs and $n_l$ units has $n_(l-1) dot
+n_l$ weights and $n_l$ bias terms.
+
+#exbox(title: [$4 -> 5 -> 7 -> 3$], grid(
+  columns: (1fr, 1fr),
+  [
+    The network $4 -> 5 -> 7 -> 3$ has
+    $
+        & (4 dot 5 + 5) + (5 dot 7 + 7) + (7 dot 3 + 3) \
+      = & 25 + 42 + 24 \
+      = & 91
+    $
+    trainable parameters.
+  ],
+  {
+    let cnode = cnode.with(width: .75em, height: .75em)
+    diagram(
+      spacing: (4em, .5em),
+      ..range(4)
+        .map(i => (cnode((0, i + 1.5)), ..range(5).map(i => edge((1, i + 1)))))
+        .join(),
+      ..range(5)
+        .map(i => (cnode((1, i + 1)), ..range(7).map(i => edge((2, i)))))
+        .join(),
+      ..range(7)
+        .map(i => (cnode((2, i)), ..range(3).map(i => edge((3, i + 2)))))
+        .join(),
+      ..range(3).map(i => cnode((3, i + 2))),
+
+      nbn((0.5, -1), $25$),
+      nbn((1.5, -1), $42$),
+      nbn((2.5, -1), $24$),
+
+      nbn((0, 7), box(width: 8em)[input]),
+      nbn((1, 7), box(width: 8em)[hidden 1]),
+      nbn((2, 7), box(width: 8em)[hidden 2]),
+      nbn((3, 7), box(width: 8em)[output]),
+    )
+  },
+))
+
+#todo[W13 S31..]
+
+=== Universal approximation theorem
+
+An MLP with one hidden layer of sigmoid units and a linear output can approximate any continuous
+function on a closed, bounded input region as closely as we want, given enough
+units.
+
+Intuition: steep sigmoids are smoothed steps; their weighted sum approximates a
+curve.
+
+
+#todo[W13 S41,42]
+#todo[W13A S41 diagrams]
+#todo[W13A S42 diagrams]
+
+#let stdiag = (..args) => diagram(
+  spacing: (4em, 1em),
+
+  ..range(2)
+    .map(i => (cnode((0, i + 1.5), $x_#i$), ..range(5).map(i => edge((1, i)))))
+    .join(),
+  ..range(5)
+    .map(i => (cnode((1, i), relu()), ..range(4).map(i => edge((2, i + .5)))))
+    .join(),
+  ..range(4).map(i => cnode((2, i + .5), relu())),
+
+  nbn((0, 5), box(width: 8em)[2 inputs]),
+  nbn((1, 5), box(width: 8em)[5 ReLU]),
+  nbn((2, 5), box(width: 8em)[4 ReLU]),
+
+  ..args,
+)
+
+== Applications
+
+=== Binary classification
+
+One sigmoid output -- one probability $hat(p) = P(y=1|x)$
+
+#grid(
+  columns: (1fr, 9cm),
+  [
+    Task: is the flower setosa? Class 1 = setosa; class 0 = not setosa.
+    Example input: sepal length 6.0 cm, petal width 1.5 cm.
+    Output score: $z = - 2.94$
+
+    $
+      hat(p) = sigma(z) = 1/(1+e^(2.94)) approx 0.05 =>^(tau = 0.5) "not setosa"
+    $
+    #align(center, diagram2dbx(
+      height: 2cm,
+      width: 4cm,
+      yaxis: (
+        ticks: ("setosa", "not setosa").enumerate(),
+      ),
+      xaxis: (ticks: (0, 0.5, 1), lim: (0, 1)),
+      lq.hbar(
+        (0.05, 0.95),
+        (0, 1),
+        width: .5,
+        fill: (colors.darkblue, colors.purple),
+      ),
+    ))
+  ],
+  align(center, stdiag(
+    ..range(4).map(i => edge((2, i + .5), (3, 2))),
+    cnode((3, 2), sigm()),
+    edge((3, 2), (4, 2), "-|>", label: $hat(p)$),
+    nbn((3, 5), box(width: 8em)[1 sigmoid]),
+  )),
+)
+
+=== Multiclass classification
+
+Softmax output, multiple probabilities, their sum is $1$.
+
+#grid(
+  columns: (1fr, 9cm),
+  [
+    Task: which Iris species is it?
+    Example input: sepal length 6.0 cm, petal width 1.5 cm.
+    Apply softmax to the three output scores
+    together to obtain three class probabilities.
+    Largest probability in this case: versicolor.
+    $
+      0.090 + 0.665 + 0.245 = 1
+    $
+    #align(center, diagram2dbx(
+      height: 2cm,
+      width: 4cm,
+      yaxis: (
+        ticks: ("setosa", "versicolor", "virginica").enumerate(),
+      ),
+      xaxis: (ticks: (0, 0.5, 1), lim: (0, 1)),
+      lq.hbar(
+        (0.09, 0.665, 0.245),
+        (0, 1, 2),
+        width: .5,
+        fill: (colors.darkblue, colors.purple, colors.green),
+      ),
+    ))
+  ],
+  align(center, stdiag(
+    ..range(4)
+      .map(i => range(3).map(j => edge((2, i + .5), (3, j + 1))))
+      .join(),
+
+    ..range(3)
+      .map(j => (
+        cnode((3, j + 1), $z_#j$),
+        edge((3, j + 1), (3.5, j + 1), "-|>"),
+        edge((3.5, j + 1), (4, j + 1), "-|>"),
+        nbn(height: 1em, (4, j + 1), $hat(p)_#j$),
+      ))
+      .join(),
+    node(enclose: ((3.5, 1), (3.5, 2), (3.5, 3)), inset: 1.5pt),
+    nbn((3, 5), box(width: 8em)[3 logits]),
+    nbn((4, 5), box(width: 8em)[3 outputs]),
+    nbn((3.5, -.5), box(width: 8em)[output\ activation\ (softmax)]),
+  )),
+)
+
+Output neurons compute _logits_: weighted sums plus biases, before the output activation.
+Suppose the output neurons produce $z_1 = 0, z_2 = 2$ and $z_3 = 1$.
+$
+  hat(p)_k = (e^(z_k))/(sum_(j=1)^3 e^(z_j))
+$
+Using softmax we exponentiate and normalize the logits to get the probabilities
+#table(
+  columns: (2fr, 1fr, 1fr, 2fr),
+  [species], [logit $z_k$], [$e^(z_k)$], [probability $hat(p)_k$],
+  [Setosa], $0$, $1.000$, $1.000/11.107 approx 0.090$,
+  [Versicolor], $2$, $7.389$, $7.389/11.107 approx 0.665$,
+  [Virginica], $1$, $2.718$, $2.718/11.107 approx 0.245$,
+)
+=== Regression
+
+One numerical prediction: $hat(y)$
+
+#grid(
+  columns: (1fr, 9cm),
+  [
+    Task: predict the flower's petal length in centimeters.
+    Example input: sepal length 6.0 cm, petal width 1.5 cm.
+    One output unit with identity activation.
+    Identity passes the score through:
+    $ g(z) = z, quad hat(y) = z $
+    Predicted petal length: 4.3 cm.
+    The output is a numerical value in the target's
+    units.
+  ],
+  align(center, stdiag(
+    ..range(4).map(i => edge((2, i + .5), (3, 2))),
+    cnode((3, 2), ident()),
+    edge((3, 2), (4, 2), "-|>", label: $hat(y)$),
+    nbn((3, 5), box(width: 8em)[1 identity]),
+  )),
+)
+
+=== scikit-learn
+
+```py
+from sklearn.datasets import load_iris
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.neural_network import MLPClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+iris = load_iris()
+X, y = iris.data[:, [0, 3]], iris.target
+model = make_pipeline(StandardScaler(),
+                      MLPClassifier(hidden_layer_sizes=(10,),
+                                    activation="relu", max_iter=2000,
+                                    random_state=0))
+cv = StratifiedKFold(5, shuffle=True, random_state=0)
+print(cross_val_score(model, X, y, cv=cv).mean())
+model.fit(X, y)
+```
+```py activation="relu"``` sets the hidden activation; this three-class output uses softmax.
+
+== Training
+
+=== Recognizing handwritten digits
+
+Recognizing handwritten digits can be done with a $784 -> 128 -> 10$ network
+($28 dot 28 = 784$ pixels, $10$ digits). Each image becomes a vector of
+784 pixel values. The network outputs a probability for each digit.
+
+There is one hidden layer with $128$ ReLU units and $10$ output units with softmax.
+Training learns $101770$ parameters: weights and biases.
+
+#align(center, grid(
+  columns: 2,
+  align: horizon,
+  gutter: 0pt,
+  grid(columns: 28, gutter: 1pt, ..data-6.map(
+      x => box(
+        height: 3pt,
+        width: 3pt,
+        fill: if x == 1 { colors.fg } else { colors.comment },
+      ),
+    )),
+  {
+    let cnode = cnode.with(width: .5em, height: .5em)
+    diagram(
+      spacing: (7em, 1em),
+      edge((0, 3), (1, 3), "-|>", label: "flatten"),
+      // node(enclose: ((1,0), (1,6)), shape: fletcher.shapes.pill),
+      // node(enclose: ((2,.5), (2,5.5)), shape: fletcher.shapes.pill),
+      // node(enclose: ((3,1), (3,5)), shape: fletcher.shapes.pill),
+
+      ..range(7)
+        .map(i => (
+          if i == 5 { cnode((1, i), $dots.v$, stroke: none) } else {
+            cnode((1, i))
+          },
+          ..range(6).map(j => edge((1, i), (2, j + .5))),
+        ))
+        .join(),
+      ..range(6)
+        .map(i => (
+          if i == 4 { cnode((2, i + .5), $dots.v$, stroke: none) } else {
+            cnode((2, i + .5))
+          },
+
+          ..range(5).map(j => edge((2, i + .5), (3, j + 1))),
+        ))
+        .join(),
+      ..range(5)
+        .map(i => if i == 3 {
+          (
+            cnode((3, i + 1), $dots.v$, stroke: none),
+            cnode((3.5, i + 1), stroke: none, $dots.v$),
+          )
+        } else {
+          (
+            cnode((3, i + 1)),
+            edge((3, i + 1), (3.4, i + 1), "-|>"),
+            cnode(
+              (3.5, i + 1),
+              stroke: none,
+              $hat(p)_#(if i == 4 { 9 } else { i })$,
+            ),
+          )
+        })
+        .join(),
+      nbn((1, 7), box(width: 10em)[784 inputs]),
+      nbn((2, 7), box(width: 10em)[128 hidden\ ReLU]),
+      nbn((3, 7), box(width: 10em)[10 outputs\ softmax]),
+      nbn((1.5, -1.5), box(width: 10em)[$
+          & W^((1)), space b^((1)) \
+          & 784 dot 128 + 128 \
+        = & 100480
+      $]),
+      nbn((2.5, -1.5), box(width: 10em)[$
+          & W^((2)), space b^((2)) \
+          & 128 dot 10 + 10 \
+        = & 1290
+      $]),
+    )
+  },
+))
+
+The target is a _one-hot_ label, which means the correct class has entry 1; all other entries are 0.
+Each output position corresponds to one digit, from 0 to 9.
+For an image of the digit 6:
+
+#grid(
+  columns: (1fr, 1fr),
+  align(center, diagram2dbx(
+    yaxis: (
+      subticks: none,
+      label: [target $y_k$],
+      ticks: (0, 1),
+      lim: (0, 1.2),
+    ),
+    xaxis: (subticks: none, label: [digit class $k$], ticks: range(10)),
+    title: [label $y_i$ (one-hot): a 6],
+    height: 2cm,
+    width: 7cm,
+    lq.bar(range(10), (..(0,) * 6, 1, 0, 0, 0)),
+  )),
+  align(center, diagram2dbx(
+    yaxis: (
+      subticks: none,
+      label: [target $y_k$],
+      ticks: (0, 1),
+      lim: (0, 1.2),
+    ),
+    xaxis: (subticks: none, label: [digit class $k$], ticks: range(10)),
+    title: [network output $hat(p)_(i k)$ (softmax)],
+    height: 2cm,
+    width: 7cm,
+    lq.bar(range(10), (4, 1, 1, 3, 1, 7, 22, 1, 8, 2).map(x => x / 50), fill: (
+      ..(colors.comment,) * 6,
+      colors.darkblue,
+      ..(colors.comment,) * 3,
+    )),
+  )),
+
+  [
+    / Categorical cross-entropy (CCE):
+      $ L_i = - sum_(k=0)^9 y_(i k) ln(hat(p)_(i k)) $
+      With a one-hot target, CCE is the NLL (negative log-likelihood) of the
+      true class:
+      $
+        y_(i 6) = 1, space y_(i k) =^(k != 6) 0 => L_i = - ln(hat(p)_(i 6))
+      $
+  ],
+  [
+    / Binary cross-entropy (BCE):
+      With two classes, let $y_i in {0,1}$ and $p_i = P(y_i = 1)$
+      $
+        L_i = - (y_i ln(p_i) + (1 - y_i) ln(1 - p_i)) \
+        p_1 = p, space p_0 = 1 - p => L_"CCE" = L_"BCE"
+      $
+      In other words, BCE is a special case of CCE when there are only two classes
+  ],
+)
+
+=== Training loop
+
+#{
+  let node = node.with(width: 6em, height: 4em)
+  align(center, diagram(
+    spacing: (1em, 3em),
+    node((0, 0), [image $x$\ 784 pixels]),
+    edge("-|>"),
+    node(
+      (1, 0),
+      width: 12em,
+      [network, hidden layers\ $->$ logits],
+      stroke: colors.purple,
+    ),
+    edge("-|>", stroke: colors.purple),
+    node(
+      (2, 0),
+      width: 10em,
+      [softmax\ $hat(p)_1, ..., hat(p)_10$],
+      stroke: colors.purple,
+    ),
+    edge("-|>", stroke: colors.purple),
+    node((3, 0), width: 8em, [loss $L$\ cross-entropy], stroke: colors.red),
+    edge("-|>", stroke: colors.red, label: tr[Backpropagation]),
+    node(
+      (3, 1),
+      width: 8em,
+      [gradients\ $(partial L)/(partial w), (partial
+        L)/(partial b)$],
+      stroke: colors.red,
+    ),
+    edge("-|>", stroke: colors.red, label: tr[optimizer]),
+    node(
+      (1, 1),
+      width: 12em,
+      [update weights, biases\ $w <- w - alpha (partial L)/(partial w)$],
+      stroke: colors.red,
+    ),
+    edge((1, 0), "-|>", stroke: colors.red, label: tr[new weights]),
+    node((4, 0), [label $y$\ one-hot], stroke: colors.darkblue),
+    edge((3, 0), "-|>", stroke: colors.darkblue),
+    node((2, .6), stroke: none, box(width: 12em, [one turn per
+      mini-batch\ $arrow.cw$])),
+    node((1.5, -.5), height: 1em, stroke: none, box(
+      width: 12em,
+      tp[forward pass],
+    )),
+  ))
+}
+Repeat for each mini-batch: predict $->$ measure error $->$ compute gradients $->$ update parameters.
+
+Training needs three things:
+/ Loss: number for how wrong the output is
+/ Gradient: direction for every weight
+/ Learning rate $alpha$: step size
+
+#todo[W13B S3..]
+
+=== Backpropagation
+
+#grid(
+  columns: (1fr, auto),
+  align: center + horizon,
+  {
+    let cnode = cnode.with(width: 1.5em, height: 1.5em)
+    diagram(
+      spacing: (6em, 1em),
+      cnode((0, 0), $x_1$),
+      edge((1, 0), "-|>", label: $w_(1,1)^((1))$, label-side: left),
+      edge(
+        (1, 0),
+        "<|-",
+        label: $tr(dot x_1)$,
+        stroke: colors.red,
+        shift: -.2,
+        label-side: right,
+      ),
+      edge((1, 2), stroke: colors.comment),
+      cnode((1, 0), $h_1$),
+      edge((0, 2), stroke: colors.comment),
+      edge((2, 1), "-|>", label: $w_1^((2))$, label-side: left),
+      edge(
+        (2, 1),
+        "<|-",
+        label: $tr(dot w_1^((2)))$,
+        stroke: colors.red,
+        shift: -.2,
+        label-side: right,
+      ),
+      cnode((0, 2), $x_2$, stroke: colors.comment),
+      edge((1, 2), stroke: colors.comment),
+      cnode((1, 2), $h_2$, stroke: colors.comment),
+      edge((2, 1), stroke: colors.comment),
+      cnode((2, 1), $hat(p)$),
+      edge("-|>"),
+      edge(
+        "<|-",
+        label: $tr(hat(p) - y)$,
+        stroke: colors.red,
+        shift: -.2,
+        label-side: right,
+      ),
+      node((3, 1), $L$),
+      nbn((1, -1), $tr(dot g' (z_1^((1))))$),
+    )
+  },
+
+  $
+    (partial L)/(partial w_(1,1)^((1))) = (partial L)/(underbrace(
+      partial z^((2)),
+      tr(hat(p) - y)
+    )) dot
+    (partial z^((2)))/(underbrace(
+      partial h_1,
+      tr(w_1^((2)))
+    )) dot
+    (partial h_1)/(underbrace(
+      partial z_1^((1)),
+      tr(g' (z_1^((1))))
+    )) dot
+    (partial z_1^((1)))/(underbrace(
+      partial w_(1,1)^((1)),
+      tr(x_1)
+    ))
+  $,
+)
+
+/ Compute the shared derivative once: $
+    delta_1 = & (partial L)/(partial z_1^((1))) \
+    = & (partial L)/(partial z^((2))) dot (partial z^((2)))/(partial h_1) dot (partial h_1)/(partial z_1^((1))) \
+    = & (hat(p) - y) dot w_1^((2)) dot g' (z_1^((1)))
+  $
+/ Use it for both incoming weights: $
+    (partial L)/(partial w_(1,1)^((1))) = & delta_1 x_1 \
+    (partial L)/(partial w_(1,2)^((1))) = & delta_1 x_2 \
+  $
+
+=== Epochs and mini-batches
+
+/ Mini-batch: one gradient step.
+  After each mini-batch's gradient is computed, the
+  optimizer updates the parameters: Here, $theta$ collects
+  all weights and biases.
+  $ theta_"new" = theta_"old" - alpha gradient L_"batch" $
+  The training loop then processes the next batch.
+/ Epoch: one pass over the training data.
+  This takes about $n/B$ steps, rounding up.
+  MNIST: $54000$ fitting images, $B= 32$. $54000 / 32 = 1687.5$, so round up to
+  $1688$ steps per epoch.
+
+  $E= 10$ epochs $=> 16880$ steps.
+
+=== Training and inference
+
+#let bxx = box.with(stroke: 1pt, inset: .25em, width: 9em, height: 4em)
+#[
+  #set par(justify: false)
+  #box(width: 5em)[_Training_]
+  #bxx[Input $x$ + label $y$] $->$
+  #bxx[Network $->$ logits $->$ softmax $->$ probabilities $hat(p)$] $->$
+  #bxx[Cross-entropy compares $hat(p)$ with $y$] $->$
+  #bxx[Update weights and biases]
+
+  #box(width: 5em)[_Inference_]
+  #bxx[New input $x$] $->$
+  #bxx[Trained network $->$ logits $->$ softmax $->$ probabilities] $->$
+  #bxx[Choose the class with largest probability] $->$
+  #bxx[No loss or parameter update]
+]
+/ Class prediction: The largest logit and largest softmax probability select the same class. Softmax is needed when
+  probabilities are required.
+
+=== Choosing a loss
+
+/ Binary classification: For example $i$, sigmoid gives probability $p_i$ for
+  class $1$. _Binary cross-entropy_ (per example):
+  $
+    L_i = - (y_i ln(p_i) + (1 - y_i) ln(1 - p_i))
+  $
+/ Multiclass classification: For example $i$, softmax gives $p_(i c)$; the
+  one-hot target is $y_(i c)$. _Categorical cross-entropy_ (per example):
+  $
+    L_i = - sum_(c=1)^C y_(i c) ln(p_(i c))
+  $
+/ Regression: One output with identity gives numerical prediction $hat(y)_i$.
+  _Mean squared error_ (average over examples):
+  $
+    L = 1/N sum_(i=1)^N (y_i - hat(y)_i)^2
+  $
 
 = Project
 
