@@ -5071,3 +5071,382 @@ Statt Timer-Interrupt: Iteriere über Clock im Fault-Interrupt
 #todo[W12 S46]
 
 #exbox(todo[W12 S47])
+
+= Ein- und Ausgabe
+
+== Peripherie
+
+Eingabegeräte übersetzen physikalische Sachverhalte in Daten. Z.B.:
+- Tastatur: "Taste x wurde gedrückt und losgelassen"
+- Maus: "Um x cm horizontal und y cm vertikal bewegt"
+
+Ausgabegeräte erzeugen aus Daten physikalische Vorgänge. Z.B.:
+- Bildschirm: "Setze Punkt (x, y) auf Farbe z"
+- Lautsprecher: "Spiele Frequenz 440 Hz"
+
+Einige Geräte sind Ein- und Ausgabegeräte. Z.B.:
+- Festplatte, SSD: schreiben und lesen
+- Netzwerkkarte: senden und empfangen
+
+=== Datenkommunikation
+
+Kommunikation passiert konzeptionell über Register, die vom Hersteller definiert
+und vom Gerät bereitgestellt werden.
+Die CPU kann dann die Register lesen oder schreiben, oder beides.
+
+Beispiele von schreibbaren Registern:
+- Kommandos (Steuerregister, control register)
+- Zu sendende Daten
+
+Beispiele von lesbaren Registern:
+- Status (Statusregister)
+- Empfangene Daten
+
+#let cnode = node.with(shape: fletcher.shapes.circle, width: 1em, height: 1em)
+#{
+  let nbn = node.with(stroke: none)
+  let node = node.with(height: 8em)
+  align(center, diagram(
+    edge((0, -.4), (1, -.4), "-|>"),
+    edge((0, .4), (1, .4), "<|-|>"),
+    edge((1, -.4), (2, -.4), "-|>"),
+    edge((1, .4), (2, .4), "<|-|>"),
+    node((0, 0), [CPU]),
+    nbn((1, -.7), [Address]),
+    cnode((1, -0.4)),
+    nbn((1, .1), [Data]),
+    cnode((1, 0.4)),
+    edge((2, -.6), (3, -.6), "-|>"),
+    edge((2, 0), (3, .0), "<|-"),
+    edge((2, .6), (3, .6), "<|-|>"),
+    edge((3, -.6), (4, -.6), "-|>"),
+    edge((3, 0), (4, .0), "<|-"),
+    edge((3, .6), (4, .6), "<|-|>"),
+    node((2, 0), [Device Interface]),
+    nbn((3, -.9), [Command Register]),
+    cnode((3, -0.6)),
+    nbn((3, -.3), [Status Register]),
+    cnode((3, 0)),
+    nbn((3, .3), [Data Register]),
+    cnode((3, 0.6)),
+    node((4, 0), [Device]),
+  ))
+}
+
+#todo[Geräte haben eine Schnittstelle.
+  Direktes Verdrahten aller Register an
+  die CPU wäre zu aufwendig und
+  unflexibel.
+
+  Schnittstelle: Adresse und Daten
+  - Gerät hat Adress-Pins und Daten-Pins
+  - System hat Adress- und Datenbus
+  - CPU legt Adresse des Registers auf Bus
+  - Vergleiche Lösung beim Speicher
+]
+
+=== Memory-mapped I/O
+
+Geräte liegen am Speicherbus:
+Pro Gerät muss ein eigener Adressbereich reserviert werden.
+Diese Adressbereiche können nicht für Speicher verwendet werden.
+
+CPU-Instruktionen für Geräte sind die gleichen wie die des Speicherzugriffs.
+
+#{
+  let nbn = node.with(stroke: none)
+  let node = node.with(height: 8em)
+  align(center, diagram(
+    nbn((1, -.9), [Memory Bus]),
+    node(
+      enclose: (<a>, <d>, (1, -.5), (1, .5)),
+      shape: fletcher.shapes.pill,
+      inset: 0pt,
+    ),
+    edge((0, -.2), <a>, "-|>"),
+    edge((0, .2), <d>, "<|-|>"),
+    edge(<a>, (2, -.2), "-|>"),
+    edge(<d>, (2, .2), "<|-|>"),
+    node((0, 0), [CPU]),
+    nbn((1, -.5), [Address]),
+    cnode((1, -0.2), name: <a>),
+    cnode((1, 0.2), name: <d>),
+    nbn((1, .5), [Data]),
+    node((2.2, -0.2), width: 5em, fill: colors.bg),
+    node((2.1, -0.1), width: 5em, fill: colors.bg),
+    node((2, 0), width: 5em, [Device\ Interface], fill: colors.bg),
+  ))
+}
+
+/ Vorteil: Einfachheit
+  - CPU weiss nicht, was Geräte sind
+  - CPU braucht keine I/O-Logik
+/ Nachteil: Speicherbeschränkung
+  - Adressraum des Speichers kann nicht für Speicher ausgenutzt werden
+
+#todo[W13 S15 diagram]
+
+=== Port-mapped I/O
+
+Geräte haben separaten Bus, die
+Adressbereiche werden separat vom Speicher verwaltet.
+
+Es gibt spezielle CPU-Instruktionen:
+die zwei Adressräume (Speicher und Geräte)
+haben ihre eigene Instruktionen.
+
+#{
+  let nbn = node.with(stroke: none)
+  let node = node.with(height: 8em)
+  align(center, diagram(
+    nbn((1, -.9), [IO Bus]),
+    node(
+      enclose: (<a>, <d>, (1, -.5), (1, .5)),
+      shape: fletcher.shapes.pill,
+      inset: 0pt,
+    ),
+    edge((0, -.2), <a>, "-|>"),
+    edge((0, .2), <d>, "<|-|>"),
+    edge(<a>, (2, -.2), "-|>"),
+    edge(<d>, (2, .2), "<|-|>"),
+    node(enclose: ((0, -.5), (0, 1.9)), [CPU], height: 16em),
+    nbn((1, -.5), [Address]),
+    cnode((1, -0.2), name: <a>),
+    cnode((1, 0.2), name: <d>),
+    nbn((1, .5), [Data]),
+    node((2.2, -0.2), width: 5em, fill: colors.bg),
+    node((2.1, -0.1), width: 5em, fill: colors.bg),
+    node((2, 0), width: 5em, [Device\ Interface], fill: colors.bg),
+
+    nbn((1, .8), [Memory Bus]),
+    node(
+      enclose: (<a2>, <d2>, (1, 1), (1, 2)),
+      shape: fletcher.shapes.pill,
+      inset: 0pt,
+    ),
+    edge((0, 1.3), <a2>, "-|>"),
+    edge((0, 1.7), <d2>, "<|-|>"),
+    edge(<a2>, (2, 1.3), "-|>"),
+    edge(<d2>, (2, 1.7), "<|-|>"),
+    nbn((1, 1), [Address]),
+    cnode((1, 1.3), name: <a2>),
+    cnode((1, 1.7), name: <d2>),
+    nbn((1, 2), [Data]),
+    node((2, 1.5), width: 5em, [Memory], fill: colors.bg),
+  ))
+}
+
+/ Vorteil: Speicherverwendung
+  - Speicher kann gesamten Adressraum belegen
+/ Nachteil: Komplexität
+  - CPU benötigt zusätzliche Logik, System benötigt zusätzlichen Bus
+
+==== Via Speicherbus
+
+Geräte liegen am Speicherbus,
+welcher eine zusätzliche Bitleitung hat.
+Die gibt an, ob der Bus für Speicher oder I/O verwendet werden soll.
+Effektiv wird der Adressraum um 1 Bit
+erweitert.
+
+Auch hier hat die CPU spezielle Instruktionen für I/O
+und zwei Adressräume.
+
+Diese Methode verbindet die Vorteile beider Verfahren:
+- Speicher kann gesamten Adressraum verwenden
+- Einfaches Systemdesign (nur ein Bus)
+
+#todo[W13 S18 diagram]
+
+#todo[W13 S19]
+
+== Kommunikationsmechanismen
+
+#todo[W13 S20 diagram]
+
+Gerät und CPU tauschen Daten wie folgt aus:
+- Grundsätzlich von der CPU gesteuert
+- Gerät muss bereit sein zum Senden und Empfangen
+- CPU arbeitet asynchron zum Gerät
+
+Es gibt dabei verschiedene Steuerungsmechanismen:
+/ Programmgesteuert (Polling): CPU fragt regelmässig Gerät, ob es bereit ist
+/ Interruptgesteuert: Gerät meldet CPU, dass es bereit ist
+/ Direct Memory Access (DMA): DMA-Controller übernimmt Kommunikation mit Gerät asynchron zur CPU
+
+=== Polling
+
+Polling ist der einfachster Mechanismus: CPU fragt regelmässig das Gerät.
+- Programm _pollt_ Statusregister
+- Wenn Status OK, kann Programm auf Gerät schreiben oder von Gerät lesen
+
+==== Mit busy wait
+
+Software pollt kontinuierlich.
+
+/ Vorteil: minimale Verzögerung (limitiert durch CPU-Takt)
+/ Nachteil: legt die CPU quasi lahm
+
+Gilt gewöhnlich als unprofessionell,
+bei sehr schnellen Geräten unumgänglich.
+
+#todo[W13 S23 diagram]
+
+==== Ohne busy wait
+
+Software pollt in regelmässigen Abständen und
+arbeitet an anderen Aufgaben, wenn Gerät nicht bereit.
+Häufig in Echtzeitsystemen anzutreffen, da ohnehin zeitgesteuert.
+
+/ Nachteil: erfordert genaue zeitliche Analyse
+
+#todo[W13 S25 diagram]
+
+=== Interrupts
+
+Idee: Gerät unterbricht Software, sobald bereit
++ CPU führt Prozess P aus
++ Gerät sendet Interrupt an CPU, wenn bereit
++ CPU unterbricht P und führt Interrupt-Handler aus
++ Interrupt-Handler kommuniziert mit Gerät
++ CPU fährt mit P fort, wenn Interrupt-Handler fertig
+
+#todo[W13 S27,28 diagram]
+
+Der _Interrupt Controller (IC)_
+ist verbunden mit jedem Gerät, das einen Interrupt senden will, sowie
+mit dem Interrupt Pin der CPU. Er gibt der CPU die Interrupt-Nummer an.
+
+Die CPU beinhaltet eine _Interrupt-Vektor-Tabelle_,
+eine Tabelle von Pointern (=Interrupt-Vektoren) auf Funktionen
+(=Interrupt-Service-Routinen).
+Bei einem Interrupt übergibt der IC die Interrupt-Nummer an die CPU,
+welche den Index in der Tabelle repräsentiert.
+CPU ruft dann die entsprechende Funktion auf.
+
+#todo[W13 S30 diagram]
+#[
+  #set enum(numbering: "1.1)")
+  + CPU prüft nach (fast) jeder Instruktion, ob Interrupt Pin gesetzt
+  + Wenn ja: CPU unterbricht normale Ausführung
+    + CPU sichert Instruction-Pointer und Kontext (z.B. CPU-Flags), normalerweise auf dem Stack
+    + CPU holt sich die Nummer n des Interrupts
+    + CPU springt zum Interrupt-Handler, der an Index n in der Interrupt Vector Table notiert ist
+    + CPU fährt an der Stelle mit der Ausführung fort
+  + Rücksprung aus Interrupt mit einer speziellen Instruktion (bei Intel IRET)
+    - Stellt den Instruction Pointer und Kontext wieder her
+  + Ausführung geht dann dort weiter, wo der Interrupt unterbrochen hatte
+]
+
+Interrupt-Handler müssen den Kontext erhalten, sie
+müssen alle Register sichern, die sie verwenden (z.B. auf dem Stack).
+Dabei ist keine Unterstützung vom OS möglich.
+Dies ist ein kritischer Teil, der leicht zum Crash führen kann.
+
+Interrupts können verschachtelt auftreten,
+der neue Interrupt-Handler unterbricht dann den gerade laufenden Interrupt-Handler.
+
+Interrupts können teilweise abgeschaltet werden, Z.B. in kritischen Sektionen.
+NMI = non-maskable Interrupt, kann nie abgeschaltet werden.
+
+=== Direct Memory Access (DMA)
+
+/ Idee: Gerät greift direkt auf Speicher zu
+/ Zusätzlicher Baustein: DMA-Controller,
+  steuert den Speicherbus anstelle der CPU,
+  aus CPU-Sicht ein weiteres Gerät
+/ Ablauf: #[
+    #set enum(numbering: "1.1)")
+    + CPU programmiert DMA für Transfer: Quelle, Ziel, Menge, Betriebsart
+    + CPU gibt Speicherbus an DMA frei
+    + DMA lässt Gerät direkt in Speicher kopieren
+    + Für jedes Datum:
+      + DMA legt Adresse auf Speicherbus
+      + Gerät legt Daten auf Speicherbus
+    + Nach Beendigung setzt DMA Interrupt
+  ]
+
+#todo[W13 S33 diagram]
+
+==== DMA für Memory-mapped I/O (IOMMU)
+
+Analog zur "normalen" MMU
+- Erlaubt Speichervirtualisierung für den für Geräte reservierten Bereich
+- Nur die CPU kann die IOMMU konfigurieren
+
+Wichtig für Beschleunigung von virtuellen Maschinen
+- Erlaubt es einem Gast-OS DMA einzusetzen.
+- Host-OS konfiguriert die IOMMU
+- $=>$ Geräte-DMA wird in Speicherbereich des Gast-OS umgeleitet
+- $=>$ Gast-OS muss nichts von Virtualisierung wissen
+
+#todo[W13 S35 diagram]
+
+==== Betriebsarten
+
+#table(
+  columns: (1fr, 1fr),
+  [Einzeltransfer], [Blocktransfer],
+  [
+    - CPU stösst DMA nur für einen einzelnen Transfer an, DMA gibt Bus gleich wieder frei
+    - Verwendet, wenn Gerät periodisch wenige Daten liefert
+  ],
+  [
+    - DMA belegt Bus bis Transfer vollständig
+    - Verwendet, wenn Gerät viele Daten aufs Mal liefern kann
+    - Z.B. Geräte mit eigenem Datenpuffer (Festplatte, Netzwerkkarte)
+  ],
+)
+
+#todo[W13 S36 diagram]
+
+== Treiber
+
+Ein Treiber ist eine Komponente zur Kommunikation mit der HW.
+Sie laufen meist im Kernel-Mode
+(Beliebte Quelle für System-Crashes).
+
+=== Ohne Treiber
+
+Einfachster Ansatz:
+Benutzerprogramm verwaltet Hardware.
+Im Benutzerprogramm ist Code enthalten,
+der direkt mit der Hardware kommuniziert.
+
+Probleme:
+
+/ Sicherheit, Stabilität: Benutzerprogramm kann OS beeinflussen
+/ Komplexität: Benutzerprogramme werden sehr gross und
+  müssen jede mögliche Hardware kennen.
+  Erfordert grosses Wissen der Programmierer.
+/ Multiprogrammierung: Wie können mehrere Prozesse auf die
+  gleiche Hardware zugreifen (z.B. Netzwerk)?
+
+#todo[W13 S37 diagram]
+
+=== Treiber im Kern
+
+Betriebssystem verwaltet Hardware
+- Benutzerprogramme können nur über OS-API auf HW zugreifen
+- OS abstrahiert von der HW $=>$ HW-Klassen
+- Hersteller stellt HW-Treiber zur Verfügung
+- Für standardisierte HW bietet OS Standardtreiber (z.B. Festplatten, Netzwerk)
+- Separat ins OS integrierbar
+
+#todo[W13 S38 diagram]
+
+#todo[W13 S39,40]
+
+=== Treiber ausserhalb des Kerns (Microkernel-Architektur)
+
+Vollständige Separation aller Treiber:
+- Treiber laufen als Prozesse im User-Mode
+- Nur Microkernel läuft im Kernel-Mode
+
+Alle Interrupt-Handler standardisiert:
+Stossen entsprechende Treiber-Prozesse an.
+
+/ Vorteil: Stabilität
+/ Nachteil: Performance (vielleicht)
+
+#todo[W13 S41 diagram]
