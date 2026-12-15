@@ -79,7 +79,7 @@
     let gyr = (calc.min(..ys) - 0.2, calc.max(..ys) + 0.2)
     let (gx, gy, z) = knn-mesh(xs.zip(ys), labs, 5, gxr, gyr, 20)
     diagram2dbx(
-      width: 11em,
+      width: 18em,
       height: 9em,
       xlabel: xl,
       ylabel: yl,
@@ -88,20 +88,20 @@
         gx,
         gy,
         z,
-        map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
+        map: color-cycle.slice(0, 3).map(i => i.transparentize(50%)),
         min: 0,
         max: 2,
         z-index: 1,
       ),
       lq.scatter(xs, ys, size: 3pt, color: col),
-      lq.scatter(
-        sx,
-        sy,
-        size: 3.5pt,
-        color: nei.map(i => col.at(i)),
-        stroke: colors.red + 1pt,
-      ),
-      lq.place(qx, qy, text(size: 1.2em)[★]),
+      // lq.scatter(
+      //   sx,
+      //   sy,
+      //   size: 3.5pt,
+      //   color: nei.map(i => col.at(i)),
+      //   stroke: colors.red + 1pt,
+      // ),
+      // lq.place(qx, qy, text(size: 1.2em)[★]),
     )
   }
   grid(
@@ -116,26 +116,28 @@
   let x1 = calc.max(..w10-ix) + 0.3
   let y0 = calc.min(..w10-iy) - 0.3
   let y1 = calc.max(..w10-iy) + 0.3
-  grid(columns: (1fr, 1fr, 1fr, 1fr), ..(1, 5, 15, 99).map(k => {
-      let (gx, gy, z) = knn-mesh(w10-pts, _irlabs, k, (x0, x1), (y0, y1), 20)
-      diagram2dbx(
-        width: 10em,
-        height: 10em,
-        title: [$k = #k$],
-        lq.colormesh(
-          gx,
-          gy,
-          z,
-          map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
-          min: 0,
-          max: 2,
-          z-index: 1,
-        ),
-        lq.scatter(w10-ix, w10-iy, size: 2.5pt, color: _irlabs.map(
-          l => color-cycle.at(l),
-        )),
-      )
-    }))
+  grid(columns: (1fr, 1fr, 1fr, 1fr), align: center, ..(1, 15, 100, 150).map(
+      k => {
+        let (gx, gy, z) = knn-mesh(w10-pts, _irlabs, k, (x0, x1), (y0, y1), 20)
+        diagram2dbx(
+          width: 10em,
+          height: 10em,
+          title: [$k = #k$],
+          lq.colormesh(
+            gx,
+            gy,
+            z,
+            map: color-cycle.slice(0, 3).map(i => i.transparentize(50%)),
+            min: 0,
+            max: 2,
+            z-index: 1,
+          ),
+          lq.scatter(w10-ix, w10-iy, size: 2.5pt, color: _irlabs.map(
+            l => color-cycle.at(l),
+          )),
+        )
+      },
+    ))
 }
 
 #let fig-s32() = {
@@ -158,7 +160,7 @@
         gx,
         gy,
         z,
-        map: (color-cycle.at(0), color-cycle.at(1), color-cycle.at(2)),
+        map: color-cycle.slice(0, 3).map(i => i.transparentize(50%)),
         min: 0,
         max: 2,
         z-index: 1,

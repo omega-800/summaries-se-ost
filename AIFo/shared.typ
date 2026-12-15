@@ -808,14 +808,6 @@
   / Data Visualization: Gives intuitive understanding of structure in the data,
     helps in identifying patterns, detecting outliers and data quality. Raw data
     $->$ Information
-
-  #todo[
-    plot examples
-
-    https://ourworldindata.org/
-
-    https://informationisbeautiful.net/
-  ]
 ]
 
 = Probability
@@ -1160,7 +1152,7 @@ Sounds like generic slop ngl
   it. Define what "better" means, and keep track of the performance evaluations.
   Deployed models need monitoring.
 
-#todo[CySec confusion matrix, ground truth, model prediction]
+#todo[ground truth, model prediction]
 
 == Linear Regression
 
@@ -3598,6 +3590,8 @@ If we have more than two classes, we can use
 / One-vs-rest (OvR): for $M$ classes train $M$ binary classifiers, each class vs all others, then
   predict the class with the highest $hat(p)$
 
+#align(center, image("img/s8.svg"))
+
 #exbox[
   E-mail folders, $M= 3$ classes, $50$ e-mails. One vs rest: one class against all others, here
   personal.
@@ -3697,8 +3691,6 @@ If we have more than two classes, we can use
 / Linearly separable: one straight line (2D), plane (3D), or hyperplane places
   every point of the two classes on opposite sides, with no classification errors.
 
-#todo[W10B S8 diagram]
-#align(center, image("img/s8.svg"))
 
 A third feature can make the classes in the second diagram linearly separable:
 $ x_3 = x_1^2 + x_2^2 = "squared distance from the center" $
@@ -3929,7 +3921,7 @@ Prediction for a new $x$:
 
 === Scaling
 
-#todo[W10B S23 diagram]
+// #todo[W10B S23 diagram]
 #align(center, image("img/s23.svg"))
 
 #todo[W10B S31..33
@@ -3975,7 +3967,9 @@ Prediction for a new $x$:
 
 === How k shapes the decision regions
 
-#todo[W10B S25..30 diagrams]
+$k= n$: all 150 flowers vote $=>$ the same prediction everywhere.
+#todo[precision, recall]
+// #todo[W10B S25..30 diagrams]
 #align(center, image("img/s25.svg"))
 
 == Comparisons
@@ -4458,12 +4452,15 @@ Idea: classify data by asking yes/no questions.
 
 == Functionality
 
-- Each axis is a feature; each point is a flower.
-- Each question cuts one region parallel to an axis. Each leaf gives the same predicted class and probability vector throughout its region.
-- With two features, leaf regions are rectangles. With more features, they are higher-dimensional regions.
-
-#todo[W12A S9 diagram]
-#align(center, image("img/s9.svg"))
+#grid(
+  columns: 2,
+  [
+    - Each axis is a feature; each point is a flower.
+    - Each question cuts one region parallel to an axis. Each leaf gives the same predicted class and probability vector throughout its region.
+    - With two features, leaf regions are rectangles. With more features, they are higher-dimensional regions.
+  ],
+  image("img/s9.svg"),
+)
 
 === Impurity
 
@@ -4472,41 +4469,39 @@ Idea: classify data by asking yes/no questions.
 
 Impurity is a numerical measure of how mixed a node is. A fair comparison must consider both children and their sizes.
 
-#exbox(todo[W12A S12 diagrams
-  #{
-    let dots = ()
-    for i in range(5) {
-      for j in range(2) { dots.push((i, -j)) }
-    }
-    let pane = (gidx, label, g) => {
-      diagram2dbx(
-        width: 9em,
-        height: 6.5em,
-        xaxis: (lim: (-0.6, 4.6), ticks: none),
-        yaxis: (lim: (-1.6, 0.6), ticks: none),
-        title: label,
-        lq.scatter(
-          dots.map(p => p.at(0)),
-          dots.map(p => p.at(1)),
-          size: 4.5pt,
-          color: range(10).map(i => if gidx.contains(i) { colors.green } else {
-            colors.purple
-          }),
-        ),
-        lq.place(2.0, 0.25, text(size: 0.7em)[$G = #g$]),
-      )
-    }
-    grid(
-      columns: (1fr, 1fr, 1fr),
-      align: center,
-      pane((), [Pure, $100%$ A, $0%$ B], "0"),
-      pane((7, 9), [Some mixing, $80%$ A, $20%$ B], "0.32"),
-      pane((0, 2, 4, 6, 8), [Most mixed, $50%$ A, $50%$ B], "0.50"),
+#exbox({
+  let dots = ()
+  for i in range(5) {
+    for j in range(2) { dots.push((i, -j)) }
+  }
+  let pane = (gidx, label) => {
+    diagram2dbx(
+      width: 12em,
+      height: 6.5em,
+      xaxis: (lim: (-0.6, 4.6), ticks: none),
+      yaxis: (lim: (-1.6, 0.6), ticks: none),
+      title: label,
+      lq.scatter(
+        dots.map(p => p.at(0)),
+        dots.map(p => p.at(1)),
+        size: 1em,
+        color: range(10).map(i => if gidx.contains(i) { colors.green } else {
+          colors.purple
+        }),
+      ),
     )
-    align(center, text(
-      size: 0.8em,
-    )[#text(colors.purple)[●] Class A, #text(colors.green)[●] Class B])
-  }])
+  }
+  grid(
+    columns: (1fr, 1fr, 1fr),
+    align: center,
+    pane((), [Pure\ $tp(100% A), space tg(0% B) space => G = 0$]),
+    pane((7, 9), [Some mixing\ $tp(80% A), space tg(20% B) space => G = 0.32$]),
+    pane(
+      (0, 2, 4, 6, 8),
+      [Most mixed\ $tp(50% A), space tg(50% B) => G = 0.5$],
+    ),
+  )
+})
 
 _Gini_ impurity is the probability that the two class labels differ. Lower Gini
 means a purer node. With $n$ class shares $q_1, q_2, ..., q_n$ the probability of
@@ -4583,7 +4578,6 @@ data in that leaf. The predicted class has the largest count. The probability ve
 #todo[W12A S23]
 
 #todo[W12A S25]
-#todo[W12A S25 diagrams]
 #align(center, image("img/s25w12.svg"))
 
 #todo[W12A S26..28]
@@ -4876,15 +4870,15 @@ Here, the numbers 1-8 identify eight training observations.
   let count = (s, v) => s.filter(x => x == v).len()
   let flat = ()
   for si in range(3) {
-    flat.push(table.cell([sample #(si + 1)]))
+    flat.push(grid.cell([sample #(si + 1)]))
     for j in range(8) {
       let v = cells.at(si).at(j)
       flat.push(if count(cells.at(si), v) >= 2 {
-        table.cell(fill: colors.yellow.transparentize(70%), [g #v])
-      } else { table.cell([#v]) })
+        grid.cell(fill: colors.yellow.transparentize(70%), [g #v])
+      } else { grid.cell([#v]) })
     }
   }
-  table(
+  grid(
     columns: (auto, auto, auto, auto, auto, auto, auto, auto, auto),
     [sample], ..range(8).map(i => [obs #(i + 1)]),
     ..flat,
