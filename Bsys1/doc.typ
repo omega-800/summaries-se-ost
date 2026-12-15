@@ -5258,6 +5258,35 @@ Diese Methode verbindet die Vorteile beider Verfahren:
 
 #todo[W13 S18 diagram]
 
+#{
+  let nbn = node.with(stroke: none)
+  let node = node.with(height: 8em)
+  align(center, diagram(
+    nbn((1, -.9), [Memory Bus]),
+    node(
+      enclose: (<a>, <d>, (1, -.7), (1, .7)),
+      shape: fletcher.shapes.pill,
+      inset: 0pt,
+    ),
+    edge((0, -.4), <s>, "-|>"),
+    edge((0, 0), <a>, "-|>"),
+    edge((0, .4), <d>, "<|-|>"),
+    edge(<s>, (2, -.4), "-|>"),
+    edge(<a>, (2, 0), "-|>"),
+    edge(<d>, (2, .4), "<|-|>"),
+    node((0, 0), [CPU]),
+    nbn((1, -.7), [Selector Bit]),
+    cnode((1, -0.4), name: <s>),
+    nbn((1, -.3), [Address]),
+    cnode((1, 0), name: <a>),
+    nbn((1, .1), [Data]),
+    cnode((1, 0.4), name: <d>),
+    node((2.2, -0.2), width: 5em, fill: colors.bg),
+    node((2.1, -0.1), width: 5em, fill: colors.bg),
+    node((2, 0), width: 5em, [Device\ Interface], fill: colors.bg),
+  ))
+}
+
 #todo[W13 S19]
 
 == Kommunikationsmechanismen
@@ -5287,10 +5316,35 @@ Software pollt kontinuierlich.
 / Vorteil: minimale Verzögerung (limitiert durch CPU-Takt)
 / Nachteil: legt die CPU quasi lahm
 
-Gilt gewöhnlich als unprofessionell,
-bei sehr schnellen Geräten unumgänglich.
+Gilt gewöhnlich als unprofessionell, bei sehr schnellen Geräten unumgänglich.
 
-#todo[W13 S23 diagram]
+#{
+  let (start, end, decide, desc, next, yes, no) = fletcher-state-diag-elems(
+    height: 4em,
+    width: 8em,
+  )
+  let decide = decide.with(height: 3em, width: 4em)
+  let nbn = node.with(stroke: none)
+  align(center, diagram(
+    spacing: (4em, 1em),
+    nbn((-.75, 0), rotate(-90deg, reflow: true)[CPU]),
+    nbn((-.75, 1), rotate(-90deg, reflow: true)[Device\ Interface]),
+    edge((-1, .5), (3.5, .5)),
+
+    desc((0, 0), [Send address of status register]),
+    next(),
+    desc((0, 1), [Send value of status register]),
+    next((0, 1), (1, 1), (1, 0)),
+    decide((1, 0), [Has data?]),
+    no((0, 0), label: tr[NO]),
+    yes(label: tg[YES]),
+    desc((2, 0), [Send address of data register and read cmd]),
+    next(),
+    desc((2, 1), [Send value of data register]),
+    next((2, 1), (3, 1), (3, 0)),
+    desc((3, 0), [Put value in CPU register]),
+  ))
+}
 
 ==== Ohne busy wait
 
@@ -5300,7 +5354,35 @@ Häufig in Echtzeitsystemen anzutreffen, da ohnehin zeitgesteuert.
 
 / Nachteil: erfordert genaue zeitliche Analyse
 
-#todo[W13 S25 diagram]
+#{
+  let (start, end, decide, desc, next, yes, no) = fletcher-state-diag-elems(
+    height: 4em,
+    width: 8em,
+  )
+  let decide = decide.with(height: 3em, width: 4em)
+  let nbn = node.with(stroke: none)
+  align(center, diagram(
+    spacing: (4em, 1em),
+    nbn((-1.5, 0), rotate(-90deg, reflow: true)[CPU]),
+    nbn((-1.5, 1), rotate(-90deg, reflow: true)[Device\ Interface]),
+    edge((-1.5, .5), (3, .5)),
+
+    desc((0, 0), [Do some other things], width: 6em),
+    next(),
+    desc((-.75, 0), [Send address of status register]),
+    next(),
+    desc((-.75, 1), [Send value of status register]),
+    next((-.75, 1), (1, 1), (1, 0)),
+    decide((1, 0), [Has data?]),
+    no((0, 0), label: tr[NO]),
+    yes(label: tg[YES]),
+    desc((2, 0), [Send address of data register and read cmd]),
+    next(),
+    desc((2, 1), [Send value of data register]),
+    next((2, 1), (2.75, 1), (2.75, 0)),
+    desc((2.75, 0), [Put value in CPU register], width: 6em),
+  ))
+}
 
 === Interrupts
 
@@ -5311,7 +5393,34 @@ Idee: Gerät unterbricht Software, sobald bereit
 + Interrupt-Handler kommuniziert mit Gerät
 + CPU fährt mit P fort, wenn Interrupt-Handler fertig
 
-#todo[W13 S27,28 diagram]
+#todo[W13 S28 diagram]
+
+#{
+  let (start, end, decide, desc, next, yes, no) = fletcher-state-diag-elems(
+    height: 4em,
+    width: 9em,
+  )
+  let decide = decide.with(height: 3em, width: 4em)
+  let nbn = node.with(stroke: none)
+  align(center, diagram(
+    spacing: (2em, 1em),
+    nbn((-.8, 0), rotate(-90deg, reflow: true)[CPU]),
+    nbn((-.8, 1), rotate(-90deg, reflow: true)[Device\ Interface]),
+    edge((-.75, .5), (3.5, .5)),
+
+    desc((0, 0), [Process P]),
+    next((1, 0)),
+    desc((0, 1), [Set Interrupt Signal]),
+    next(),
+    desc((1, 0), [Send address of data register and read command]),
+    next(),
+    desc((1, 1), [Send value of data register]),
+    next(),
+    desc((2, 0), [Put value in CPU register]),
+    next(),
+    desc((3, 0), [Continue Process P]),
+  ))
+}
 
 Der _Interrupt Controller (IC)_
 ist verbunden mit jedem Gerät, das einen Interrupt senden will, sowie
@@ -5325,6 +5434,40 @@ welche den Index in der Tabelle repräsentiert.
 CPU ruft dann die entsprechende Funktion auf.
 
 #todo[W13 S30 diagram]
+
+#{
+  let (start, end, decide, desc, next, yes, no) = fletcher-state-diag-elems(
+    height: 4em,
+    width: 8em,
+  )
+  let decide = decide.with(height: 3em, width: 6em)
+  let nbn = node.with(stroke: none)
+  let yes = yes.with(label: tg[YES])
+  let no = no.with(label: tr[NO])
+  align(center, diagram(
+    spacing: (6em, 3em),
+    desc((0, 0), [Execute intruction at IP]),
+    next(),
+    decide((0, 1), [Interrupt flagged?]),
+    no(),
+    yes((1, 1)),
+    decide((0, 2), [Instruction = IRET?]),
+    no(),
+    yes((1, 2)),
+    desc((0, 3), [Increase IP]),
+    next((0, 3), (-.75, 3), (-.75, 0), (0, 0)),
+    desc((1, 1), [Save IP and context]),
+    next(),
+    desc((1.75, 1), [Get interrupt number n]),
+    next(),
+    desc((2.5, 1), [Set IP to IV (n)]),
+    next((2.5, 1), (2.5, 0), (0, 0)),
+    desc((1, 2), [Restore IP and context]),
+    next((1, 2), (3, 2), (3, 0), (0, 0)),
+  ))
+}
+
+
 #[
   #set enum(numbering: "1.1)")
   + CPU prüft nach (fast) jeder Instruktion, ob Interrupt Pin gesetzt
