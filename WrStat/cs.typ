@@ -3,6 +3,23 @@
 #import "./shared.typ": *
 #show: cheatsheet.with(..info, columnsnr: 4)
 
+#todo[
+  Auf wieviele Arten kann man die Schuhe binden? Diese Frage stellt sich Youtuber Mathologer in
+  einem Video, das er am 20. Juni 2020 veröffentlich hat1 . Bei einer Schuhbindung wird der Bändel ab-
+  wechselnd durch zwei Reihen von Ösen gefädelt bis alle Ösen benutzt sind. Dabei kommt es offenbar
+  nicht darauf an, ob man den Bändel von innen oder von aussen durch die Öse fädelt.
+  n Ösenpaare
+
+  a)Auf wieviele Arten kann man einen Schuh mit 2n Ösen binden, wenn der Bändel abwechselnd
+  durch Ösen der beiden Reihen gefädelt werden soll?
+
+  b)Auf wieviele Arten kann man einen Schuh mit 2n Ösen binden, wenn es zusätzlich darauf an-
+  kommt, ob der Bändel von innen oder von aussen durch die Öse gefädelt wird?
+
+  c)Auf wieviele Arten kann man einen Schuh mit 2n Ösen binden, wenn es nicht einmal darauf
+  ankommt, dass der Bändel abwechselnd durch Ösen beider Reihen gefädelt wird?
+]
+
 #todo[Punkteverteilungen]
 #let hinweis = text.with(fill: colors.black)
 #let tr-constructs-button = $ script(abs(ballot) cases(ballot, ballot)) $
