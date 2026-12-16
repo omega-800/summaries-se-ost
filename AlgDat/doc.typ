@@ -20,6 +20,18 @@
       }])) #e])
 )
 
+= Vorwort
+
+Empfehlung: An die Prüfung auch noch
+#link(
+  "https://www.github.com/omega-800/summaries-se-ost/tree/main/OOP1/cs.pdf",
+)[OOP1]
+und
+#link(
+  "https://www.github.com/omega-800/summaries-se-ost/tree/main/OOP2/cs.pdf",
+)[OOP2]
+Zusamenfassugen mitnehmen.
+
 = Suchbäume
 
 / Multimaps: Ungeordnet, ```java find(k), findAll(k), insert(k,o), remove(e)```
@@ -4733,3 +4745,395 @@ Laufzeit: $O(n + m)$
     ),
   )
 ))
+
+= Shortest Path Trees
+
+#let _sptdiag = diagram(
+  spacing: (1em, 2em),
+
+  bnode((2, 0), [A], name: <a>),
+  bnode((0, 1), [B], name: <b>),
+  bnode((2, 1), [C], name: <c>),
+  bnode((4, 1), [D], name: <d>),
+  bnode((1, 2), [E], name: <e>),
+  bnode((3, 2), [F], name: <f>),
+
+  edge(<a>, <b>, label: $8$),
+  edge(<a>, <c>, label: $2$),
+  edge(<a>, <d>, label: $4$),
+  edge(<c>, <b>, label: $7$),
+  edge(<c>, <d>, label: $1$),
+  edge(<c>, <e>, label: $3$),
+  edge(<c>, <f>, label: $9$),
+  edge(<b>, <e>, label: $2$),
+  edge(<d>, <f>, label: $5$),
+)
+
+#let sptdiag = (es, ws, cs) => {
+  let nbn = nbn.with(height: 1em)
+  diagram(
+    spacing: (1em, 2em),
+
+    ..(
+      ((2, 0), [A], <a>),
+      ((0, 1), [B], <b>),
+      ((2, 1), [C], <c>),
+      ((4, 1), [D], <d>),
+      ((1, 2), [E], <e>),
+      ((3, 2), [F], <f>),
+    )
+      .zip(ws)
+      .enumerate()
+      .map(((i, ((p, l, n), w))) => {
+        let (x, y) = p
+        (
+          bnode(
+            p,
+            l,
+            fill: if i in cs { colors-l.red },
+            name: n,
+          ),
+          nbn((x, y + if y == 0 { -.5 } else { .5 }), $#w$),
+        )
+      })
+      .join(),
+
+    ..(
+      (<a>, <b>, $8$),
+      (<a>, <c>, $2$),
+      (<a>, <d>, $4$),
+      (<c>, <b>, $7$),
+      (<c>, <d>, $1$),
+      (<c>, <e>, $3$),
+      (<c>, <f>, $9$),
+      (<b>, <e>, $2$),
+      (<d>, <f>, $5$),
+    )
+      .zip(es)
+      .map((((f, t, l), e)) => edge(
+        f,
+        t,
+        label: if e == 1 { tr[#l] } else { l },
+        stroke: if e == 0 { colors.fg } else if e == 1 { colors.red } else {
+          (paint: colors.fg, dash: "dashed")
+        },
+      )),
+  )
+}
+
+== Gewichtete Graphen
+
+#todo[W14A S3 diagram]
+
+In einem Gewichteten Graphen hat jede Kante einen
+assoziierten nummerischen Wert, das sog. Gewicht der Kante.
+
+Kanten-Gewichte können z.B. Distanzen, Kosten, etc.
+repräsentieren.
+
+== Kürzester Pfad
+
+#todo[W14A S4 diagram]
+
+Gegeben sei ein gewichteter Graph mit zwei Vertizes $u$ und $v$.
+Wir möchten den Weg mit dem kleinsten totalen Gewicht
+zwischen $u$ und $v$ finden.
+Die Länge des Pfades ist die Summe der Gewichte seiner Kanten.
+
+Eigenschaften:
+- Ein Teilweg eines kürzesten Weges ist selbst auch ein kürzester Weg
+- Es existiert ein Baum von kürzesten Wegen von einem Start-Vertex zu allen anderen Vertizes
+
+== Dijkstra's Algorithmus
+
+Die Distanz eines Vertex $v$ zu einem Vertex $s$ ist
+die Länge des kürzesten Pfades zwischen $s$ und $v$.
+
+Dijkstra's Algorithmus berechnet die Distanzen zu allen Vertizes von
+einem Start-Vertex $s$ aus.
+
+Annahmen:
+- Der Graph ist verbunden
+- Die Kanten sind ungerichtet
+- Die Kantengewichte sind nicht negativ
+
+Wir bilden eine Wolke (Cloud) von Vertizes, beginnend mit $s$ und
+fügen nach und nach alle Vertizes ein.
+
+Mit jedem Vertex $v$ speichern wir eine Eigenschaft $d(v)$ welche die
+Distanz von $v$ zu $s$ im Untergraph (bestehend aus der Wolke und
+den Nachbar-Vertizes) angibt.
+
+Bei jedem Schritt:
+- Wir fügen der Wolke den Vertex $u$ hinzu, welcher ausserhalb der
+  Wolke ist und die kleinste Distanz $d(u)$ aufweist
+- Wir aktualisieren die Distanzen von allen Nachbar-Vertizes von $u$
+
+=== Kanten Relaxation
+
+#todo[W14A S6..9]
+
+#let edges = (
+  (1, 1, 1, 0, 0, 0, 0, 0, 0),
+  (1, 1, 2, 2, 1, 1, 1, 0, 0),
+  (1, 1, 2, 2, 1, 1, 2, 0, 1),
+  (2, 1, 2, 2, 1, 1, 2, 1, 1),
+  (2, 1, 2, 2, 1, 1, 2, 1, 1),
+  (2, 1, 2, 2, 1, 1, 2, 1, 1),
+)
+#let weights = (
+  (0, 8, 2, 4, $oo$, $oo$),
+  (0, 8, 2, 3, 5, 11),
+  (0, 8, 2, 3, 5, 8),
+  (0, 7, 2, 3, 5, 8),
+  (0, 7, 2, 3, 5, 8),
+  (0, 7, 2, 3, 5, 8),
+)
+#let clouds = (
+  (0,),
+  (0, 2),
+  (0, 2, 3),
+  (0, 2, 3, 4),
+  (0, 1, 2, 3, 4),
+  (0, 1, 2, 3, 4, 5),
+)
+#exbox(grid(columns: (1fr, 1fr, 1fr), align: center + horizon, ..add-num(
+    edges.zip(weights, clouds).map(x => sptdiag(..x)),
+  )))
+
+=== Algorithmus
+
+#todo[Adaptable Priority Queue, Location-aware Entry]
+
+Eine _Adaptierbare Priority Queue_ speichert die Vertizes ausserhalb der Wolke:
+/ Key: Distanz
+/ Element: Vertex
+
+Locator-basierte Methoden:
+- ```java insert(k, e)``` gibt einen Locator zurück
+- ```java replaceKey(l, k)``` ändert den Schlüssel eines Eintrags
+
+Wir speichern zwei Eigenschaften mit jedem Vertex:
+- Distanz $d(v)$
+- Locator der Priority Queue
+
+#todo[W14A S9 code]
+
+=== Analyse
+
+#todo[W14A S10]
+
+=== Bäume
+
+Wir können Dijkstra's Algorithmus erweitern, damit er einen Baum
+von kürzesten Wegen vom Start-Vertex aus zu allen anderen Vertizes zurückgibt.
+
+Mit jedem Vertex speichern wir ein drittes Label:
+Die Eltern-Kante im kürzesten Weg.
+Im Relaxations-Schritt aktualisieren wir dieses Label.
+
+#todo[W14A S11 code]
+
+#todo[W14A S12]
+
+== Bellman-Ford Algorithmus
+
+Funktioniert auch mit negativ-gewichteten Kanten.
+
+Voraussetzung: gerichtete Kanten und keine negativ-gewichtete Schlaufen
+
+Iteration $i$ findet alle kürzesten Pfade welche $i$ Kanten benutzen
+
+Laufzeit: $O(n dot m)$
+
+#todo[W14A S13 code]
+
+#todo[W14A S14]
+
+== DAG-basierter Algorithmus
+
+Funktioniert auch mit negativ-gewichteten Kanten,
+benutzt eine topologische Reihenfolge.
+Benutzt keine ausgefallenen Datenstrukturen und
+ist viel schneller als Dijkstra's Algorithmus.
+
+Laufzeit: $O(n+m)$
+
+#todo[W14A S15 code]
+
+#todo[W14A S16]
+
+#todo[ab hier nicht prüfungsrelevant]
+
+= Minimum Spanning Trees
+
+/ Aufspannender Subgraph: Subgraph eines Graphen $G$ beinhaltend alle Vertizes von $G$
+/ Aufspannender Baum: Aufspannender Subgraph, der selbst ein (freier) Baum ist
+/ Minimal Aufspannender Baum (MST): Aufspannender Baum eines gewichteten Graphen mit minimalem totalen Kantengewicht
+
+#todo[W14B S2 diagram]
+
+== Eigenschaften
+
+=== Schlaufen-Eigenschaft
+
+$T$ sei ein minimal aufspannender Baum eines gewichteten Graphen $G$.
+
+$e$ sei eine Kante von $G$, welche nicht in $T$ ist und $C$ sei die Schlaufe, die
+durch $e$ mit $T$ entsteht.
+
+/ Behauptung: Für jede Kante $f$ von $C$: $"weight"(f) <= "weight"(e)$
+/ Beweis: #todo[
+    Wenn $"weight"(f) > "weight"(e)$ können wir einen besseren aufspannenden
+    Baum erreichen indem wir $e$ mit $f$ ersetzen.
+  ]
+
+#todo[W14B S3 diagram]
+
+=== Aufteilungs-Eigenschaft
+
+Sei $G$ aufgeteilt in zwei Vertex Teilmengen $U$ und $V$.
+
+Sei $e$ eine Kante mit dem kleinsten Gewicht zwischen den Partitionen.
+
+/ Behauptung: Es existiert ein minimal aufspannender Baum von $G$ der die Kante $e$ beinhaltet.
+/ Beweis: Sei $T$ ein MST von $G$
+
+  Wenn $T$ $e$ nicht beinhaltet: nehmen wir an, es existiert eine Schleife $C$
+  durch $e$ mit $T$ und sei $f$ eine Kante von $C$ zwischen den Partitionen.
+
+  Durch die Schlaufen-Eigenschaft:
+  $"weight"(f) <= "weight"(e)$.
+
+  Hier aber: $"weight"(f) > "weight"(e)$.
+
+  Wir erhalten einen besseren MST,
+  wenn wir $f$ mit $e$ ersetzen.
+
+#todo[W14B S4 diagram]
+
+== Kruskal's Algorithmus
+
+Eine Priority Queue speichert die Kanten ausserhalb der Wolke.
+/ Key: Gewicht
+/ Element: Kante
+
+Zum Schluss des Algorithmus haben wir eine Wolke welche den MST umfasst und
+einen Baum $T$ welcher unser MST ist.
+
+#todo[W14B S5 code]
+
+=== Datenstruktur
+
+Der Algorithmus behält einen Wald von Bäumen.
+
+Eine Kante ist akzeptiert, wenn sie verschiedene Bäume verbindet.
+
+Wir brauchen eine Datenstruktur welche eine Partition verwaltet.
+Z.B. eine Sammlung von disjunkten Sets mit folgenden Operationen:
+- $"find"(u)$: Gibt den Set $U$ zurück enthaltend $u$
+- $"union"(u, v)$: ersetzt die Sets, welche $u$ und $v$ speichern mit deren Vereinigung
+
+#todo[W14B S6 diagram]
+
+=== Repräsentation einer Partition
+
+Jedes Set ist in einer Sequenz gespeichert.
+
+Jedes Element hat eine Referenz zurück auf das Set.
+- Operation $"find"(u)$ benötigt $O(1)$ Zeit und gibt das Set zurück, in
+  dem $u$ ist
+- In der Operation $"union"(u, v)$ verschieben wir die Elemente
+  des kleineren Sets in die Sequenz des grösseren Sets und
+  aktualisieren deren Referenzen
+- Die Zeit für die Operation $"union"(u, v)$ ist $min(n_u, n_v)$, wobei
+  $n_u$ und $n_v$ die Grössen der Sets sind, die $u$ und $v$ beinhalten
+
+Wenn ein Element verarbeitet wird, wird es in einen
+Set mit mindestens doppelter Grösse verschoben.
+Jedes Element wird also höchstens $log n$ mal
+verarbeitet.
+
+#todo[W14B S7 diagram]
+
+=== Partition-Basierte Implementation
+
+Eine partition-basierte Version von Kruskal's Algorithmus führt
+Wolken-Vereinigungen mit $"union"$'s und Tests mit $"find"$'s aus.
+
+#todo[W14B S8 code]
+
+#todo[W14B S9..22]
+
+== Prim-Jarnik's Algorithmus
+
+Gleich wie Dijkstra's Algorithmus (für einen verbundenen Graphen).
+
+Wir nehmen einen beliebigen Vertex $s$ und generieren den MST als
+eine Wolke von Vertizes von $s$.
+
+Wir speichern zu jedem Vertex ein Label $d(v) =$ die kleinste
+Gewichtung einer Kante, welche $v$ mit einem Vertex der Wolke
+verbindet.
+
+Bei jedem Schritt:
+- Fügen wir der Wolke den Vertex $u$ von ausserhalb der Wolke mit dem kleinsten Distanz-Label hinzu
+- Wir aktualisieren die Labels der Nachbar-Vertizes von $u$
+
+#todo[W14B S23 diagram]
+
+=== Algorithmus
+
+Eine Adaptierbare Priority Queue speichert die Vertizes ausserhalb der Wolke:
+/ Key: Distanz
+/ Element: Vertex
+
+Locator-basierte Methoden:
+- ```java insert(k, e)``` gibt einen Locator zurück
+- ```java replaceKey(l, k)``` ändert den Schlüssel eines Eintrags
+
+Wir speichern drei Eigenschaften zu jedem Vertex:
+- Distanz $d(v)$
+- Elternkante MST
+- Locator der Priority Queue
+
+Ein Hash-Set bildet die Wolke ab.
+
+#todo[W14B S24 code]
+
+#todo[W14B S25..26]
+
+=== Analyse
+
+Graph Operationen:
+- Methode ```java incidentEdges``` wird für jeden Vertex einmal aufgerufen
+
+Label Operationen:
+- Wir setzen/lesen das Distanz-, Parent- und Locator-Label eines Vertex $z$
+  insgesamt $O(deg(z))$ mal
+- Setzen/Lesen eines Labels benötigt $O(1)$ Zeit
+
+Priority Queue Operationen:
+- Jeder Vertex wird einmal in die Priority Queue eingefügt und einmal
+  gelöscht, wobei jedes Einfügen oder Löschen $O(log n)$ Zeit benötigt
+- Der Schlüssel eines Vertex $w$ in der Priority Queue wird maximal
+  $deg(w)$ mal geändert, wobei jede Änderung $O(log n)$ Zeit benötigt
+
+Prim-Jarnik's Algorithmus läuft in $O((n + m) log n)$ Zeit,
+vorausgesetzt dass der Graph ist mit einer Adjazenz-Listen Struktur
+implementiert ist.
+Wir erinnern uns, dass $sum_v deg(v) = 2 m$
+
+== Boruvka's Algorithmus
+
+Wie Kruskal's Algorithmus, bildet Boruvka's Algorithmus viele
+"Wolken" aufs Mal.
+
+Jede Iteration der while-Schlaufe halbiert die Anzahl der
+verbundenen Komponenten in $T$.
+
+Die Laufzeit ist $O(m log n)$.
+
+#todo[W14B S28 code]
+
+#todo[W14B S29..]
