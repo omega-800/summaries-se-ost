@@ -5324,5 +5324,69 @@ Which would disallow the following:
   - Covariant return type: Return values must be inside the base class member function's range
   - Don't change semantics unexpectedly
 
+= Initialization and Aggregates
+
+#todo[W14 S1..]
+
+== Initialization
+
+=== Default initialization
+
+```cpp
+int default_initialized;
+```
+
+- Static variables are
+  - zero initialized first
+  - then their type’s default constructor is called
+- If the type cannot be default constructed, the program is ill-formed!
+- Non static integral and floating point variables are uninitialized
+- Objects of class types are constructed using their default constructor
+- Member variables not in a ctor-init-list are default initialized
+- Arrays initialize all their elements accordingly
+- Reading an uninitialized value incurs undefined behavior
+
+=== Value initialization
+
+```cpp
+int value_initialized{};
+```
+
+- Initialization performed with empty ( ) or { }
+  - { } is preferrable, since it works in more cases
+- Invokes the default constructor for class types
+
+=== Direct initialization
+
+```cpp
+int directly_initialized{42};
+```
+- Similar to Value Initialization
+- Uses non-empty ( ) or { }
+  - When using { } only applies if not a class type (see List Initialization)
+  - "Most vexing parse" lurks with ( ), { } is preferrable
+
+#todo[W14 S20]
+
+=== Copy initialization
+
+```cpp
+int copy_initialized = 42;
+```
+Initialization using ```cpp =```
+
+- If the object has class type and the right-hand side has the same type
+  - If the right-hand side is a temporary, the object is constructed “in-place”
+  - Otherwise, the copy constructor is invoked
+- Otherwise, a suitable conversion sequence is searched for
+
+Also applies to return statements and throw/catch
+
+#todo[W14 S22,23]
+
+== Aggregate types
+
+#todo[W14 S25..]
+
 #pagebreak()
 #bibliography("./cit.bib")
