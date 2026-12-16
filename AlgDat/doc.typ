@@ -4771,17 +4771,17 @@ Laufzeit: $O(n + m)$
 
 #let sptdiag = (es, ws, cs) => {
   let nbn = nbn.with(height: 1em)
+  let ns = (
+    ((2, 0), [A], <a>),
+    ((0, 1), [B], <b>),
+    ((2, 1), [C], <c>),
+    ((4, 1), [D], <d>),
+    ((1, 2), [E], <e>),
+    ((3, 2), [F], <f>),
+  )
   diagram(
     spacing: (1em, 2em),
-
-    ..(
-      ((2, 0), [A], <a>),
-      ((0, 1), [B], <b>),
-      ((2, 1), [C], <c>),
-      ((4, 1), [D], <d>),
-      ((1, 2), [E], <e>),
-      ((3, 2), [F], <f>),
-    )
+    ..ns
       .zip(ws)
       .enumerate()
       .map(((i, ((p, l, n), w))) => {
@@ -4790,7 +4790,9 @@ Laufzeit: $O(n + m)$
           bnode(
             p,
             l,
-            fill: if i in cs { colors-l.red },
+            fill: if i == cs.last() { colors-l.red } else if i in cs {
+              colors-l.purple
+            },
             name: n,
           ),
           nbn((x, y + if y == 0 { -.5 } else { .5 }), $#w$),
@@ -4823,8 +4825,6 @@ Laufzeit: $O(n + m)$
 
 == Gewichtete Graphen
 
-#todo[W14A S3 diagram]
-
 In einem Gewichteten Graphen hat jede Kante einen
 assoziierten nummerischen Wert, das sog. Gewicht der Kante.
 
@@ -4833,16 +4833,39 @@ repräsentieren.
 
 == Kürzester Pfad
 
-#todo[W14A S4 diagram]
+#grid(
+  columns: 2,
+  [
+    Gegeben sei ein gewichteter Graph mit zwei Vertizes $u$ und $v$.
+    Wir möchten den Weg mit dem kleinsten totalen Gewicht
+    zwischen $u$ und $v$ finden.
+    Die Länge des Pfades ist die Summe der Gewichte seiner Kanten.
 
-Gegeben sei ein gewichteter Graph mit zwei Vertizes $u$ und $v$.
-Wir möchten den Weg mit dem kleinsten totalen Gewicht
-zwischen $u$ und $v$ finden.
-Die Länge des Pfades ist die Summe der Gewichte seiner Kanten.
+    Eigenschaften:
+    - Ein Teilweg eines kürzesten Weges ist selbst auch ein kürzester Weg
+    - Es existiert ein Baum von kürzesten Wegen von einem Start-Vertex zu allen anderen Vertizes
+  ],
+  diagram(
+    spacing: (1em, 2em),
 
-Eigenschaften:
-- Ein Teilweg eines kürzesten Weges ist selbst auch ein kürzester Weg
-- Es existiert ein Baum von kürzesten Wegen von einem Start-Vertex zu allen anderen Vertizes
+    bbn((2, 0), [A], name: <a>),
+    bnode((0, 1), [B], name: <b>),
+    bnode((2, 1), [C], name: <c>),
+    bnode((4, 1), [D], name: <d>),
+    bnode((1, 2), [E], name: <e>),
+    bnode((3, 2), [F], name: <f>),
+
+    edge(<a>, <b>, label: $8$),
+    edge(<a>, <c>, label: $tr(2)$, stroke: colors.red),
+    edge(<a>, <d>, label: $4$),
+    edge(<c>, <b>, label: $7$),
+    edge(<c>, <d>, label: $tr(1)$, stroke: colors.red),
+    edge(<c>, <e>, label: $tr(3)$, stroke: colors.red),
+    edge(<c>, <f>, label: $9$),
+    edge(<b>, <e>, label: $tr(2)$, stroke: colors.red),
+    edge(<d>, <f>, label: $tr(5)$, stroke: colors.red),
+  ),
+)
 
 == Dijkstra's Algorithmus
 
@@ -4857,8 +4880,8 @@ Annahmen:
 - Die Kanten sind ungerichtet
 - Die Kantengewichte sind nicht negativ
 
-Wir bilden eine Wolke (Cloud) von Vertizes, beginnend mit $s$ und
-fügen nach und nach alle Vertizes ein.
+Wir bilden eine #highlight(fill: colors-l.purple)[Wolke] (Cloud) von Vertizes, beginnend mit $s$ und
+#highlight(fill: colors-l.red)[fügen] nach und nach alle Vertizes ein.
 
 Mit jedem Vertex $v$ speichern wir eine Eigenschaft $d(v)$ welche die
 Distanz von $v$ zu $s$ im Untergraph (bestehend aus der Wolke und
@@ -4894,8 +4917,8 @@ Bei jedem Schritt:
   (0, 2),
   (0, 2, 3),
   (0, 2, 3, 4),
-  (0, 1, 2, 3, 4),
-  (0, 1, 2, 3, 4, 5),
+  (0, 2, 3, 4, 1),
+  (0, 2, 3, 4, 1, 5),
 )
 #exbox(grid(columns: (1fr, 1fr, 1fr), align: center + horizon, ..add-num(
     edges.zip(weights, clouds).map(x => sptdiag(..x)),
@@ -4917,11 +4940,51 @@ Wir speichern zwei Eigenschaften mit jedem Vertex:
 - Distanz $d(v)$
 - Locator der Priority Queue
 
-#todo[W14A S9 code]
+```java
+// ...
+Map<Vertex<V>, Integer> distances;
+Map<Vertex<V>, Entry<Integer, Vertex<V>>> locators;
+Map<Vertex<V>, Edge<Integer>> parents;
+AdaptablePriorityQueue<Integer, Vertex<V>> apq;
+// ...
+void distances(Graph<V> graph, Vertex<V> s) {
+  apq = getAdaptablePriorityQueue(graph);
+  for (Vertex<V> v : graph.vertices()) {
+    if (v == s) distances.put(v, 0);
+    else distances.put(v, Integer.MAX_VALUE);
+    Entry<Integer, Vertex<V>> l = apq.insert(distances.get(v), v);
+    locators.put(v, l);
+    parents.put(v, null);
+  }
+  while (!apq.isEmpty()) {
+    Vertex<V> u = apq.removeMin().getValue();
+    for (Edge<Integer> e : graph.incidentEdges(u)) {
+      Vertex<V> z = graph.opposite(u, e);
+      int r = distances.get(u) + e.getElement();
+      if (r >= distances.get(z)) continue;
+      distances.put(z, r);
+      parents.put(z, e);
+      apq.replaceKey(locators.get(z), r);
+    }
+  }
+}
+```
 
 === Analyse
 
-#todo[W14A S10]
+/ Graph Operationen: Methode ```java incidentEdges``` wird für jeden Vertex einmal aufgerufen
+/ Label Operationen: Wir setzen/lesen das Distanz- und das Locator-Label eines
+  Vertex $z$ insgesamt $O(deg(z))$ mal. Setzen/Lesen eines Labels benötigt
+  $O(1)$ Zeit
+/ Priority Queue Operationen: Jeder Vertex wird einmal in die Priority Queue eingefügt und einmal
+  gelöscht, wobei jedes Einfügen oder Löschen $O(log n)$ Zeit benötigt.
+  Der Schlüssel eines Vertex $w$ in der Priority Queue wird maximal
+  $deg(w)$ mal geändert, wobei jede Änderung $O(log n)$ Zeit benötigt.
+
+Dijkstra's Algorithmus läuft in $O((n + m) log n)$ Zeit, vorausgesetzt
+dass der Graph mit einer Adjazenz-Listen-Struktur implementiert
+ist.
+Wir erinnern uns, dass $sum_v deg(v) = 2m$
 
 === Bäume
 
@@ -4933,6 +4996,13 @@ Die Eltern-Kante im kürzesten Weg.
 Im Relaxations-Schritt aktualisieren wir dieses Label.
 
 #todo[W14A S11 code]
+
+=== Wieso es für Gewichte kleiner $0$ nicht funktioniert
+
+Dijkstra's Algorithmus basiert auf der Greedy Methode.
+Wenn ein Vertex mit einer Kante mit einem Gewicht $< 0$ später
+der Wolke hinzugefügt wird, bringt dies die Distanzen für die
+Vertizes durcheinander.
 
 #todo[W14A S12]
 
@@ -4946,9 +5016,87 @@ Iteration $i$ findet alle kürzesten Pfade welche $i$ Kanten benutzen
 
 Laufzeit: $O(n dot m)$
 
+```java
+void distances(Graph<V> graph, Vertex<V> s) {
+  apq = getAdaptablePriorityQueue(graph);
+  for (Vertex<V> v : graph.vertices()) {
+    if (v == s) distances.put(v, 0);
+    else distances.put(v, Integer.MAX_VALUE);
+  }
+  // TODO:
+  while (!apq.isEmpty()) {
+    Vertex<V> u = apq.removeMin().getValue();
+    for (Edge<Integer> e : graph.incidentEdges(u)) {
+      Vertex<V> z = graph.opposite(u, e);
+      int r = distances.get(u) + e.getElement();
+      if (r < distances.get(z)) distances.put(z, r);
+    }
+  }
+}
+```
+
 #todo[W14A S13 code]
 
 #todo[W14A S14]
+
+#let sptdiag2 = (e, ns) => diagram(
+  spacing: (1em, 2em),
+
+  ..(
+    ((2, 0), <a>),
+    ((0, 1), <b>),
+    ((2, 1), <c>),
+    ((4, 1), <d>),
+    ((1, 2), <e>),
+    ((3, 2), <f>),
+  )
+    .zip(ns)
+    .map((((p, n), l)) => bnode(p, l, name: n)),
+
+  ..(
+    (<a>, <b>, $8$),
+    (<a>, <c>, $-2$),
+    (<a>, <d>, $4$),
+    (<c>, <b>, $7$),
+    (<c>, <d>, $1$),
+    (<c>, <e>, $3$),
+    (<f>, <c>, $9$),
+    (<b>, <e>, $-2$),
+    (<d>, <f>, $5$),
+  )
+    .enumerate()
+    .map(((i, (f, t, l))) => edge(
+      f,
+      t,
+      "-|>",
+      label: if i == e { tr[#l] } else [#l],
+      stroke: if i == e { colors.red } else { colors.fg },
+    )),
+)
+#let ns = (
+  (-1, ($0$, $oo$, $oo$, $oo$, $oo$, $oo$)),
+  (0, ($0$, $8$, $oo$, $oo$, $oo$, $oo$)),
+  (1, ($0$, $8$, $-2$, $oo$, $oo$, $oo$)),
+  (2, ($0$, $8$, $-2$, $4$, $oo$, $oo$)),
+  (7, ($0$, $8$, $-2$, $4$, $6$, $oo$)),
+  (3, ($0$, $5$, $-2$, $4$, $6$, $oo$)),
+  (5, ($0$, $5$, $-2$, $4$, $1$, $oo$)),
+  (4, ($0$, $5$, $-2$, $-1$, $1$, $oo$)),
+
+  (8, ($0$, $5$, $-2$, $-1$, $1$, $4$)),
+  (6, ($0$, $5$, $-2$, $-1$, $1$, $4$)),
+
+  // (6,($0$, $5$, $-2$, $4$, $1$, $oo$),),
+  //
+  //
+  // (8,($0$, $5$, $-2$, $4$, $1$, $9$),),
+  // (4,($0$, $5$, $-2$, $-1$, $1$, $9$),),
+  // (8,($0$, $5$, $-2$, $-1$, $1$, $4$),),
+)
+#todo[check #exbox(grid(
+    columns: (1fr, 1fr, 1fr), align: center + horizon,
+    ..add-num(ns.map(x => sptdiag2(..x)))
+  ))]
 
 == DAG-basierter Algorithmus
 
@@ -4962,6 +5110,8 @@ Laufzeit: $O(n+m)$
 #todo[W14A S15 code]
 
 #todo[W14A S16]
+
+
 
 #todo[ab hier nicht prüfungsrelevant]
 
