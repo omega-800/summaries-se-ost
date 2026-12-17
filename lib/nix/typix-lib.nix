@@ -89,9 +89,8 @@ in
           ]
           ++ (pkgs.lib.optionals full (builtins.attrValues self.packages.${pkgs.stdenv.hostPlatform.system}));
 
-          env = {
-            TYPST_PACKAGE_PATH = unpublished-typst-deps;
-          };
+          TYPST_PACKAGE_PATH = unpublished-typst-deps;
+          TYPST_FONT_PATHS = "${fp}";
         };
     in
     {

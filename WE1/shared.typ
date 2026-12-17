@@ -1886,3 +1886,128 @@ The thing that makes Node.js almost usable: https://nodejs.org/api/addons.html
 
 The best and largest free virus or crypto miner registry. Supply chain? Never heard of
 her.
+
+= Usability
+
+#table(
+  columns: 3,
+  [Problem], [Improvement], [Principle],
+  [Similar labels],
+  [Distinct, clearly distinguishable labels],
+  [Error prevention],
+
+  [No visual distinction between test and live mode],
+  [Separate test and live modes],
+  [Visibility of system status],
+
+  [No grouping by risk],
+  [Group real alarms, require approval by a second person],
+  [Law of proximity, error prevention],
+
+  [No easy undo], [Dismiss with one click], [Freedom & control],
+)
+
+== User-Centered Design
+
+#todo[W14 S9,15]
+
+Key questions:
+- Who are the users?
+- Where will the product be used?
+- How do potential users currently solve the problem?
+- What are the problems with the current solution?
+- What features does the product need?
+- What requirements arise from the environment?
+- How do I test my solution?
+
+== Design Principles
+
+/ Change blindness:
+  We perceive movement in the periphery, but barely notice static changes.
+  Changes without a visual cue are therefore overlooked: change blindness
+/ Reading patterns: Users scan headings and the beginnings of text in an F-pattern.
+  Important information belongs at the top and along the left edge.
+
+=== Gestalt Laws
+
+/ Law of similarity: Elements that look similar are interpreted as a group. #todo[W14 S27]
+/ Law of proximity: Elements that are spatially close together are interpreted by
+  our perception as a group. #todo[W14 S29]
+/ Law of closure: Elements are perceived as complete, even when they are incomplete
+
+=== Affordances
+
+Naturally perceived possible uses:
+- Touchscreen $->$ Tap, swipe, $...$
+- Mouse $->$ Click, drag, $...$
+- Depend on the person
+- Communicate limitations
+- Can change
+
+=== Nielsen's Heuristics
+
++ Visibility of system status
+  - Users should always be informed about the current state of things through feedback within a reasonable time.
+  - The system always shows what is happening and what comes next.
++ Match between the system and the real world
+  - The design should speak the users’ language.
+  - Use words, expressions, and concepts that are familiar.
+  - Follow real-world conventions.
++ User control and freedom
+  - Users often perform actions by mistake or experiment.
+  - They need a clearly marked “emergency exit” to leave the unwanted action.
++ Consistency and standards
+  - Users should not have to wonder whether different words, situations, or actions mean the same thing.
+  - Follow platform and industry conventions.
+  - Things that look the same should look and be named the same
++ Error prevention
+  - Good error messages are important, but the best designs prevent problems from occurring in the first place.
+  - Either eliminate error-prone conditions or check for them and provide a confirmation option.
++ Recognition rather than recall
++ Flexibility and efficiency of use
++ Aesthetic and minimalist design
++ Help users recognize and recover from errors
++ Help and documentation
+
+== Accessibility
+
+Websites are designed and developed so that people with disabilities can use them too.
+
+The WCAG describes 4 principles:
+/ Perceivable: All content can be perceived (e.g., contrast, alt text)
+/ Operable: All functions can be operated (e.g., using a keyboard)
+/ Understandable: Content and operation are understandable (e.g., clear error messages)
+/ Robust: Assistive technologies can interpret the content (e.g., semantic HTML)
+
+_Colors_ should not be the only way to distinguish information.
+Not everyone sees colors the same way (e.g., red-green color blindness).
+Therefore: Use multiple methods to distinguish information (shapes, icons, text).
+
+Text should have sufficient _contrast_ against the background.
+Not everyone can see subtle color differences.
+Therefore: Use a contrast ratio of at least 4.5:1 (3:1 for large text).
+
+All functions must be operable using the _keyboard_.
+Good HTML is often already keyboard-accessible.
+Use existing HTML elements for interactivity (e.g., Input, Button).
+Use both ```css :hover``` (mouse) and ```css :focus``` (keyboard) for styling.
+
+The _default language_ of the website can be determined programmatically.
+Not everyone speaks the same language (e.g., French-speaking Swiss people).
+Therefore: Use the lang attribute for the website and the text within it.
+
+The website provides explanations for _specialized words_ or phrases.
+Not everyone has the same language skills (e.g., migrants).
+Therefore: Use attributes/mechanisms to explain specialized words.
+
+All names, roles, and values of components can be determined programmatically.
+Some people rely on _outputs from assistive technologies_.
+Therefore: Use semantic HTML or, if necessary, ARIA attributes.
+
+/ Aria: Accessible Rich Internet Applications (ARIA) is a collection of roles and attributes that
+  make web applications more accessible to people with disabilities.
+
+_Semantic HTML_:
+With CSS, a ```html <div>``` can be made to look like a progress bar,
+but to assistive technologies it is just an empty container. Therefore, use semantic HTML:
+```html <progress max="100" value="40"></progress>```

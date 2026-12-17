@@ -1,7 +1,7 @@
-#! /usr/bin/env nix-shell
-#! nix-shell -i bash -p bash ocrmypdf pdftk ghostscript ocamlPackages.cpdf
-# #!/usr/bin/env bash
+#!/usr/bin/env bash
 
+# #! /usr/bin/env nix-shell
+# #! nix-shell -i bash -p bash ocrmypdf pdftk ghostscript ocamlPackages.cpdf
 
 help() {
   printf "Usage: -[armobch]"

@@ -175,17 +175,5 @@
           };
         };
       });
-
-      # githubActions = nix-github-actions.lib.mkGithubMatrix {
-      #   checks =
-      #     let
-      #       onlySupported = nixpkgs.lib.getAttrs [
-      #         "x86_64-linux"
-      #         # TODO: typix support
-      #         # "aarch64-darwin"
-      #       ];
-      #     in
-      #     (onlySupported self.checks) // (onlySupported self.packages);
-      # };
     };
 }

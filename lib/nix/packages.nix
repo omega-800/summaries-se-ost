@@ -30,4 +30,27 @@ in
       yq-go
     ]
   );
+  typ = wrap ../scripts/typ.sh "typ" (
+    with pkgs;
+    [
+      # TODO: wrap with env
+      shiroa
+      typst
+      tanki-rs
+
+      zathura
+      fd
+      feh
+      xdg-open
+    ]
+  );
+  pmqm-merge = wrap ../../PmQm/script.sh "crop-pdf" (
+    with pkgs;
+    [
+      ocrmypdf
+      pdftk
+      ghostscript
+      ocamlPackages.cpdf
+    ]
+  );
 }

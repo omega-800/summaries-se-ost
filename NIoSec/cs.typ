@@ -1,7 +1,7 @@
 #import "../lib.typ": *
 #import "./info.typ": info
 
-#show: cheatsheet.with(..info, fsize: 5pt)
+#show: cheatsheet.with(..info)
 #let hd = highlight.with(fill: colors-l.darkblue)
 #let hg = highlight.with(fill: colors-l.green)
 #let hp = highlight.with(fill: colors-l.purple)
@@ -480,4 +480,10 @@ Gateway structures the traffic -- and becomes a high-value target itself.
   - A company uses WPA2-Personal. An attacker sits in the parking lot and does not know the passphrase.
     - What can she do to learn the passphrase – and why does WPA3-SAE prevent it?
   - In WPA2-Enterprise, where does the PMK come from, and which component from \#6 NAC delivers it to the access point?
+]
+
+#todo[summary slides
+
+  - long-term keys mostly certificates (proving identity)
+  - traffic key ephemeral
 ]
