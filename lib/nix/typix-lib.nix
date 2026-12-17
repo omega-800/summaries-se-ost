@@ -32,19 +32,11 @@ let
       features = "html";
     };
     typstSource = "lib.typ";
-    fontPaths = with pkgs; [
-      "${nerd-fonts.jetbrains-mono}/share/fonts/truetype"
-      "${fira-math}/share/fonts/opentype"
-      "${fira-code}/share/fonts/truetype"
-      "${nerd-fonts.arimo}/share/fonts/truetype"
-      # "${texlivePackages.kpfonts}/share/fonts"
-      "${xits-math}/share/fonts/opentype"
-      "${noto-fonts}/share/fonts/noto"
-    ];
+    fontPaths = import ./typst-fonts.nix pkgs;
     virtualPaths = [ ];
   };
 
-  unpublished-typst-deps = import ./unpublished-typst-deps.nix self pkgs;
+  unpublished-typst-deps = import ./typst-deps-unpublished.nix self pkgs;
   extraArgs = {
     TYPST_PACKAGE_PATH = unpublished-typst-deps;
     # TODO:

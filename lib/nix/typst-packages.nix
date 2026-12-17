@@ -12,7 +12,7 @@ let
     sources
     figures
     ;
-  unpublished-typst-deps = import ./unpublished-typst-deps.nix self pkgs;
+  unpublished-typst-deps = import ./typst-deps-unpublished.nix self pkgs;
 
   build-figures = pkgs.writeShellApplication {
     text = ''
