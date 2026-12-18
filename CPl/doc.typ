@@ -5335,9 +5335,15 @@ Which would disallow the following:
 int default_initialized;
 ```
 
+#todo[only static variables get default initalized, non-static and member
+  variables not in constructor aren't
+
+  #todo[example]
+]
+
 - Static variables are
   - zero initialized first
-  - then their type’s default constructor is called
+  - then their type's default constructor is called
 - If the type cannot be default constructed, the program is ill-formed!
 - Non static integral and floating point variables are uninitialized
 - Objects of class types are constructed using their default constructor
