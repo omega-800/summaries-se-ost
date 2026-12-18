@@ -121,7 +121,7 @@
 
 3 Phases of compilation:
 
-/ Preprocessor: Textual replacement of preprocessor directives (`#include`)
+/ Preprocessor: Textual replacement of preprocessor directives (```cpp #include```)
 / Compiler: Translation of C++ code into machine code (source file to object
   file)
 / Linker: Combination of object files and libraries into libraries and
@@ -555,7 +555,6 @@ Is a fixed-size Container
   value)
 
   It can be initialized with a list of elements
-
 - The size of an array must be known at compile-time and cannot be changed
 - Otherwise, it contains `N` default-constructed elements
 
@@ -1287,7 +1286,7 @@ and runtime type information.
 
 A class defines a new type and is usually defined in a header file
 
-```cpp
+```
 class <GoodClassName> {
   <member variables>
   <constructors>
