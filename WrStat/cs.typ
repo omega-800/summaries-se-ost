@@ -76,7 +76,14 @@
 )
 #ti-item("Integral", `shift`, `+`, math: $integral$)
 #ti-item("Integral", tr-constructs-button, tr-integral-button, math: $integral$)
-#ti-item("Binom", `menu`, `5`, `3`, math: $binom(n, k)$, res: `nCr(n, k)`)
+#ti-item(
+  "Binomialkoeffizient",
+  `menu`,
+  `5`,
+  `3`,
+  math: $binom(n, k)$,
+  res: `nCr(n, k)`,
+)
 #todo[
   #ti-item(
     "Binomialverteilung",
@@ -105,6 +112,16 @@
     res: `invNorm(x, 0, 1)`,
     math: $Phi^(-1) (x)$,
   )
+
+  `nPr(n, k)`
+
+  `mean([ ... ])`
+
+  `median([ ... ])`
+
+  `stdDev([ ... ])`
+
+  `variance([ ... ])`
 ]
 #ti-item(
   "Gleichung auflösen",
@@ -167,6 +184,8 @@
   c)Auf wieviele Arten kann man einen Schuh mit 2n Ösen binden, wenn es nicht einmal darauf
   ankommt, dass der Bändel abwechselnd durch Ösen beider Reihen gefädelt wird?
 ]
+
+#todo[tr hinweise bei aufgaben aktualisieren]
 
 #colbreak()
 
@@ -1433,7 +1452,8 @@ Approximation der Binomialverteilung für seltene Ereignisse, die mit Rate $lamb
   + Korrekte Testmethode auswählen und entsprechendes Beiblatt verwenden
   + Anleitung des ausgewählten Tests folgen
 
-  #hinweis[Sinnvolles $alpha$: $0.05, 0.01, 0.001$ (Häufig $0.05$)]
+  #hinweis[Sinnvolles $alpha$: $0.05, 0.01, 0.001$ (Häufig $0.05$). Falls Zeit
+    übrig an der Prüfung, mehrere $alpha$ vergleichen]
 ][
   Korrekter Test verwendet (1), Korrekte Nullhypothese (1), sinnvolles $alpha$ (1), Korrekte Werte (1),
   Festlegen, ob Nullhypothese verworfen werden kann (1), Korrekte Schlussfolgerung notieren (1)
@@ -1514,6 +1534,45 @@ Approximation der Binomialverteilung für seltene Ereignisse, die mit Rate $lamb
       "x2test"(mat(P(x_1), x_1; P(x_2), x_2; dots.v, dots.v; P(x_n), x_n), alpha)
     $
   - Auf Prüfung schreiben, dass der $chi^2$-Test auf dem Beiblatt steht
+]
+
+#exsol[
+  Bei einer Untersuchung der Häufigkeit von Verkehrsunfällen in verschiedenen Altersgruppen wurden
+  folgende Zahlen für die Anzahl der Unfälle verursacht durch eine standardisierte Anzahl Lenker in
+  jeder Kategorie gefunden:
+
+  #table(
+    columns: (auto, ..(1fr,) * 6),
+    [Altersgruppe], [17–20],
+    [21–30], [31–40],
+    [41–50], [51–60],
+    [über 60], emph[Anzahl Unfälle],
+    [45], [39],
+    [25], [29],
+    [26], [25],
+  )
+  Kann man daraus ableiten, dass Junglenker mehr Unfälle verursachen?
+][
+  / Nullhypothese $H_0$: Unfälle sind in allen Alterskategorien gleich häufig.
+  $
+    "x2test"(mat(
+        1/6, 45;
+        1/6, 39;
+        1/6, 25;
+        1/6, 29;
+        1/6, 26;
+        1/6, 25;
+      ), 0.05) => H_0 "Verwerfen", quad "x2test"(mat(
+        1/6, 45;
+        1/6, 39;
+        1/6, 25;
+        1/6, 29;
+        1/6, 26;
+        1/6, 25;
+      ), 0.01) => H_0 "Lassen"
+  $
+  Es gibt in den Daten also einen Hinweis darauf, dass
+  Junglenker vielleicht mehr Unfälle verursachen, aber wirklich sicher sein kann man da nicht.
 ]
 
 #todo[example]
