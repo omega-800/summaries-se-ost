@@ -132,6 +132,6 @@
   {
     name = "fletcher";
     version = "0.6.0";
-    hash = "";
+    hash = "sha256-SfkInBJsTDDvTzymWJUb9YmyIVQwh7i4Q4NEs0ypEfg=";
   }
 ]

@@ -526,7 +526,6 @@ conversion for post-checking "did I read correctly?".
 
 = Sequences and Iterators
 
-
 #let (
   bnode,
   ibnode,
@@ -1354,58 +1353,6 @@ have an initializer list for member initialization.
 {}
 ```
 
-
-// TODO:
-// - summary W5 s23
-// Is it possible to provide the overloads of `Date`'s constructors to allow writing `Date{1, Nov, 2012}` and `Date{Nov, 1, 2012}`?
-// W5 S26 default initialization, when does what get called
-//    struct Date { int year; }; (no constructor/with constructor)
-//    class Date { int year; };
-//    Date d{};
-//    Date d;
-#todo(table(
-  columns: 4,
-  [], ```cpp Date d;```, ```cpp Date d{};```, ```cpp Date d{1,2,3};```,
-  ```cpp
-  struct Date {
-    int year, month, day;
-  };
-  ```,
-  [],
-  [],
-  [],
-
-  ```cpp
-  class Date {
-    int year, month, day;
-  };
-  ```,
-  [],
-  [],
-  [],
-
-  ```cpp
-  class Date {
-    int year{4}, month{5}, day{6};
-  };
-  ```,
-  [],
-  [],
-  [],
-
-  ```cpp
-  class Date {
-    int year{4}, month{5}, day{6};
-  };
-  Date(int year, int month, int day)
-   : year{year},month{month},day{day} {
-  };
-  ```,
-  [],
-  [],
-  [],
-))
-
 ==== Default constructor
 
 ```cpp
@@ -1437,6 +1384,8 @@ is a copy constructor or assignment operator. It moves all members and is
 usually not needed to be implemented explicitly.
 
 ==== Type conversion constructor
+
+#todo[huh, this example is misleading]
 
 ```cpp
 Date d{2001, 11, 9};
@@ -1702,7 +1651,7 @@ Custom operators can be overloaded for user-defined types. They're declared like
 a function, with a special name. Unary operators have one parameter, binary
 operators have two (duh).
 
-```cpp
+```
 auto operator op(<parameters>) -> <returntype>
 
 <returntype> operator op(<parameters>)
@@ -3965,8 +3914,6 @@ of the pack.
   ```
 ]
 
-#todo[W9 S23]
-
 === Overloading
 
 Multiple function templates with the same name can exist,
@@ -3988,25 +3935,25 @@ auto min(char const *left, char const *right) -> char const * {
 }
 ```)
 
-=== Lambdas, Operators, Member functions
-
-#todo[
-  W9 S29
-
-  auto is basically just a template
-  #exbox(```cpp
-  auto const printer = [&out](auto const & e) {
-    out << "Element: " << e;
-  };
-
-  struct __PrinterLambda {
-    template <typename T>
-    auto operator()(T const & e) const -> void {
-      __out << "Element: " << e;
-    }
-    std::ostream & __out;
-  };
-  ```)]
+// === Lambdas, Operators, Member functions
+//
+// #todo[
+//   W9 S29
+//
+//   ```cpp auto``` is basically just syntactic sugar for a template.
+//   #exbox(```cpp
+//   auto const printer = [&out](auto const & e) {
+//     out << "Element: " << e;
+//   };
+//
+//   struct __PrinterLambda {
+//     template <typename T>
+//     auto operator()(T const & e) const -> void {
+//       __out << "Element: " << e;
+//     }
+//     std::ostream & __out;
+//   };
+//   ```)]
 
 === Defaults
 
@@ -4854,9 +4801,7 @@ friend functions, like boost/operators.hpp helper classes.
 Most often, private base classes (with members) are wrong design!
 
 Reminder: Sequence is important! @class-init-sequence
-#todo[
-  W12 S13 test
-]
+#todo[W12 S13 test]
 
 C++' default mechanisms support value classes with copying/moving and
 deterministic lifetimes. Operator and function overloading and templates allow
@@ -5325,8 +5270,6 @@ Which would disallow the following:
 
 = Initialization and Aggregates
 
-#todo[W14 S1..]
-
 == Initialization
 
 === Default initialization
@@ -5335,11 +5278,7 @@ Which would disallow the following:
 int default_initialized;
 ```
 
-#todo[only static variables get default initalized, non-static and member
-  variables not in constructor aren't
-
-  #todo[example]
-]
+#todo[examples]
 
 - Static variables are
   - zero initialized first
@@ -5347,9 +5286,12 @@ int default_initialized;
 - If the type cannot be default constructed, the program is ill-formed!
 - Non static integral and floating point variables are uninitialized
 - Objects of class types are constructed using their default constructor
-- Member variables not in a ctor-init-list are default initialized
+- Member variables not in a ctor-init-list follow the same default
+  initialization rules
 - Arrays initialize all their elements accordingly
 - Reading an uninitialized value incurs undefined behavior
+- Does not work for references, as they must refer to a valid value
+- Does not necessarily work with ```cpp const```, for the same reason
 
 === Value initialization
 
@@ -5357,21 +5299,30 @@ int default_initialized;
 int value_initialized{};
 ```
 
-- Initialization performed with empty ( ) or { }
-  - { } is preferrable, since it works in more cases
-- Invokes the default constructor for class types
+Initialization performed with empty ( ) or { },
+whereas { } is preferrable, since it works in more cases.
+Invokes the default constructor for class types.
 
 === Direct initialization
 
 ```cpp
 int directly_initialized{42};
 ```
-- Similar to Value Initialization
-- Uses non-empty ( ) or { }
-  - When using { } only applies if not a class type (see List Initialization)
-  - "Most vexing parse" lurks with ( ), { } is preferrable
+Similar to Value Initialization, uses non-empty ( ) or { }.
+For a class type, { } use the separate rules of list-initialization.
+"Most vexing parse" lurks with ( ), { } is preferrable.
 
-#todo[W14 S20]
+```cpp
+word vexing(std::string());
+```
+C++ parses this as a function declaration, not an object declaration:
+```cpp vexing``` is a function returning word and taking an unnamed function
+pointer parameter which returns ```cpp std::string```.
+Braces avoid that parse:
+
+```cpp
+word vexing{std::string{}};
+```
 
 === Copy initialization
 
@@ -5385,13 +5336,87 @@ Initialization using ```cpp =```
   - Otherwise, the copy constructor is invoked
 - Otherwise, a suitable conversion sequence is searched for
 
-Also applies to return statements and throw/catch
+Copy initialization also applies to return statements and throw/catch.
 
-#todo[W14 S22,23]
+=== List initialization
+
+Uses non-empty { }
+/ Direct List Initialization: ```cpp std::string direct{"CPl"}; ```
+/ Copy List Initialization: ```cpp std::string copy = {"CPl"}; ```
+
+Constructors are selected in two phases
+- If there is a suitable constructor taking ```cpp std::initializer_list```, it is selected
+- Otherwise, a suitable constructor is searched
+
+Since the ```cpp std::initializer_list``` constructor is preferred, you might
+run into trouble:
+```cpp
+std::vector<int> data{10, 42}; // [10, 42]
+// and not [42, 42, 42, 42, 42, 42, 42, 42, 42, 42]
+```
+
+=== Aggregate initialization
+
+Special case of List Initialization:
+If the type is an aggregate, the members and base classes are initialized from
+the initializers in the list.
+If more elements than members (or bases) are given the program is ill-formed.
+Can also provide less initializers than there are bases and members:
+- If the "uninitialized" members have a member initializer, it is used
+- Otherwise, they are initialized from empty lists
+
+```cpp
+person rudolf1{"Rudolf"};         // age will be set to 42
+person rudolf2{"Rudolf", 21};     // age will be set to 21
+person rudolf3{"Rudolf", 21, ""}; // error
+```
 
 == Aggregate types
 
-#todo[W14 S25..]
+Simple class types
+- Can have other types as public base classes
+- Can have member variables and functions
+- *Must not* have virtual member functions
+- *Must not* have user-declared or inherited constructors
+- *Must not* have protected or private direct non-static data members
+Mostly used for "simple" types
+- No invariant that must be established
+- Example: DTOs
+Arrays are also Aggregates
+
+#exbox(title: [Aggregate type], code(```cpp
+struct person {
+  std::string name;
+  int age{42};
+  auto operator<(person const & other) const -> bool {
+    return age < other.age;
+  }
+  auto write(std::ostream & out) const -> void {
+    out << name << ": " << age << '\n’;
+  }
+};
+```))
+#exbox(title: [Not an aggregate type], code(
+  ```cpp
+  struct db_entry {};
+  struct person : private db_entry {
+    std::string name;
+    int age{42};
+    person() = default;
+    auto operator<(person const & other) const -> bool {
+      return age < other.age;
+    }
+    virtual auto write(std::ostream & out) const -> void {
+      out << name << ": " << age << '\n’;
+    }
+  };
+  ```,
+  highlights: (
+    (line: 2, start: 17, end: 23),
+    (line: 5, start: 3, end: 23),
+    (line: 9, start: 3, end: 9),
+  ),
+))
 
 #pagebreak()
 #bibliography("./cit.bib")

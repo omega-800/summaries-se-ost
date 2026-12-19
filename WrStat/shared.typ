@@ -250,10 +250,10 @@
     ),
   ),
 
-  ttabelle: todo[use larger table #figure(
-      alt: "t-Tabelle",
-      caption: [Quantilen der $t$-Verteilung],
-      table(
+  ttabelle: figure(
+    alt: "t-Tabelle",
+    caption: [Quantilen der $t$-Verteilung],
+    todo[use larger table #table(
         columns: (auto, ..range(7).map(_ => 1fr)),
         $k$, $0.75$,
         $0.8$, $0.9$,
@@ -319,8 +319,8 @@
         $0.8416$, $1.2816$,
         $1.6449$, $1.9600$,
         $2.3264$, $2.5758$,
-      ),
-    )],
+      )],
+  ),
 
   chi2tabelle: figure(
     // alt: [Quantilen der $xi^2$-Verteilung],
@@ -1443,4 +1443,3 @@
     ),
   )
 }
-

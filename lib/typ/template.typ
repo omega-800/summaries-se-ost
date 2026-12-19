@@ -121,6 +121,7 @@
 #let config-code-style(
   fsize,
   language,
+  minimal,
   body,
 ) = {
   let (font, code-f, math-f) = i18n-fonts(language: language, fsize: fsize)
@@ -222,32 +223,111 @@
 
   let c = colors-l.darkblue.lighten(80%)
   show: codly.set_(
-    padding: 5pt,
     radius: 0pt,
     gutter: 0pt,
     number-enabled: false,
     lang-position: none,
   )
-  show: codly.theme(codly.define-theme(
+  let codly-base = (
     base: "thesis",
     accent: colors-l.darkblue,
-    fill: c,
     stroke: none,
-    radius: 2pt,
-    inset: 2pt,
     header: (fill: c, align: left),
     footer: (fill: c, align: left),
     bubble: (fill: c, align: left),
     highlight-fill: c => c.lighten(50%),
     highlight-colors: colors-l.red,
-    highlight: (stroke: _ => none, radius: 0pt, inset: 0pt, outset: 2pt),
     file: (radius: 0pt, fill: colors.comment),
-  ))
+  )
+  if minimal {
+    show: codly.set_(padding: 0pt)
+    show: codly.theme(codly.define-theme(
+      ..codly-base,
+      radius: 0pt,
+      inset: 1pt,
+      highlight: (stroke: _ => none, radius: 0pt, inset: 0pt, outset: 1pt),
+      fill: none,
+    ))
 
-  body
+    body
+  } else {
+    show: codly.set_(padding: 5pt)
+    show: codly.theme(codly.define-theme(
+      ..codly-base,
+      radius: 2pt,
+      inset: 2pt,
+      highlight: (stroke: _ => none, radius: 0pt, inset: 0pt, outset: 2pt),
+      fill: c,
+    ))
+
+    let bg-langs = (
+      "while",
+      "loop",
+      "goto",
+      "cisco",
+      "cpp",
+      "c",
+      "asm",
+      "yaml",
+      "toml",
+      "xml",
+      "js",
+      "ts",
+      "rs",
+      "rust",
+      "css",
+      "html",
+      "hs",
+      "haskell",
+      "java",
+      "sh",
+      "zsh",
+      "bash",
+      "ocaml",
+      "ml",
+      "python",
+      "py",
+      "regex",
+      "re",
+      "bnf",
+      "ebnf",
+      "sql",
+      "typ",
+      "uiua",
+    )
+    show selector.or(..bg-langs.map(l => raw.where(lang: l))): it => {
+      // show raw.where(block: true): it => {
+      //   show raw.line: line => {
+      //     context {
+      //       let max-width = measure([#line.count]).width
+      //       box(width: max-width, align(right, text(
+      //         fill: colors-l.black,
+      //       )[#line.number]))
+      //       h(1em)
+      //       line.body
+      //     }
+      //   }
+      //   it
+      // }
+      show raw.where(block: true): block.with(
+        fill: c,
+        inset: 5pt,
+        radius: 2pt,
+        width: 100%,
+      )
+      show raw.where(block: false): box.with(
+        fill: c,
+        outset: 2pt,
+        radius: 2pt,
+      )
+      it
+    }
+
+    body
+  }
 }
 
-#let config-style(fsize, language, body) = {
+#let config-style(fsize, language, minimal, body) = {
   let (font, code-f, math-f) = i18n-fonts(language: language, fsize: fsize)
   set text(..font)
   set enum(numbering: "1.a)")
@@ -318,7 +398,7 @@
   )
   show lq.selector(lq.diagram): set text(..math-f)
 
-  show: config-code-style.with(fsize, language)
+  show: config-code-style.with(fsize, language, minimal)
   body
 }
 
@@ -409,6 +489,7 @@
   language: "de",
   fsize: 11pt,
   show-title: true,
+  minimal: false,
   body,
 ) = {
   let did = gen-id(module)
@@ -426,7 +507,7 @@
     language,
     fsize,
   )
-  show: config-style.with(fsize, language)
+  show: config-style.with(fsize, language, minimal)
   show: config-headings.with(name, module, toc, show-title, fsize, language)
 
   set par(justify: true)
@@ -479,70 +560,6 @@
   show raw: set text(..raw-text)
   show lq.selector(lq.tick-label): set text(size: raw-text.size - 4pt)
   show lq.selector(lq.legend): set grid(gutter: .25em)
-
-  let bg-langs = (
-    "while",
-    "loop",
-    "goto",
-    "cisco",
-    "cpp",
-    "c",
-    "asm",
-    "yaml",
-    "toml",
-    "xml",
-    "js",
-    "ts",
-    "rs",
-    "rust",
-    "css",
-    "html",
-    "hs",
-    "haskell",
-    "java",
-    "sh",
-    "zsh",
-    "bash",
-    "ocaml",
-    "ml",
-    "python",
-    "py",
-    "regex",
-    "re",
-    "bnf",
-    "ebnf",
-    "sql",
-    "typ",
-    "uiua",
-  )
-  let c = colors-l.darkblue.lighten(80%)
-  show selector.or(..bg-langs.map(l => raw.where(lang: l))): it => {
-    // show raw.where(block: true): it => {
-    //   show raw.line: line => {
-    //     context {
-    //       let max-width = measure([#line.count]).width
-    //       box(width: max-width, align(right, text(
-    //         fill: colors-l.black,
-    //       )[#line.number]))
-    //       h(1em)
-    //       line.body
-    //     }
-    //   }
-    //   it
-    // }
-    show raw.where(block: true): block.with(
-      fill: c,
-      inset: 5pt,
-      radius: 2pt,
-      width: 100%,
-    )
-    show raw.where(block: false): box.with(
-      fill: c,
-      outset: 2pt,
-      radius: 2pt,
-    )
-    it
-  }
 
   set heading(
     numbering: "1.1.1.1.1.1.",
@@ -606,6 +623,7 @@
     language: language,
     fsize: fsize,
     show-title: show-title,
+    minimal: false,
     [
       #warn(semester)
 
@@ -713,6 +731,7 @@
     language: language,
     fsize: fsize,
     show-title: show-title,
+    minimal: true,
     [
       #body
 
