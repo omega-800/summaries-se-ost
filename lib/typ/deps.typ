@@ -9,6 +9,7 @@
 #import "@preview/wrap-it:0.1.1" as wrap-it: wrap-content
 #import "@preview/curryst:0.6.0": prooftree, rule, rule-set
 #import "@preview/codly:2.0.0"
+#import "@preview/zero:0.7.1" as zero: format-table, num
 // TODO: remove probably
 #import "@preview/quill:0.8.0" as qu
 

@@ -1750,22 +1750,25 @@
         let (rng, ys4) = deviate-x(rng, ys, m: -1 / n)
         let ysall = ys1.zip(ys2, ys3, ys4).map(ys => ys.sum() / ys.len())
         let (m, b) = linear-regression(xs, ysall)
+        let scargs = if is-cs.get() { (size: 1.5pt) } else { (:) }
+        let plargs = if is-cs.get() { (stroke: 1pt, mark: none) } else { (:) }
 
         diagram2d(
-          ..(if is-cs.get() { (width: 100%, height: 3cm) }),
+          ..(if is-cs.get() { (width: 100%, height: 1.5cm) }),
           title: t,
           xlim: (-.5, 20),
           ylim: (-7, 22),
           yaxis: (ticks: none),
           xaxis: (ticks: none),
-          lq.scatter(xs, ys1, color: colors.darkblue),
-          lq.scatter(xs, ys2, color: colors.darkblue),
-          lq.scatter(xs, ys3, color: colors.darkblue),
-          lq.scatter(xs, ys4, color: colors.darkblue),
+          lq.scatter(xs, ys1, color: colors.darkblue, ..scargs),
+          lq.scatter(xs, ys2, color: colors.darkblue, ..scargs),
+          lq.scatter(xs, ys3, color: colors.darkblue, ..scargs),
+          lq.scatter(xs, ys4, color: colors.darkblue, ..scargs),
           lq.plot(
             xs,
             xs.map(x => m * x + b),
             color: colors.purple,
+            ..plargs,
           ),
         )
       }

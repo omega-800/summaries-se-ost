@@ -134,4 +134,10 @@
     version = "0.6.0";
     hash = "sha256-SfkInBJsTDDvTzymWJUb9YmyIVQwh7i4Q4NEs0ypEfg=";
   }
+  # zero
+  {
+    name = "zero";
+    version = "0.7.1";
+    hash = "";
+  }
 ]

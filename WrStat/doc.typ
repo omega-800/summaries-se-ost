@@ -1406,7 +1406,6 @@ $
   P(a < X <= b) = & F(b) - F(a) = integral_a^b phi(x) dif x
 $
 
-
 #block(breakable: false, {
   let xs = lq.linspace(-3, 3, num: 50)
   let pfn = normpdf(0, 1)
@@ -1759,13 +1758,13 @@ von diesen 3 Standardabweichungen
 
 === Rechenregeln
 
-/ Linearität: Ist $X tilde N(mu,sigma^2)$ mit $E(X) = mu$ und $var(X) = sigma^2$, dann ist $a X + b$ normalverteilt mit
+/ Linearität: Ist $X tilde cal(N)(mu,sigma^2)$ mit $E(X) = mu$ und $var(X) = sigma^2$, dann ist $a X + b$ normalverteilt mit
   $
     E(a X + b) = a mu + b quad "und" quad var(a X + b) = a^2 sigma^2 space => sigma_X
     = a sigma
   $
-/ Summensatz: Ist $X_1 tilde N(mu_1,sigma^2_1)$ und  $X_2 tilde
-  N(mu_2,sigma^2_2)$, dann ist $X = X_1 +X_2$ normalverteilt mit $ E(X) = mu_1 +
+/ Summensatz: Ist $X_1 tilde cal(N)(mu_1,sigma^2_1)$ und  $X_2 tilde
+  cal(N)(mu_2,sigma^2_2)$, dann ist $X = X_1 +X_2$ normalverteilt mit $ E(X) = mu_1 +
   mu_2 quad "und" quad var(X) = sigma_1^2 + sigma_2^2 space => sigma_X =
   sqrt(sigma_1^2 + sigma_2^2) $
 
@@ -1799,7 +1798,7 @@ $
 
 === Standardnormalverteilung
 
-/ Standardisierung: Sei $X ~ N(mu, sigma^2)$, dann ist $Z = (X - mu)/sigma$
+/ Standardisierung: Sei $X ~ cal(N)(mu, sigma^2)$, dann ist $Z = (X - mu)/sigma$
   normalverteilt mit $E(Z) = 0$ und $var(Z) = 1$.
 
 $Z$ heisst _Standardnormalverteilung_ mit
@@ -2151,8 +2150,9 @@ standardnormalverteilt.
 }
 
 Für $a,b in ZZ$ (de Moivre und Laplace):
-Falls man eine genauere approximierung möchte, sollte man $tr(1/2)$ hinzuaddieren
-oder abziehen (je nach dem ob #ty[inklusive] Grenze oder #to[nicht]).
+Falls man eine genauere approximierung möchte, sollte man $tr(1/2)$ abziehen
+oder hinzuaddieren (je nach dem ob #ty[inklusive] Grenze (also $a<=X$) oder #to[nicht]
+(also $a<X$)).
 
 #{
   show "a": tg
@@ -2160,6 +2160,7 @@ oder abziehen (je nach dem ob #ty[inklusive] Grenze oder #to[nicht]).
   show "b": tg
   $
     P(a < X <= b) = & Phi((b tr(+1/2) -n p)/sqrt(n p(1-p))) - Phi((a tr(+1/2)-n p)/sqrt(n p(1-p))) \
+    P(a <= X <= b) = & Phi((b tr(+1/2) -n p)/sqrt(n p(1-p))) - Phi((a tr(-1/2)-n p)/sqrt(n p(1-p))) \
   $
 }
 
@@ -3220,7 +3221,13 @@ Zum testen, ob $x_1, ... , x_n$ eine normalverteilte Stichprobe ist.
 #tables.ttabelle <ttabelle>
 #tables.chi2tabelle <chi2tabelle>
 #tables.kgtabelle <kgtabelle>
-#tables.ftabelle1 <ftabelle1>
-#tables.ftabelle2 <ftabelle2>
 
-#todo[rest of the tables]
+#(
+  (tables.mkftables)(7)
+    .map(t => page(flipped: true, {
+      show math.equation: set text(size: .8em)
+      set table(gutter: 0pt, inset: 2pt)
+      t
+    }))
+    .join[]
+)
