@@ -1528,37 +1528,39 @@
     $
       tp(mu = #m), #h(2em) tg(sigma = #sig)
     $
-    The value of the CDF evaluated at $x$ represents the area of the PDF from
-    $-oo$ to $x$, thus giving the probability of an experiment be in $(-oo;x]$.
+    #no-cs[
+      The value of the CDF evaluated at $x$ represents the area of the PDF from
+      $-oo$ to $x$, thus giving the probability of an experiment be in $(-oo;x]$.
 
-    All normal distributions can be defined with the help of the so called
-    _standard normal distribution_
-    $
-      phi(x) = 1/sqrt(2 pi) e^(-1/2 x^2)
-    $
-    for which $mu = 0$ and $sigma = 1$. The general normal distribution can then
-    be expressed in terms of the standard normal distribution using the formula
-    $
-      f(x|mu,sigma) = 1/sigma phi ((x-mu)/sigma)
-    $
+      All normal distributions can be defined with the help of the so called
+      _standard normal distribution_
+      $
+        phi(x) = 1/sqrt(2 pi) e^(-1/2 x^2)
+      $
+      for which $mu = 0$ and $sigma = 1$. The general normal distribution can then
+      be expressed in terms of the standard normal distribution using the formula
+      $
+        f(x|mu,sigma) = 1/sigma phi ((x-mu)/sigma)
+      $
 
-    The _error function_ is defined through
-    $
-      erf(x) = 2/sqrt(pi) integral_0^x e^(-t^2) dif t
-    $
-    or its Taylor series
-    $
-      erf(x) = 2/sqrt(pi) sum_(k=0)^oo (-1)^k/(k! (2k+1)) x^(2k+1)
-    $
-    and can be approximated through hyperbolic functions
-    $
-      erf(x) approx tanh(2 / sqrt(pi) (x + 11 / 123 x^3))
-    $
-    Given this function, one can show, that the CDF of the normal distribution
-    is given by
-    $
-      F(x|mu,sigma) = 1/2 (1+erf((x-mu)/sqrt(2 sigma^2)))
-    $
+      The _error function_ is defined through
+      $
+        erf(x) = 2/sqrt(pi) integral_0^x e^(-t^2) dif t
+      $
+      or its Taylor series
+      $
+        erf(x) = 2/sqrt(pi) sum_(k=0)^oo (-1)^k/(k! (2k+1)) x^(2k+1)
+      $
+      and can be approximated through hyperbolic functions
+      $
+        erf(x) approx tanh(2 / sqrt(pi) (x + 11 / 123 x^3))
+      $
+      Given this function, one can show, that the CDF of the normal distribution
+      is given by
+      $
+        F(x|mu,sigma) = 1/2 (1+erf((x-mu)/sqrt(2 sigma^2)))
+      $
+    ]
   ],
   rule-68-95-99: context [
     The *68–95–99.7 rule*, also known as the empirical rule, for a normal
@@ -1589,11 +1591,20 @@
         title: l,
         yaxis: (tick-distance: .1),
         lq.plot(xs, xs.map(fn), mark: none, label: n),
-        lq.plot((m, m), (0, fn(m)), stroke: (paint: colors.purple, dash: "dashed"), mark: none),
+        lq.plot(
+          (m, m),
+          (0, fn(m)),
+          stroke: (paint: colors.purple, dash: "dashed"),
+          mark: none,
+        ),
         lq.fill-between(
           xs1,
           xs1.map(fn),
-          fill: shade(x: 5pt, y: 5pt, stroke: colors.darkblue.transparentize(50%)),
+          fill: shade(
+            x: 5pt,
+            y: 5pt,
+            stroke: colors.darkblue.transparentize(50%),
+          ),
           label: $plus.minus 1 sigma -> 68.27%$,
         ),
         lq.fill-between(
@@ -1602,18 +1613,40 @@
           fill: shade(x: 5pt, y: 5pt, stroke: colors.red.transparentize(50%)),
           label: $plus.minus 2 sigma -> 95.45%$,
         ),
-        lq.fill-between(xs22, xs22.map(fn), fill: shade(x: 5pt, y: 5pt, stroke: colors.red.transparentize(50%))),
+        lq.fill-between(xs22, xs22.map(fn), fill: shade(
+          x: 5pt,
+          y: 5pt,
+          stroke: colors.red.transparentize(50%),
+        )),
         lq.fill-between(
           xs3,
           xs3.map(fn),
-          fill: shade(x: 5pt, y: 5pt, stroke: colors.purple.transparentize(50%)),
+          fill: shade(
+            x: 5pt,
+            y: 5pt,
+            stroke: colors.purple.transparentize(50%),
+          ),
           label: $plus.minus 3 sigma -> 99.73%$,
         ),
-        lq.fill-between(xs32, xs32.map(fn), fill: shade(x: 5pt, y: 5pt, stroke: colors.purple.transparentize(50%))),
+        lq.fill-between(xs32, xs32.map(fn), fill: shade(
+          x: 5pt,
+          y: 5pt,
+          stroke: colors.purple.transparentize(50%),
+        )),
         lq.place(m, -.06, tp[$mu$]),
 
-        lq.plot((m + sig, m + sig), (0, fn(m + sig)), stroke: (paint: colors.green, dash: "dashed"), mark: none),
-        lq.plot((m - sig, m - sig), (0, fn(m - sig)), stroke: (paint: colors.green, dash: "dashed"), mark: none),
+        lq.plot(
+          (m + sig, m + sig),
+          (0, fn(m + sig)),
+          stroke: (paint: colors.green, dash: "dashed"),
+          mark: none,
+        ),
+        lq.plot(
+          (m - sig, m - sig),
+          (0, fn(m - sig)),
+          stroke: (paint: colors.green, dash: "dashed"),
+          mark: none,
+        ),
 
         lq.plot(
           (m + 2 * sig, m + 2 * sig),
@@ -1628,22 +1661,82 @@
           mark: none,
         ),
 
-        lq.place(m + sig / 2, -.06, box(fill: colors.bg, inset: (x: 2pt), tg[$sigma$])),
-        lq.place(m - sig / 2, -.06, box(fill: colors.bg, inset: (x: 2pt), tg[$sigma$])),
-        lq.line((m - sig, -.1), (m, -.1), stroke: colors.green, toe: tiptoe.stealth, tip: tiptoe.stealth),
-        lq.line((m + sig, -.1), (m, -.1), stroke: colors.green, toe: tiptoe.stealth, tip: tiptoe.stealth),
+        lq.place(m + sig / 2, -.06, box(
+          fill: colors.bg,
+          inset: (x: 2pt),
+          tg[$sigma$],
+        )),
+        lq.place(m - sig / 2, -.06, box(
+          fill: colors.bg,
+          inset: (x: 2pt),
+          tg[$sigma$],
+        )),
+        lq.line(
+          (m - sig, -.1),
+          (m, -.1),
+          stroke: colors.green,
+          toe: tiptoe.stealth,
+          tip: tiptoe.stealth,
+        ),
+        lq.line(
+          (m + sig, -.1),
+          (m, -.1),
+          stroke: colors.green,
+          toe: tiptoe.stealth,
+          tip: tiptoe.stealth,
+        ),
 
-        lq.place(m + 1.5 * sig, -.06, box(fill: colors.bg, inset: (x: 2pt), tg[$sigma$])),
-        lq.place(m - 1.5 * sig, -.06, box(fill: colors.bg, inset: (x: 2pt), tg[$sigma$])),
-        lq.line((m - 2 * sig, -.1), (m - sig, -.1), stroke: colors.green, toe: tiptoe.stealth, tip: tiptoe.stealth),
-        lq.line((m + 2 * sig, -.1), (m + sig, -.1), stroke: colors.green, toe: tiptoe.stealth, tip: tiptoe.stealth),
+        lq.place(m + 1.5 * sig, -.06, box(
+          fill: colors.bg,
+          inset: (x: 2pt),
+          tg[$sigma$],
+        )),
+        lq.place(m - 1.5 * sig, -.06, box(
+          fill: colors.bg,
+          inset: (x: 2pt),
+          tg[$sigma$],
+        )),
+        lq.line(
+          (m - 2 * sig, -.1),
+          (m - sig, -.1),
+          stroke: colors.green,
+          toe: tiptoe.stealth,
+          tip: tiptoe.stealth,
+        ),
+        lq.line(
+          (m + 2 * sig, -.1),
+          (m + sig, -.1),
+          stroke: colors.green,
+          toe: tiptoe.stealth,
+          tip: tiptoe.stealth,
+        ),
 
-        lq.place(m + 2.5 * sig, -.06, box(fill: colors.bg, inset: (x: 2pt), tg[$sigma$])),
-        lq.place(m - 2.5 * sig, -.06, box(fill: colors.bg, inset: (x: 2pt), tg[$sigma$])),
-        lq.line((m - 3 * sig, -.1), (m - 2 * sig, -.1), stroke: colors.green, toe: tiptoe.stealth, tip: tiptoe.stealth),
-        lq.line((m + 3 * sig, -.1), (m + 2 * sig, -.1), stroke: colors.green, toe: tiptoe.stealth, tip: tiptoe.stealth),
+        lq.place(m + 2.5 * sig, -.06, box(
+          fill: colors.bg,
+          inset: (x: 2pt),
+          tg[$sigma$],
+        )),
+        lq.place(m - 2.5 * sig, -.06, box(
+          fill: colors.bg,
+          inset: (x: 2pt),
+          tg[$sigma$],
+        )),
+        lq.line(
+          (m - 3 * sig, -.1),
+          (m - 2 * sig, -.1),
+          stroke: colors.green,
+          toe: tiptoe.stealth,
+          tip: tiptoe.stealth,
+        ),
+        lq.line(
+          (m + 3 * sig, -.1),
+          (m + 2 * sig, -.1),
+          stroke: colors.green,
+          toe: tiptoe.stealth,
+          tip: tiptoe.stealth,
+        ),
       ))
-    },
+    }
   ],
   urndiag: context [
     #let ns = if is-cs.get() { 1.5em } else { 2em }
@@ -1821,11 +1914,13 @@
     0$. The algorithm is guaranteed to stop at a stationary point, but there is
     *no guarantee that the stationary point is in fact a local minimum*.
 
-    Comparison to Newton's method:
-    $
-      x_(i + 1) = x_i - gamma dot underbrace((H_f(x_i))^(-1), "Too expensive
+    #no-cs[
+      Comparison to Newton's method:
+      $
+        x_(i + 1) = x_i - gamma dot underbrace((H_f(x_i))^(-1), "Too expensive
   in ML!") dot gradient f(x_i)
-    $
+      $
+    ]
 
     #let sz = if is-cs.get() { 2.5cm } else { 8cm }
     #block(breakable: false, exbox(
@@ -1835,23 +1930,25 @@
       ),
     ))
 
-    Procedures for finding good values for $epsilon, gamma$ can include:
-    - Conjugate gradient method
-    - Stochastic gradient descent
+    #no-cs[
+      Procedures for finding good values for $epsilon, gamma$ can include:
+      - Conjugate gradient method
+      - Stochastic gradient descent
+    ]
   ],
   gddiag: gddiag,
-  pd-gradient: [
-    Let $f: D -> RR$ be an arbitrary real valued function and
-    $x in D subset RR^n$ be an arbitrary vector in the domain of $f$. We
-    consider the domain $D$ of $f$ to be sufficiently large for doing calculus
-    at $x$, if for every vector $v in RR^n$ there is a small interval
-    $(-epsilon; epsilon), epsilon > 0$, such that for all
-    $t in (-epsilon;epsilon)$ the vector $x + t dot v in D$. This condition
-    guarantees that any curve that hits the domain of $f$, remains there for at
-    least a short period of time, and is one of the properties that needs to be
-    satisfied in order to denote $f$ as a hyper-surface. The other property that
-    is required for $f$ to be a hyper-surface, is that $f$ is continuous at any
-    point of its domain.
+  pd-gradient: context [
+    #no-cs[Let $f: D -> RR$ be an arbitrary real valued function and
+      $x in D subset RR^n$ be an arbitrary vector in the domain of $f$. We
+      consider the domain $D$ of $f$ to be sufficiently large for doing calculus
+      at $x$, if for every vector $v in RR^n$ there is a small interval
+      $(-epsilon; epsilon), epsilon > 0$, such that for all
+      $t in (-epsilon;epsilon)$ the vector $x + t dot v in D$. This condition
+      guarantees that any curve that hits the domain of $f$, remains there for at
+      least a short period of time, and is one of the properties that needs to be
+      satisfied in order to denote $f$ as a hyper-surface. The other property that
+      is required for $f$ to be a hyper-surface, is that $f$ is continuous at any
+      point of its domain.]
 
     #defbox("Partial derivative", [
 

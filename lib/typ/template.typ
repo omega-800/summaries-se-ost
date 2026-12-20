@@ -369,11 +369,9 @@
   // FIXME: stretching arrows doesn't work
   // TODO: test features
   show math.equation: set text(..math-f)
-  // TODO: check if this affected any docs negatively
   show math.equation: set block(breakable: true)
   set math.equation(numbering: "(1)")
 
-  // TODO: check if this breaks things
   show math.equation.where(block: false): set math.frac(style: "skewed")
   show math.equation: it => {
     if it.block and not it.has("label") [
@@ -745,7 +743,7 @@
   let fnt = i18n-fonts(language: "en", fsize: 11pt)
   set text(..fnt.font)
   show lq.selector(lq.diagram): set text(..fnt.math-f)
-  show lq.selector(lq.tick-label): set text(size: 11pt - 4pt)
+  show lq.selector(lq.tick-label): set text(size: 7pt)
   show lq.selector(lq.legend): set grid(gutter: .25em)
   set page(width: w, height: h, margin: m)
 

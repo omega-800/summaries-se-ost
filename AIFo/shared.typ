@@ -58,12 +58,12 @@ $
   "for any set" A subset R_X, space P(X in A) = & sum_(x in A)P_X (x) \
 $
 
-#exbox(table(
+#context no-cs(exbox(table(
   columns: (auto, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr),
   table.cell(colspan: 7)[Dice rolls],
   [Value $x$ of the random Variable $X$], $1$, $2$, $3$, $4$, $5$, $6$,
   $P(X=x)$, $1/6$, $1/6$, $1/6$, $1/6$, $1/6$, $1/6$,
-))
+)))
 
 From the PMF, we can calculate the _expected value_
 $
@@ -182,7 +182,7 @@ $
              P(x) = & 0 \
 $
 
-#shared.unifdef
+#no-cs(shared.unifdef)
 
 #shared.cdfdef
 
@@ -211,7 +211,7 @@ where $0<p<1$
 
 A Bernoulli random variable is associated with a certain event $A$. If event $A$
 occurs, then $X=1$; otherwise $X=0$. For this reason the Bernoulli random
-variable is also called the indicator random variable. The indicator random
+variable is also called the _indicator_ random variable. The indicator random
 variable $I_A$ for an event $A$ is defined by
 $ I_A=cases(1 quad & "if" A "occurs", 0 & "otherwise") $
 The indicator random variable for an event $A$ has Bernoulli distribution with
@@ -327,9 +327,11 @@ $
 
 = Linear Regression
 
-Linear Models are the most simple model to explain a relationship between
-"Input" and "Output". Linear Regression is a standard method to find an optimal
-linear model
+#context no-cs[
+  Linear Models are the most simple model to explain a relationship between
+  "Input" and "Output". Linear Regression is a standard method to find an optimal
+  linear model.
+]
 
 == Ingredients of Machine Learning
 
@@ -375,9 +377,14 @@ linear model
 
 == Linear Regression
 
-Linear Regression is a simple method to analyse data and quantify a relationship
-between variables. It has countless applications, most of them fall in one of
-two categories:
+#context cs-doc[
+  Linear Regression is a standard method to find an optimal
+  linear model describing  a relationship between variables.
+][
+  Linear Regression is a simple method to analyse data and quantify a relationship
+  between variables. It has countless applications, most of them fall in one of
+  two categories:
+]
 
 / Interpretation: We want to understand if some input has an effect on the
   output. E.g. Is there a relationship between smoking cigaretts and the risk of
@@ -446,10 +453,10 @@ $m$ is usually called _slope_, $b$ the _intercept_ (aka _bias_). Often $w$ for
 
 === Mean squared error
 
-Mean squared error (MSE) is the average of the squares of the errors. It is
-usually divided by 2, which does not change the location of the minimum. It
-cancels the factor 2 that appears when we take the derivative of the square.
-This simplifies the gradient.
+Mean squared error (MSE) is the average of the squares of the errors. #no-cs[It is
+  usually divided by 2, which does not change the location of the minimum. It
+  cancels the factor 2 that appears when we take the derivative of the square.
+  This simplifies the gradient.]
 $
   MSE = & RSS/(2N)
           = & 1/(2N) sum_(i=1)^N e_i^2
@@ -464,13 +471,13 @@ and $e_i$ (the difference) is called the _residual_.
 === Correlation and causality
 
 Correlation refers to the degree to which a pair of variables are linearly
-related. It can be quantified using the _Pearson correlation coefficient_.
-Showing correlation is not hard, convincingly identifying causality on the other
-hand is.
+related. It can be quantified using the _Pearson correlation coefficient_
+#no-cs[. Showing correlation is not hard, convincingly identifying causality on the other
+  hand is.
 
-==== Pearson correlation coefficient
+  ==== Pearson correlation coefficient
 
-The Pearson correlation coefficient (PCC) is a correlation coefficient that
+  The Pearson correlation coefficient (PCC) is a correlation coefficient] that
 measures linear correlation between two sets of data. It is the ratio between
 the covariance of two variables and the product of their standard deviations.
 Thus, it is essentially a normalized measurement of the covariance, such that
@@ -615,15 +622,15 @@ $
 ==== Annealing
 
 For a fixed learning rate $gamma$, SGD does not converge. Instead, the algorithm
-keeps fluctuating around the minimum. One can set $gamma$ to a very small value,
-in which case the fluctuations are smaller and SGD stays "close enough" to the
-minimum during the "late iterations".
+keeps fluctuating around the minimum. #no-cs[One can set $gamma$ to a very small value,
+  in which case the fluctuations are smaller and SGD stays "close enough" to the
+  minimum during the "late iterations".]
 
 During the "early iterations", the situation is different: There is no benefit
-staying close to the optimal trajectory. As long as SGD moves roughly in the
-direction toward the minimum, fluctuations (even relatively large ones) around
-the "optimal" trajectory are acceptable. One would therefore choose a large
-$gamma$ in order to improve the speed of the algorithm.
+staying close to the optimal trajectory. #no-cs[As long as SGD moves roughly in the
+  direction toward the minimum, fluctuations (even relatively large ones) around
+  the "optimal" trajectory are acceptable. One would therefore choose a large
+  $gamma$ in order to improve the speed of the algorithm.]
 
 _Annealing_ solves this apparent contradiction by adapting the learning rate. It
 starts with a large $gamma$ and reduces it over time. There are many options (so
@@ -679,8 +686,8 @@ factor.
       ),
     ),
     align(left, diagram2d(
-      width: 240pt * if is-cs.get() { .25 } else { 1 },
-      height: 240pt * if is-cs.get() { .25 } else { .6 },
+      width: 240pt * if is-cs.get() { .3 } else { 1 },
+      height: 240pt * if is-cs.get() { .18 } else { .6 },
       ylabel: "Error",
       xlabel: "Iterations",
       lq.plot(
@@ -790,7 +797,7 @@ factor.
 
 The output is generated sequentially: the output is generated word-by-word (or
 token-by-token). Sometimes multiple sequences of next-tokens are generated
-(beam-search). The output is a probability distribution over a dictionary,
+(_beam-search_). The output is a probability distribution over a dictionary,
 according to which the next word is sampled. Each output is added to the
 input-context (this is called _auto-regressive_).
 
@@ -802,7 +809,7 @@ easily, thus being never up to date.
 
 == Representation of words
 
-One can use vectors to represent words based on their meaning.
+#no-cs[One can use vectors to represent words based on their meaning.]
 
 / One-hot representation: Does not incorporate meaning
 / Distributed representation: vectors that capture (at least partially) the
@@ -918,7 +925,7 @@ representations can be learned.
 Word2Vec is a popular NLP algorithm to "embed" words (or longer strings of
 characters) in a vector space. A mathematical function maps words to output
 vectors, where similar semantics are represented by vectors in similar regions
-of the vector-space. i
+of the vector-space.
 
 #exbox(align(center, context diagram2d(
   xaxis: (ticks: none, lim: (0, 1.25)),
@@ -973,36 +980,38 @@ similarity and the ability to add/subtract vectors.
 
 = Generalization
 
-Given data from an unknown function that doesn't simply fit a straight line
-needs a more flexible model. The challenge is choosing how flexible:
+#no-cs[Given data from an unknown function that doesn't simply fit a straight line
+  needs a more flexible model. The challenge is choosing how flexible:]
 / Underfitting: The model is too rigid and misses real structure.
 / Overfitting: The model is too flexible and follows noise.
 
-== Recap
+#no-cs[
+  == Recap
 
-#table(
-  columns: (auto, 1fr, 1fr, 1fr, 1fr),
-  $i$,
-  [```py sqft_living``` $= x_(i 1)$],
-  [```py bedrooms``` $= x_(i 2)$],
-  [```py yr_built``` $= x_(i 3)$],
-  [```py price``` $= y_i$],
+  #table(
+    columns: (auto, 1fr, 1fr, 1fr, 1fr),
+    $i$,
+    [```py sqft_living``` $= x_(i 1)$],
+    [```py bedrooms``` $= x_(i 2)$],
+    [```py yr_built``` $= x_(i 3)$],
+    [```py price``` $= y_i$],
 
-  $1$, $1180$, $3$, $1955$, $221900$,
-  $2$, $2570$, $3$, $1951$, $538000$,
-  $3$, $770$, $2$, $1933$, $180000$,
-  $dots.v$, $dots.v$, $dots.v$, $dots.v$, $dots.v$,
-)
+    $1$, $1180$, $3$, $1955$, $221900$,
+    $2$, $2570$, $3$, $1951$, $538000$,
+    $3$, $770$, $2$, $1933$, $180000$,
+    $dots.v$, $dots.v$, $dots.v$, $dots.v$, $dots.v$,
+  )
 
-#grid(columns: (1fr, 1fr))[
-  $n$ samples, index $i in {1, 2, ..., n}$ \
-  $d$ features, index $j in {1,2, ..., d}$ \
-  $x_(i j)$: feature $j$ of sample $i$; one row is $x_i$ \
-  $X in RR^(n times d)$ holds all rows, $y$ all targets \
-][
-  Model: $hat(y)_i = h(w, x_i) = w_0 + sum_(j=1)^d w_j x_(i j)$ \
-  Intercept: $w_0$ \
-  Coefficients: $w_1, ..., w_d$ \
+  #grid(columns: (1fr, 1fr))[
+    $n$ samples, index $i in {1, 2, ..., n}$ \
+    $d$ features, index $j in {1,2, ..., d}$ \
+    $x_(i j)$: feature $j$ of sample $i$; one row is $x_i$ \
+    $X in RR^(n times d)$ holds all rows, $y$ all targets \
+  ][
+    Model: $hat(y)_i = h(w, x_i) = w_0 + sum_(j=1)^d w_j x_(i j)$ \
+    Intercept: $w_0$ \
+    Coefficients: $w_1, ..., w_d$ \
+  ]
 ]
 
 == Polynomial features
@@ -1291,10 +1300,11 @@ The goal is low bias and low variance, a model "as complex as the data permits".
 ]
 
 = Regularization
-
-We could reduce the variance of a complex model by removing features (lowering $p$).
-This might worsen the results though and would require manual intervention.
-What one can do instead is apply weights to the features.
+#no-cs[
+  We could reduce the variance of a complex model by removing features (lowering $p$).
+  This might worsen the results though and would require manual intervention.
+  What one can do instead is apply weights to the features.
+]
 
 == Measuring complexity and size
 
@@ -1452,10 +1462,11 @@ Scaling should happen before regularization (Ridge or Lasso). After standardizat
 changing the original measurement units does not change the Lasso fit.
 
 Standardization can also make gradient descent converge faster and more
-reliably.
-The loss surface may be very stretched: gradient descent will zigzag across
-and require small steps to avoid overshooting. By putting features on comparable
-scales the surface is more balanced, so updates can move toward the minimum more directly.
+reliably. #no-cs[
+  The loss surface may be very stretched: gradient descent will zigzag across
+  and require small steps to avoid overshooting. By putting features on comparable
+  scales the surface is more balanced, so updates can move toward the minimum more
+  directly.]
 $arrow.t$ learning rate $arrow.b$ sensitivity to the choice of learning rate
 
 == Scalers
@@ -1620,10 +1631,12 @@ model no longer has to fit outputs in the hundreds of millions,
 so gradients and parameter values may be easier to manage. It's helpful, but
 not always necessary.
 
-If we standardize $y$ then the model's predictions represent standard deviations
-from the target, not the target unit (e.g. dollars). Recovering the unit back
-to e.g. dollars is as simple as just applying the inverse function of the
-standardization.
+#no-cs[
+  If we standardize $y$ then the model's predictions represent standard deviations
+  from the target, not the target unit (e.g. dollars). Recovering the unit back
+  to e.g. dollars is as simple as just applying the inverse function of the
+  standardization.
+]
 
 The test set should *never* be standardized, otherwise information leaks from the
 test data and makes the test score too optimistic.
@@ -1651,24 +1664,24 @@ test data and makes the test score too optimistic.
 ]
 
 = Cross-Validation
+#no-cs[
+  Up until now we fitted models with different values of $lambda$ using the same
+  #tg[training set]. We then chose the $lambda$ with the lowest #tr[test] $MSE$ and used the
+  test error to choose the polynomial degree $p$.
 
-Up until now we fitted models with different values of $lambda$ using the same
-#tg[training set]. We then chose the $lambda$ with the lowest #tr[test] $MSE$ and used the
-test error to choose the polynomial degree $p$.
+  #grid(
+    columns: (8fr, 2fr),
+    gutter: 0pt,
+    inset: .5em,
+    grid.cell(fill: colors-l.green)[training 80%],
+    grid.cell(fill: colors-l.red)[test 20%],
+  )
 
-#grid(
-  columns: (8fr, 2fr),
-  gutter: 0pt,
-  inset: .5em,
-  grid.cell(fill: colors-l.green)[training 80%],
-  grid.cell(fill: colors-l.red)[test 20%],
-)
+  The problem with that is, that the test $MSE$ isn't a fair estimate of the
+  selected model's prediction error on new unseen data, as it can give an overly
+  optimistic estimate.
 
-The problem with that is, that the test $MSE$ isn't a fair estimate of the
-selected model's prediction error on new unseen data, as it can give an overly
-optimistic estimate.
-
-Solution: Choose on a #tp[validation set] -- the #tr[test set] is for the final check only.
+  Solution:] Choose on a #tp[validation set] -- the #tr[test set] is for the final check only.
 #tp[Validation set]: data used to choose hyperparameters.
 #tr[Test set]: independent evaluation after model selection.
 
@@ -1845,9 +1858,10 @@ combination in a parameter grid and evaluating each one with cross-validation.
 = Classification
 
 == Binary Classification
-
-Binary classification is the process of putting results into one of only two possible
-categories/classes.
+#no-cs[
+  Binary classification is the process of putting results into one of only two possible
+  categories/classes.
+]
 
 A model gives each item a probability $hat(p) = P(y=1 | x)$ of falling into one
 of the classes.
@@ -3315,7 +3329,7 @@ Input: data $x_1, ..., x_n$, number of clusters $K$
   $ mu_k = 1/abs(C_k) sum_(x_i in C_k) x_i $
 + Repeat steps 2-3 until the assignments no longer change
 
-#exbox[
+#context exbox[
   #{
     let pts = _pts2
     let labs = (0, 0, 0, 0, 1, 1)
@@ -3336,8 +3350,8 @@ Input: data $x_1, ..., x_n$, number of clusters $K$
     let diag = (mu1, mu2) => {
       let link = link(mu1, mu2)
       diagram2dbx(
-        width: 15em,
-        height: 15em,
+        width: if is-cs.get() { 1.5cm } else { 15em },
+        height: if is-cs.get() { 1.5cm } else { 15em },
         xaxis: (lim: (0, 4), ticks: range(5), subticks: none, label: $x_1$),
         yaxis: (lim: (0, 4), ticks: range(5), subticks: none, label: $x_2$),
         lq.scatter(px, py, size: 1.5em, color: col),
@@ -3401,15 +3415,15 @@ when the assignments no longer change.
 
 === Starting points
 
-#{
+#context {
   let pts = _pts2
   let px = pts.map(p => p.at(0))
   let py = pts.map(p => p.at(1))
   let mk = (labs, cxs, cys, wcss) => {
     let col = labs.map(l => color-cycle.at(l))
     diagram2dbx(
-      width: 15em,
-      height: 15em,
+      width: if is-cs.get() { 1.5cm } else { 15em },
+      height: if is-cs.get() { 1.5cm } else { 15em },
       title: $WCSS = #wcss$,
       xaxis: (lim: (0, 4), ticks: range(5), subticks: none),
       yaxis: (lim: (0, 4), ticks: range(5), subticks: none),
@@ -3520,7 +3534,7 @@ $
         a(i) = & 1 \
         s(i) = & (b(i) - a(i))/max(a(i), b(i)) = (2.12 - 1)/2.12 approx 0.53 \
       $],
-    {
+    context {
       let i = (3, 1)
       let c1 = ((3, 1), (3, 2))
       let c2 = ((1, 3), (1, 2), (1, 1), (2, 2))
@@ -3529,8 +3543,8 @@ $
       let qx = c2.map(p => p.at(0))
       let qy = c2.map(p => p.at(1))
       align(center, diagram2dbx(
-        width: 15em,
-        height: 15em,
+        width: if is-cs.get() { 1.5cm } else { 15em },
+        height: if is-cs.get() { 1.5cm } else { 15em },
         xaxis: (lim: (0, 4), ticks: range(5), subticks: none, label: $x_1$),
         yaxis: (lim: (0, 4), ticks: range(5), subticks: none, label: $x_2$),
         lq.scatter(px, py, size: 1em, color: colors.darkblue),
@@ -3657,8 +3671,8 @@ Idea: classify data by asking yes/no questions.
 
 == Functionality
 
-#grid(
-  columns: 2,
+#context grid(
+  columns: if is-cs.get() { (2fr, 1fr) } else { 2 },
   [
     - Each axis is a feature; each point is a flower.
     - Each question cuts one region parallel to an axis. Each leaf gives the same predicted class and probability vector throughout its region.
@@ -3674,15 +3688,15 @@ Idea: classify data by asking yes/no questions.
 
 Impurity is a numerical measure of how mixed a node is. A fair comparison must consider both children and their sizes.
 
-#exbox({
+#context exbox({
   let dots = ()
   for i in range(5) {
     for j in range(2) { dots.push((i, -j)) }
   }
   let pane = (gidx, label) => {
     diagram2dbx(
-      width: 12em,
-      height: 6.5em,
+      width: if is-cs.get() { 2cm } else { 12em },
+      height: if is-cs.get() { .5cm } else { 6.5em },
       xaxis: (lim: (-0.6, 4.6), ticks: none),
       yaxis: (lim: (-1.6, 0.6), ticks: none),
       title: label,
