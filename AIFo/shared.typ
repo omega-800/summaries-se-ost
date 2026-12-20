@@ -1,798 +1,12 @@
 #import "../lib.typ": *
-
-
-#let data-6 = (
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-)
+#import "./const.typ": *
 
 #let rng = suiji.gen-rng-f(1)
 
 #let exbox = exbox.with(breakable: false)
+#let no-cs = it => context if not is-cs.get() { it }
 
-#context if not is-cs.get() [
+#context no-cs[
   = Machine Learning (ML)
 
   There are many different AI research fields and AI applications. Algorithms and
@@ -826,12 +40,12 @@ Random Variables come in two flavours:
 $Pr(X=x)$ is the probability that the random variable $X$ takes the value $x$.
 It's often written as $P(x)$ or $p(x)$ or $P_X (x)$ or $PP (x)$.
 
-#todo[MathFML explained this a lot better]
-
-#defbox("Range", [
-  The range of a random variable $X$, shown by $"Range"(X)$ or $R_X$, is the set
-  of possible values of $X$.
-])
+#context no-cs[
+  #defbox("Range", [
+    The range of a random variable $X$, shown by $"Range"(X)$ or $R_X$, is the set
+    of possible values of $X$.
+  ])
+]
 
 == Discrete random variables
 
@@ -852,11 +66,12 @@ $
   $P(X=x)$, $1/6$, $1/6$, $1/6$, $1/6$, $1/6$, $1/6$,
 ))
 
-From the PMF, we can calculate the expected value
+From the PMF, we can calculate the _expected value_
 $
   E[X] = sum_(i=1)^oo P(x_i)
   dot x_i
 $
+which is the probability-weighted average of all possible outcomes.
 
 === Multiple Random Variables
 
@@ -867,36 +82,38 @@ For *independent* random variables, the joint probability is simply the product
 of the individual probabilities
 $ P(X inter Y) = P(X) dot P(Y) $
 
-#context exbox(
-  title: [Rolling two dice],
-  grid(
-    columns: if is-cs.get() { (1fr,) } else { (1fr, auto) },
-    [
-      The random experiment of rolling die 1 and die 2 together has $36$
-      possible outcomes (events). The Joint Probability is:
-      $
-        P(X=5, Y=4) = 1/6 dot 1/6 = 1/36
-      $
-    ],
-    table(
-      columns: 7,
-      table-header($$, $X=1$, $X=2$, $X=3$, $X=4$, $X=5$, $X=6$),
-      emph[$Y=1$],
-      $1/36$,
-      $1/36$,
-      $1/36$,
-      $1/36$,
-      $1/36$,
+#context no-cs[
+  #context exbox(
+    title: [Rolling two dice],
+    grid(
+      columns: if is-cs.get() { (1fr,) } else { (1fr, auto) },
+      [
+        The random experiment of rolling die 1 and die 2 together has $36$
+        possible outcomes (events). The Joint Probability is:
+        $
+          P(X=5, Y=4) = 1/6 dot 1/6 = 1/36
+        $
+      ],
+      table(
+        columns: 7,
+        table-header($$, $X=1$, $X=2$, $X=3$, $X=4$, $X=5$, $X=6$),
+        emph[$Y=1$],
+        $1/36$,
+        $1/36$,
+        $1/36$,
+        $1/36$,
+        $1/36$,
 
-      $1/36$, emph[$Y=2$], $1/36$, $1/36$, $1/36$, $1/36$, $1/36$,
-      $1/36$, emph[$Y=3$], $1/36$, $1/36$, $1/36$, $1/36$, $1/36$,
-      $1/36$, emph[$Y=4$], $1/36$, $1/36$, $1/36$, $1/36$, $1/36$,
-      $1/36$, emph[$Y=5$], $1/36$, $1/36$, $1/36$, $1/36$, $1/36$,
-      $1/36$, emph[$Y=6$], $1/36$, $1/36$, $1/36$, $1/36$, $1/36$,
-      $1/36$,
+        $1/36$, emph[$Y=2$], $1/36$, $1/36$, $1/36$, $1/36$, $1/36$,
+        $1/36$, emph[$Y=3$], $1/36$, $1/36$, $1/36$, $1/36$, $1/36$,
+        $1/36$, emph[$Y=4$], $1/36$, $1/36$, $1/36$, $1/36$, $1/36$,
+        $1/36$, emph[$Y=5$], $1/36$, $1/36$, $1/36$, $1/36$, $1/36$,
+        $1/36$, emph[$Y=6$], $1/36$, $1/36$, $1/36$, $1/36$, $1/36$,
+        $1/36$,
+      ),
     ),
-  ),
-)
+  )
+]
 
 == Conditional Probability
 
@@ -906,18 +123,20 @@ $
   P(X|Y) = P(X inter Y)/P(Y), space "when" P(Y) > 0
 $
 
-#todo[
+Rules for working with conditional probability:
+/ If $X$ and $Y$ are disjoint: $X inter Y = emptyset => & P(X|Y) = 0$
+/ Multiplication rule: $P(X inter Y) = & P(X|Y) dot P(Y)$
+/ Certain event: $Y subset X => & P(X|Y) = 1$
+/ Nested events: $X subset Y => & P(X|Y) = P(X)/P(Y)$
+/ Chain rule: $P(X inter Y) = & P(X) P(Y|X) = P(Y) P(X|Y)$
+/ Independence: Two events $X$ and $Y$ are independent iff $     & P(X inter Y) = P(X) dot P(Y) \
+  <=> & P(X|Y) = P(X)                && "if" P(Y) > 0 $
+/ Conditional independence: Two events $X$ and $Y$ are conditionally independent
+  given an event $Z$ with $P(Z) > 0$ if
   $
-             P(X inter Y) = & P(X|Y) dot P(Y) \
-    X inter Y = emptyset => & P(X|Y) = 0 \
-              Y subset X => & P(X|Y) = 1 \
-              X subset Y => & P(X|Y) = P(X)/P(Y) \
-             P(X inter Y) = & P(X) P(Y|X) = P(Y) P(X|Y) \
+       P(X inter Y|Z) = & P(X|Z)P(Y|Z) \
+    => P(X|Y inter Z) = & P(X|Z)
   $
-]
-
-/ Independence: Two events $X$ and $Y$ are independent iff $P(X inter Y) = P(X)
-  P(Y)$
 / Law of Total Probability: If $Y_1,Y_2,Y_3,...$ is a partition of the sample
   space $S$, then for any event $X$ we have
   $ P(X) = sum_i P(X inter Y_i) = sum_i P(X|Y_i)P(Y_i) $
@@ -925,12 +144,6 @@ $
   $
     P(Y|X) = & (P(X|Y) dot P(Y))/(P(X)) \
     "Interpretation: " quad "Posterior" = & ("Likelihood" times "Prior")/"Normalizer"
-  $
-/ Conditional independence: Two events $X$ and $Y$ are conditionally independent
-  given an event $Z$ with $P(Z) > 0$ if
-  $
-       P(X inter Y|Z) = & P(X|Z)P(Y|Z) \
-    => P(X|Y inter Z) = & P(X|Z)
   $
 / Marginal distribution: Given a known joint distribution of two discrete random variables $X$ and
   $Y$, the marginal distribution of $X$ is
@@ -976,7 +189,9 @@ $
 
 #shared.pdfdef
 
-#shared.cdfex
+#context no-cs[
+  #shared.cdfex
+]
 
 == Distributions
 
@@ -1003,7 +218,7 @@ $ I_A=cases(1 quad & "if" A "occurs", 0 & "otherwise") $
 The indicator random variable for an event $A$ has Bernoulli distribution with
 parameter $p=P(A)$, so we can write $I_A∼"Bernoulli"(P(A))$.
 
-#todo[https://www.probabilitycourse.com/chapter3/3_1_5_special_discrete_distr.php]
+// #todo[https://www.probabilitycourse.com/chapter3/3_1_5_special_discrete_distr.php]
 
 = Tree Diagrams and sequential events
 
@@ -1096,9 +311,7 @@ $
   $U_1$.
 ])
 
-#todo[
-  Kahneman & Tversky
-]
+// #todo[ Kahneman & Tversky ]
 
 == Vocab for human experiments
 
@@ -1135,24 +348,29 @@ linear model
   such that the cost-function is minimized. (e.g. Stochastic Gradient Descent
   (SGD), ADAM, ...)
 
-=== Others
+#context no-cs[
+  === Others
 
-Sounds like generic slop ngl
+  Sounds like generic slop ngl
 
-/ DevOps/MLOps Versioning. Reproducability:
-  Building efficient pipe-lines is difficult. Following tool-specific
-  recommendations and reference- implementations helps.
-/ Visualization and evaluation of the learning Process: Learning curves,
-  Performance measures, Tensorboard
-/ Cross-Validation & Regularization:
-  The goal is to train models that generalize well to unseen data (and get an
-  estimate of the generalization error)
-/ Baselines and Performance Monitoring:
-  Implement a trivial baseline model. Every advanced model you train should beat
-  it. Define what "better" means, and keep track of the performance evaluations.
-  Deployed models need monitoring.
+  / DevOps/MLOps Versioning. Reproducability:
+    Building efficient pipe-lines is difficult. Following tool-specific
+    recommendations and reference- implementations helps.
+  / Visualization and evaluation of the learning Process: Learning curves,
+    Performance measures, Tensorboard
+  / Cross-Validation & Regularization:
+    The goal is to train models that generalize well to unseen data (and get an
+    estimate of the generalization error)
+  / Baselines and Performance Monitoring:
+    Implement a trivial baseline model. Every advanced model you train should beat
+    it. Define what "better" means, and keep track of the performance evaluations.
+    Deployed models need monitoring.
 
-#todo[ground truth, model prediction]
+  === Terms
+
+  / Ground truth: the correct or observed answer used as a reference, e.g. the actual label assigned to an image
+  / Model prediction: The answer a model produces for that example
+]
 
 == Linear Regression
 
@@ -1178,7 +396,10 @@ measures the variance in the value of the observed data when compared to its
 predicted value as per the regression model.
 
 #context shared.rss-def
-#block(breakable: false, [#context shared.rss-ex])
+
+#context no-cs[
+  #block(breakable: false, [#context shared.rss-ex])
+]
 
 === Model
 
@@ -1425,13 +646,13 @@ factor.
   let (gxs, gys) = gd
   let px = 0
   let py = calc.sqrt(1 / 3)
-  grid(
+  context grid(
     columns: (2fr, 3fr),
     align: center + horizon,
     gutter: 2em,
     ctd(
-      width: 170pt,
-      height: 170pt,
+      width: 170pt * if is-cs.get() { .25 } else { 1 },
+      height: 170pt * if is-cs.get() { .25 } else { 1 },
       lq.ellipse(
         px,
         py,
@@ -1456,7 +677,8 @@ factor.
       ),
     ),
     align(left, diagram2d(
-      width: 240pt,
+      width: 240pt * if is-cs.get() { .25 } else { 1 },
+      height: 240pt * if is-cs.get() { .25 } else { .6 },
       ylabel: "Error",
       xlabel: "Iterations",
       lq.plot(
@@ -1696,10 +918,10 @@ characters) in a vector space. A mathematical function maps words to output
 vectors, where similar semantics are represented by vectors in similar regions
 of the vector-space. i
 
-#exbox(align(center, diagram2d(
+#exbox(align(center, context diagram2d(
   xaxis: (ticks: none, lim: (0, 1.25)),
   yaxis: (ticks: none, lim: (0, 1.25)),
-  width: 400pt,
+  width: 400pt * if is-cs.get() { .3 } else { 1 },
   lq.place(0.1, 1, td[to]),
   lq.place(0.5, 1, td[by]),
   lq.place(0.3, 1, td[that]),
@@ -1813,7 +1035,9 @@ weights, so minimizing MSE works on the wider feature matrix too.
 #grid(columns: 2, ..(1, 4, 7, 15).map(p => {
     let yss = xs.map(fn)
     let ysa = xs.map(model(deg: p))
-    diagram2dnx(
+    context diagram2dnx(
+      width: 100%,
+      height: if is-cs.get() { 1cm } else { 4cm },
       title: $p=#p, space tg("train") MSE=#calc.round(mse(train-y, train-x.map(model(deg: p))), digits: 2),
       space tr("test") MSE=#calc.round(mse(yss, ysa), digits: 2)$,
       lq.scatter(train-x, train-y, stroke: colors.green),
@@ -1892,14 +1116,14 @@ it from the data we already have:
 #let rxs = range(9)
 #let (rng, rys) = deviate-x-pn(rng, rxs.map(x => x / 2), m: 1 / 100)
 #let (rng, rys1) = deviate-x-pn(rng, rys, m: 1 / 500)
-#grid(
+#context grid(
   columns: (1fr, 1fr, 1fr),
   align: center + horizon,
   ..(rys1, rys.map(_ => rys.sum() / rys.len()), rxs.rev().map(x => x / 2)).map(
     ys => diagram2d(
+      width: if is-cs.get() { 100% } else { 5cm },
+      height: if is-cs.get() { 1cm } else { 3cm },
       title: $R^2 = #calc.round(r2(rys, ys), digits: 2)$,
-      width: 5cm,
-      height: 3cm,
       ylim: (0, 4.5),
       lq.scatter(rxs, rys, stroke: 2pt),
       lq.plot(rxs, ys, mark: none),
@@ -1919,11 +1143,11 @@ Perdiction error splits into two parts:
 #let (rng, lvy) = suiji.random-f(rng, size: 20)
 #let lvx = lvx.map(x => x - .5)
 #let lvy = lvy.map(y => y - .5)
-#let bvdg = (xs, ys) => diagram2dnx(
+#let bvdg = (xs, ys) => context diagram2dnx(
+  width: if is-cs.get() { 2cm } else { 5cm },
+  height: if is-cs.get() { 2cm } else { 5cm },
   xlim: (-5, 5),
   ylim: (-5, 5),
-  width: 5cm,
-  height: 5cm,
   lq.ellipse(
     -4,
     -4,
@@ -1985,9 +1209,9 @@ Perdiction error splits into two parts:
         lq.plot(xs, xs.map(model(deg: p)), mark: none, stroke: colors.darkblue),
       )
     }
-    diagram2dnx(
-      width: 8cm,
-      height: 5cm,
+    context diagram2dnx(
+      width: if is-cs.get() { 100% } else { 8cm },
+      height: if is-cs.get() { 2cm } else { 5cm },
       ylim: (-7, 7),
       ..pls,
       lq.plot(xs, yss, mark: none, stroke: colors.comment + 2pt),
@@ -2010,50 +1234,58 @@ Expected test error splits into three parts:
 #let _pos = yst.position(x => x == _opty)
 #let optx = xse.at(_pos)
 #let opty = ysv.at(_pos)
-#align(center, {
-  pad(left: 3cm, top: 1em, bottom: 1em, diagram2dnx(
-    width: 10cm,
-    legend: (position: (100%, 0pt)),
-    ylim: (0, 20),
-    xlabel: "Model complexity",
-    ylabel: "Expected test error",
-    lq.plot(xse, yst, mark: none, label: $"Total error"$),
-    lq.plot(xse, ysb, mark: none, label: $"Bias"^2$),
-    lq.plot(xse, ysv, mark: none, label: $"Variance"$),
-    lq.line(
-      (optx, 0),
-      (optx, 20),
-      stroke: colors.comment + 2pt,
-      label: $"Optimum"$,
+#context align(center, {
+  pad(
+    left: if is-cs.get() { 1.5cm } else { 3cm },
+    top: 1em,
+    bottom: 1em,
+    diagram2dnx(
+      width: if is-cs.get() { 100% } else { 10cm },
+      height: if is-cs.get() { 2cm } else { 4cm },
+      legend: (position: (100%, 0pt)),
+      ylim: (0, 20),
+      xlabel: "Model complexity",
+      ylabel: "Expected test error",
+      lq.plot(xse, yst, mark: none, label: $"Total error"$),
+      lq.plot(xse, ysb, mark: none, label: $"Bias"^2$),
+      lq.plot(xse, ysv, mark: none, label: $"Variance"$),
+      lq.line(
+        (optx, 0),
+        (optx, 20),
+        stroke: colors.comment + 2pt,
+        label: $"Optimum"$,
+      ),
+      lq.line(
+        (0, opty),
+        (xse.last(), opty),
+        stroke: colors.fg + 2pt,
+        label: $"Noise"$,
+      ),
     ),
-    lq.line(
-      (0, opty),
-      (xse.last(), opty),
-      stroke: colors.fg + 2pt,
-      label: $"Noise"$,
-    ),
-  ))
+  )
 })
 
 Their sum is U-shaped. The optimum complexity balances bias#super[2] and
 variance, and even there the error stays above the noise level.
 The goal is low bias and low variance, a model "as complex as the data permits".
 
-=== scikit-learn
+#context no-cs[
+  === scikit-learn
 
-```py
-from sklearn.model_selection import train_test_split
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import PolynomialFeatures
-from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_squared_error
+  ```py
+  from sklearn.model_selection import train_test_split
+  from sklearn.pipeline import make_pipeline
+  from sklearn.preprocessing import PolynomialFeatures
+  from sklearn.linear_model import LinearRegression
+  from sklearn.metrics import mean_squared_error
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=0)
-model = make_pipeline(PolynomialFeatures(degree=7), LinearRegression())
-model.fit(X_train, y_train)
-print(mean_squared_error(y_test, model.predict(X_test)), model.score(X_test, y_test))
-```
+  X_train, X_test, y_train, y_test = train_test_split(
+      X, y, test_size=0.2, random_state=0)
+  model = make_pipeline(PolynomialFeatures(degree=7), LinearRegression())
+  model.fit(X_train, y_train)
+  print(mean_squared_error(y_test, model.predict(X_test)), model.score(X_test, y_test))
+  ```
+]
 
 = Regularization
 
@@ -2180,27 +1412,30 @@ With very large $n$ or $d$ the matrix solve gets too expensive, so we use
 iterative methods such as SGD, ```py SGDRegressor(penalty="l2", alpha=...)```
 
 #todo[W7B S17..]
+#todo[W7B S18 diagram]
 
-=== scikit-learn
+#context no-cs[
+  === scikit-learn
 
-```py
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import PolynomialFeatures, StandardScaler
-from sklearn.linear_model import Ridge, Lasso
+  ```py
+  from sklearn.pipeline import make_pipeline
+  from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+  from sklearn.linear_model import Ridge, Lasso
 
-model = make_pipeline(
-    PolynomialFeatures(degree=15, include_bias=False),
-    StandardScaler(),          # details in Week 8
-    Ridge(alpha=0.001),        # alpha = λ
-)
-model.fit(X_train, y_train)
-model[-1].coef_, model[-1].intercept_   # w_1..w_d, w_0 (not penalized)
-```
+  model = make_pipeline(
+      PolynomialFeatures(degree=15, include_bias=False),
+      StandardScaler(),          # details in Week 8
+      Ridge(alpha=0.001),        # alpha = λ
+  )
+  model.fit(X_train, y_train)
+  model[-1].coef_, model[-1].intercept_   # w_1..w_d, w_0 (not penalized)
+  ```
 
-#notbox[
-  scikit-learn calls $lambda$ ```py alpha```. Swap ```py Ridge``` for
-  ```py Lasso(alpha=0.01)``` to get $L_1$.
-  ```py LogisticRegression``` later uses $C = 1/lambda$.
+  #notbox[
+    scikit-learn calls $lambda$ ```py alpha```. Swap ```py Ridge``` for
+    ```py Lasso(alpha=0.01)``` to get $L_1$.
+    ```py LogisticRegression``` later uses $C = 1/lambda$.
+  ]
 ]
 
 = Feature Scaling
@@ -2305,18 +1540,20 @@ $
   robust,
 )
 
-=== scikit-learn
+#context no-cs[
+  === scikit-learn
 
-```py
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import Lasso
+  ```py
+  from sklearn.pipeline import make_pipeline
+  from sklearn.preprocessing import StandardScaler
+  from sklearn.linear_model import Lasso
 
-pipe = make_pipeline(StandardScaler(), Lasso(alpha=1000))
-pipe.fit(X_train, y_train)    # scaler.fit_transform, then Lasso.fit
-pipe.score(X_test, y_test)    # scaler.transform, then Lasso.predict, R^2
-pipe[-1].coef_                # coefficients per standard deviation
-```
+  pipe = make_pipeline(StandardScaler(), Lasso(alpha=1000))
+  pipe.fit(X_train, y_train)    # scaler.fit_transform, then Lasso.fit
+  pipe.score(X_test, y_test)    # scaler.transform, then Lasso.predict, R^2
+  pipe[-1].coef_                # coefficients per standard deviation
+  ```
+]
 
 == Outliers
 
@@ -2391,21 +1628,23 @@ test data and makes the test score too optimistic.
 #todo[ex: With raw features one $alpha$
   has to serve a gradient that is about 1'000 times larger for sqft_living than for bedrooms. ]
 
-=== scikit-learn
+#context no-cs[
+  === scikit-learn
 
-```py
-x_scaler = StandardScaler().fit(X_train)           # bedrooms, sqft_living
-y_scaler = StandardScaler().fit(y_train.reshape(-1, 1))
-model = LinearRegression().fit(x_scaler.transform(X_train),
-                               y_scaler.transform(y_train.reshape(-1, 1)))
-x_new = [[3, 2000]]                                # 3 bedrooms, 2000 sqft
-y_tilde = model.predict(x_scaler.transform(x_new)) # 0.029 (standardized)
-price = y_scaler.inverse_transform(y_tilde)        # 523'596 $
-```
-#notbox[
-  ```py inverse_transform``` undoes the scaling: $y = tilde(y) sigma_y + mu_y$.
-  The unscaled model predicts the same 523'596\$ for this house: scaling $y$ does not change
-  the prediction.
+  ```py
+  x_scaler = StandardScaler().fit(X_train)           # bedrooms, sqft_living
+  y_scaler = StandardScaler().fit(y_train.reshape(-1, 1))
+  model = LinearRegression().fit(x_scaler.transform(X_train),
+                                 y_scaler.transform(y_train.reshape(-1, 1)))
+  x_new = [[3, 2000]]                                # 3 bedrooms, 2000 sqft
+  y_tilde = model.predict(x_scaler.transform(x_new)) # 0.029 (standardized)
+  price = y_scaler.inverse_transform(y_tilde)        # 523'596 $
+  ```
+  #notbox[
+    ```py inverse_transform``` undoes the scaling: $y = tilde(y) sigma_y + mu_y$.
+    The unscaled model predicts the same 523'596\$ for this house: scaling $y$ does not change
+    the prediction.
+  ]
 ]
 
 = Cross-Validation
@@ -2522,27 +1761,29 @@ Common choices are 5 or 10 folds.
 Using Grid search one can check $n times m$ combinations for e.g. $n$ possible $p$
 and $m$ possible $lambda$ values to find the best combination.
 
-=== scikit-learn
+#context no-cs[
+  === scikit-learn
 
-```py
-from sklearn.model_selection import KFold, cross_val_score
+  ```py
+  from sklearn.model_selection import KFold, cross_val_score
 
-pipe = make_pipeline(StandardScaler(), LinearRegression())
-cv = KFold(n_splits=5, shuffle=True, random_state=0)
-neg_mse = cross_val_score(pipe, X_train, y_train, cv=cv,
-                          scoring="neg_mean_squared_error")
-fold_mse = -neg_mse                    # flip the sign back
-print("CV MSE:", fold_mse.mean(), fold_mse.std())
-```
+  pipe = make_pipeline(StandardScaler(), LinearRegression())
+  cv = KFold(n_splits=5, shuffle=True, random_state=0)
+  neg_mse = cross_val_score(pipe, X_train, y_train, cv=cv,
+                            scoring="neg_mean_squared_error")
+  fold_mse = -neg_mse                    # flip the sign back
+  print("CV MSE:", fold_mse.mean(), fold_mse.std())
+  ```
 
-#notbox[
-  scikit-learn uses a higher is better scoring
-  convention. It returns negative MSE, so negate
-  the scores to recover MSE.
+  #notbox[
+    scikit-learn uses a higher is better scoring
+    convention. It returns negative MSE, so negate
+    the scores to recover MSE.
 
-  In each round, the pipeline fits the scaler and
-  regression model using only that round's
-  training folds.
+    In each round, the pipeline fits the scaler and
+    regression model using only that round's
+    training folds.
+  ]
 ]
 
 #todo[W8B S29 GridSearchCV]
@@ -2808,20 +2049,22 @@ $
 
 #todo[W9A S28 diagram]
 
-=== scikit-learn
+#context no-cs[
+  === scikit-learn
 
-```py
-from sklearn.linear_model import LogisticRegression
+  ```py
+  from sklearn.linear_model import LogisticRegression
 
-X, y = df[["workex", "bsc"]], df["admitted"]
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, stratify=y, random_state=0)
-model = make_pipeline(StandardScaler(), LogisticRegression())
-model.fit(X_train, y_train)
-p_hat = model.predict_proba(X_test)[:, 1]
-y_pred = model.predict(X_test)        # uses tau = 0.5
-log_loss(y_test, p_hat)               # 0.22
-```
+  X, y = df[["workex", "bsc"]], df["admitted"]
+  X_train, X_test, y_train, y_test = train_test_split(
+      X, y, test_size=0.2, stratify=y, random_state=0)
+  model = make_pipeline(StandardScaler(), LogisticRegression())
+  model.fit(X_train, y_train)
+  p_hat = model.predict_proba(X_test)[:, 1]
+  y_pred = model.predict(X_test)        # uses tau = 0.5
+  log_loss(y_test, p_hat)               # 0.22
+  ```
+]
 
 === Linear vs Logistic regression
 
@@ -3110,18 +2353,20 @@ where $K$ is the possible number of outcomes of a feature.
     $
 ])
 
-=== scikit-learn
+#context no-cs[
+  === scikit-learn
 
-```py
-from sklearn.feature_extraction.text import CountVectorizer
-from sklearn.naive_bayes import BernoulliNB
+  ```py
+  from sklearn.feature_extraction.text import CountVectorizer
+  from sklearn.naive_bayes import BernoulliNB
 
-vec = CountVectorizer(binary=True)       # bag-of-words, 0/1
-X = vec.fit_transform(mails)             # 10 x 5 matrix
-nb = BernoulliNB(alpha=1.0).fit(X, y)    # counting + Laplace
-X_new = vec.transform(["Free tomorrow", "Win meeting tomorrow"])
-nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
-```
+  vec = CountVectorizer(binary=True)       # bag-of-words, 0/1
+  X = vec.fit_transform(mails)             # 10 x 5 matrix
+  nb = BernoulliNB(alpha=1.0).fit(X, y)    # counting + Laplace
+  X_new = vec.transform(["Free tomorrow", "Win meeting tomorrow"])
+  nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
+  ```
+]
 
 == Classifier evaluation
 
@@ -3562,26 +2807,28 @@ nb.predict_proba(X_new)[:, 1]            # array([0.77, 0.16])
     grid(columns: (1fr, 1fr, 1fr), align: center, ..top, ..bot)
   }
 
-=== scikit-learn
+#context no-cs[
+  === scikit-learn
 
-```py
-from sklearn.model_selection import KFold, cross_val_predict
-from sklearn.metrics import confusion_matrix, classification_report, roc_auc_score
+  ```py
+  from sklearn.model_selection import KFold, cross_val_predict
+  from sklearn.metrics import confusion_matrix, classification_report, roc_auc_score
 
-pipe = make_pipeline(StandardScaler(), LogisticRegression())
-cv = KFold(n_splits=5, shuffle=True, random_state=0)
-p_hat = cross_val_predict(pipe, X, y, cv=cv, method="predict_proba")[:, 1]
-y_pred = (p_hat >= 0.5).astype(int)      # threshold tau
-print(confusion_matrix(y, y_pred))       # classifier A: [[55  5] [10 30]]
-print(classification_report(y, y_pred))
-print(roc_auc_score(y, p_hat))           # 0.95, needs p_hat, not labels
-```
+  pipe = make_pipeline(StandardScaler(), LogisticRegression())
+  cv = KFold(n_splits=5, shuffle=True, random_state=0)
+  p_hat = cross_val_predict(pipe, X, y, cv=cv, method="predict_proba")[:, 1]
+  y_pred = (p_hat >= 0.5).astype(int)      # threshold tau
+  print(confusion_matrix(y, y_pred))       # classifier A: [[55  5] [10 30]]
+  print(classification_report(y, y_pred))
+  print(roc_auc_score(y, p_hat))           # 0.95, needs p_hat, not labels
+  ```
 
-#notbox[
-  ```py X```: one row of word counts per e-mail, ```py y```: 1 = spam
+  #notbox[
+    ```py X```: one row of word counts per e-mail, ```py y```: 1 = spam
 
-  To choose a model, ```py cross_val_score``` takes the metric that fits the costs:
-  ```py scoring="recall", "precision", "f1" or "roc_auc"```
+    To choose a model, ```py cross_val_score``` takes the metric that fits the costs:
+    ```py scoring="recall", "precision", "f1" or "roc_auc"```
+  ]
 ]
 
 == More than two classes
@@ -4003,20 +3250,22 @@ $k= n$: all 150 flowers vote $=>$ the same prediction everywhere.
   [vote share ($k = 5$: only $0, 0.2, ..., 1$)],
 )
 
-== scikit-learn
+#context no-cs[
+  == scikit-learn
 
-```py
-from sklearn.neighbors import KNeighborsClassifier
+  ```py
+  from sklearn.neighbors import KNeighborsClassifier
 
-pipe = make_pipeline(StandardScaler(), KNeighborsClassifier())
-# make_pipeline names each step after its class, in lowercase
-grid = {"kneighborsclassifier__n_neighbors": range(1, 60, 2),
-        "kneighborsclassifier__metric": ["euclidean", "manhattan"]}
-cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
-search = GridSearchCV(pipe, grid, cv=cv).fit(X_train, y_train)
-search.best_params_              # k = 5, euclidean (CV 0.85)
-print(classification_report(y_test, search.predict(X_test)))
-```
+  pipe = make_pipeline(StandardScaler(), KNeighborsClassifier())
+  # make_pipeline names each step after its class, in lowercase
+  grid = {"kneighborsclassifier__n_neighbors": range(1, 60, 2),
+          "kneighborsclassifier__metric": ["euclidean", "manhattan"]}
+  cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+  search = GridSearchCV(pipe, grid, cv=cv).fit(X_train, y_train)
+  search.best_params_              # k = 5, euclidean (CV 0.85)
+  print(classification_report(y_test, search.predict(X_test)))
+  ```
+]
 
 = Clustering
 
@@ -4248,25 +3497,27 @@ center with probability proportional to its squared distance to the nearest exis
 
 #align(center, image("img/w11scale.svg"))
 
-=== scikit-learn
+#context no-cs[
+  === scikit-learn
 
-```py
-from sklearn.datasets import load_iris
-from sklearn.preprocessing import StandardScaler
-from sklearn.cluster import KMeans
+  ```py
+  from sklearn.datasets import load_iris
+  from sklearn.preprocessing import StandardScaler
+  from sklearn.cluster import KMeans
 
-X = load_iris().data[:, [2, 3]]            # petal length, petal width (cm)
-scaler = StandardScaler()
-X_std = scaler.fit_transform(X)
-km = KMeans(n_clusters=3, init="k-means++", n_init=10, random_state=0)
-km.fit(X_std)                              # no y
-```
-#notbox[
-  - ```py km.labels_```: cluster index per flower (sizes 52 / 50 / 48)
-  - ```py km.cluster_centers_```: centers in standardized units; \
-    ```py scaler.inverse_transform(...)``` in cm: (4.30, 1.32), (1.46, 0.25), (5.57, 2.06)
-  - ```py km.inertia_```: WCSS = 18.03 (standardized units)
-  - ```py km.predict(scaler.transform([[4.5, 1.5]]))```: nearest center for a new flower
+  X = load_iris().data[:, [2, 3]]            # petal length, petal width (cm)
+  scaler = StandardScaler()
+  X_std = scaler.fit_transform(X)
+  km = KMeans(n_clusters=3, init="k-means++", n_init=10, random_state=0)
+  km.fit(X_std)                              # no y
+  ```
+  #notbox[
+    - ```py km.labels_```: cluster index per flower (sizes 52 / 50 / 48)
+    - ```py km.cluster_centers_```: centers in standardized units; \
+      ```py scaler.inverse_transform(...)``` in cm: (4.30, 1.32), (1.46, 0.25), (5.57, 2.06)
+    - ```py km.inertia_```: WCSS = 18.03 (standardized units)
+    - ```py km.predict(scaler.transform([[4.5, 1.5]]))```: nearest center for a new flower
+  ]
 ]
 
 == Choosing K
@@ -4373,22 +3624,24 @@ $
 The small clouds get absorbed: k-means merges them into one cluster instead
 of keeping $500$/$30$/$30$. k-means assumes round clusters of similar size.]
 
-=== scikit-learn
+#context no-cs[
+  === scikit-learn
 
-```py
-from sklearn.cluster import KMeans
-from sklearn.metrics import silhouette_score
-from sklearn.preprocessing import StandardScaler
+  ```py
+  from sklearn.cluster import KMeans
+  from sklearn.metrics import silhouette_score
+  from sklearn.preprocessing import StandardScaler
 
-X = StandardScaler().fit_transform(iris[["petal length (cm)", "petal width (cm)"]])
-for K in range(2, 11):
-    km = KMeans(n_clusters=K, n_init=10, random_state=0).fit(X)
-    print(K, km.inertia_, silhouette_score(X, km.labels_))
-```
+  X = StandardScaler().fit_transform(iris[["petal length (cm)", "petal width (cm)"]])
+  for K in range(2, 11):
+      km = KMeans(n_clusters=K, n_init=10, random_state=0).fit(X)
+      print(K, km.inertia_, silhouette_score(X, km.labels_))
+  ```
 
-#notbox[
-  - ```py inertia_``` = WCSS of the fitted model; silhouette_score needs the data and the cluster labels.
-  - Then refit once with the chosen K and inspect ```py cluster_centers_``` and the cluster sizes.
+  #notbox[
+    - ```py inertia_``` = WCSS of the fitted model; silhouette_score needs the data and the cluster labels.
+    - Then refit once with the chosen K and inspect ```py cluster_centers_``` and the cluster sizes.
+  ]
 ]
 
 = Decision trees
@@ -4760,35 +4013,37 @@ Tune them with cross-validation; use the test set for the final evaluation.
   )
 }
 
-== scikit-learn
+#context no-cs[
+  == scikit-learn
 
-=== Decision trees
+  === Decision trees
 
-```py
-from sklearn.datasets import load_iris
-from sklearn.model_selection import train_test_split, GridSearchCV
-from sklearn.tree import DecisionTreeClassifier
+  ```py
+  from sklearn.datasets import load_iris
+  from sklearn.model_selection import train_test_split, GridSearchCV
+  from sklearn.tree import DecisionTreeClassifier
 
-iris = load_iris(as_frame=True)
-X = iris.data[["sepal length (cm)", "petal width (cm)"]]
-X_train, X_test, y_train, y_test = train_test_split(
-    X, iris.target, test_size=0.2, stratify=iris.target, random_state=0)
-grid = {"max_depth": [1, 2, 3, 4, 6, None], "min_samples_leaf": [1, 5, 10]}
-search = GridSearchCV(DecisionTreeClassifier(random_state=0), grid, cv=5)
-search.fit(X_train, y_train)
-print(search.best_params_, search.best_score_,
-      search.score(X_test, y_test))
-```
-#todo(notbox[
-  - tunes the pre-pruning settings. Best: max_depth=2, min_samples_leaf=1; deeper trees tie, and the simplest is returned
-  - other impurity measure: DecisionTreeClassifier(criterion="entropy")
-  - for new observations X_new: search.predict(X_new) returns classes; search.predict_proba(X_new)
-  returns estimated class probabilities (the class proportions in the leaf)
-  - ```py from sklearn.tree import plot_tree; plot_tree(search.best_estimator_, filled=True)``` shows this
-    fit: same thresholds as earlier, but the counts come from the 120 training flowers
-  - numeric target (regression): DecisionTreeRegressor, same hyperparameters,
-    scoring="neg_mean_squared_error" (negated, so larger is better)
-])
+  iris = load_iris(as_frame=True)
+  X = iris.data[["sepal length (cm)", "petal width (cm)"]]
+  X_train, X_test, y_train, y_test = train_test_split(
+      X, iris.target, test_size=0.2, stratify=iris.target, random_state=0)
+  grid = {"max_depth": [1, 2, 3, 4, 6, None], "min_samples_leaf": [1, 5, 10]}
+  search = GridSearchCV(DecisionTreeClassifier(random_state=0), grid, cv=5)
+  search.fit(X_train, y_train)
+  print(search.best_params_, search.best_score_,
+        search.score(X_test, y_test))
+  ```
+  #todo(notbox[
+    - tunes the pre-pruning settings. Best: max_depth=2, min_samples_leaf=1; deeper trees tie, and the simplest is returned
+    - other impurity measure: DecisionTreeClassifier(criterion="entropy")
+    - for new observations X_new: search.predict(X_new) returns classes; search.predict_proba(X_new)
+    returns estimated class probabilities (the class proportions in the leaf)
+    - ```py from sklearn.tree import plot_tree; plot_tree(search.best_estimator_, filled=True)``` shows this
+      fit: same thresholds as earlier, but the counts come from the 120 training flowers
+    - numeric target (regression): DecisionTreeRegressor, same hyperparameters,
+      scoring="neg_mean_squared_error" (negated, so larger is better)
+  ])
+]
 
 === Choosing $alpha$
 
@@ -4975,28 +4230,30 @@ No method wins on every data set: compare candidates with cross-validation.
   emph[lowers], [variance], [bias],
 )
 
-== scikit-learn
+#context no-cs[
+  == scikit-learn
 
-/ VotingRegressor: average numerical predictions from different regressors; equal weights here.
+  / VotingRegressor: average numerical predictions from different regressors; equal weights here.
 
-```py
-from sklearn.ensemble import (VotingClassifier, VotingRegressor,
-                              RandomForestRegressor, AdaBoostRegressor)
-from sklearn.linear_model import LogisticRegression, LinearRegression
-from sklearn.naive_bayes import BernoulliNB
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.tree import DecisionTreeRegressor
+  ```py
+  from sklearn.ensemble import (VotingClassifier, VotingRegressor,
+                                RandomForestRegressor, AdaBoostRegressor)
+  from sklearn.linear_model import LogisticRegression, LinearRegression
+  from sklearn.naive_bayes import BernoulliNB
+  from sklearn.neighbors import KNeighborsClassifier
+  from sklearn.tree import DecisionTreeRegressor
 
-vote = VotingClassifier([("lr", LogisticRegression()),
-                         ("nb", BernoulliNB()),
-                         ("knn", KNeighborsClassifier(5))],
-                        voting="soft", weights=[0.2, 0.6, 0.2])
-vote_reg = VotingRegressor([("linear", LinearRegression()),
-                            ("tree", DecisionTreeRegressor(max_depth=3))])
-forest = RandomForestRegressor(n_estimators=200, oob_score=True)
-ada = AdaBoostRegressor(DecisionTreeRegressor(max_depth=3),
-                        n_estimators=300)
-```
+  vote = VotingClassifier([("lr", LogisticRegression()),
+                           ("nb", BernoulliNB()),
+                           ("knn", KNeighborsClassifier(5))],
+                          voting="soft", weights=[0.2, 0.6, 0.2])
+  vote_reg = VotingRegressor([("linear", LinearRegression()),
+                              ("tree", DecisionTreeRegressor(max_depth=3))])
+  forest = RandomForestRegressor(n_estimators=200, oob_score=True)
+  ada = AdaBoostRegressor(DecisionTreeRegressor(max_depth=3),
+                          n_estimators=300)
+  ```
+]
 
 = Neural Networks
 
@@ -5851,26 +5108,28 @@ One numerical prediction: $hat(y)$
   )),
 )
 
-=== scikit-learn
+#context no-cs[
+  === scikit-learn
 
-```py
-from sklearn.datasets import load_iris
-from sklearn.model_selection import StratifiedKFold, cross_val_score
-from sklearn.neural_network import MLPClassifier
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+  ```py
+  from sklearn.datasets import load_iris
+  from sklearn.model_selection import StratifiedKFold, cross_val_score
+  from sklearn.neural_network import MLPClassifier
+  from sklearn.pipeline import make_pipeline
+  from sklearn.preprocessing import StandardScaler
 
-iris = load_iris()
-X, y = iris.data[:, [0, 3]], iris.target
-model = make_pipeline(StandardScaler(),
-                      MLPClassifier(hidden_layer_sizes=(10,),
-                                    activation="relu", max_iter=2000,
-                                    random_state=0))
-cv = StratifiedKFold(5, shuffle=True, random_state=0)
-print(cross_val_score(model, X, y, cv=cv).mean())
-model.fit(X, y)
-```
-```py activation="relu"``` sets the hidden activation; this three-class output uses softmax.
+  iris = load_iris()
+  X, y = iris.data[:, [0, 3]], iris.target
+  model = make_pipeline(StandardScaler(),
+                        MLPClassifier(hidden_layer_sizes=(10,),
+                                      activation="relu", max_iter=2000,
+                                      random_state=0))
+  cv = StratifiedKFold(5, shuffle=True, random_state=0)
+  print(cross_val_score(model, X, y, cv=cv).mean())
+  model.fit(X, y)
+  ```
+  ```py activation="relu"``` sets the hidden activation; this three-class output uses softmax.
+]
 
 == Training
 
