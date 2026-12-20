@@ -389,6 +389,10 @@
   module-name.update(module)
 }
 
+#let no-cs = it => context if not is-cs.get() { it }
+#let only-cs = it => context if is-cs.get() { it }
+#let cs-doc = (c, d) => context if is-cs.get() { c } else { d }
+
 #let todo(body) = {
   no-tanki(pad(x: 1em, block(
     fill: colors.red.transparentize(80%),

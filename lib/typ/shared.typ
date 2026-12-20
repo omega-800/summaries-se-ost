@@ -1507,8 +1507,8 @@
       PP(E) = integral_(t in E) f(t) dif t
     $
   ],
-  univariate-normal-def: [
-    #let diags = mathfml-diagrams(49%, 4cm)
+  univariate-normal-def: context [
+    #let diags = mathfml-diagrams(49%, if is-cs.get() { 2cm } else { 4cm })
 
     The probability density of the normal / Gaussian distribution is given by
     $
@@ -1560,7 +1560,7 @@
       F(x|mu,sigma) = 1/2 (1+erf((x-mu)/sqrt(2 sigma^2)))
     $
   ],
-  rule-68-95-99: [
+  rule-68-95-99: context [
     The *68–95–99.7 rule*, also known as the empirical rule, for a normal
     distribution is a shorthand used to remember the percentage of values that
     lie within an interval estimate in a normal distribution: approximately 68%,
@@ -1584,7 +1584,7 @@
       let xs3 = xs.filter(x => x >= m + 2 * sig and x <= m + 3 * sig)
       let xs32 = xs.filter(x => x <= m - 2 * sig and x >= m - 3 * sig)
       align(center, diagram2d(
-        height: 15em,
+        height: if is-cs.get() { 2cm } else { 15em },
         width: 80%,
         title: l,
         yaxis: (tick-distance: .1),
@@ -1645,13 +1645,18 @@
       ))
     },
   ],
-  urndiag: [
-    #let node = node.with(width: 2em, height: 2em)
+  urndiag: context [
+    #let ns = if is-cs.get() { 1.5em } else { 2em }
+    #let sp = if is-cs.get() { 2em } else { 3em }
+    #let scuffed = if is-cs.get() { 4 } else { 3 }
+    #let node = node.with(width: ns, height: ns, ..(
+      if is-cs.get() { (inset: 0pt) }
+    ))
     #let nd = node.with(stroke: none)
     #let edge = edge.with(crossing-fill: colors.darkblue.lighten(95%))
 
     #align(center, diagram(
-      spacing: (3em, 3em),
+      spacing: (sp, sp),
       node-shape: fletcher.shapes.circle,
       node((3, 0), $space$, name: <s>),
       node((1, 1), $U_1$, name: <s1>),
@@ -1663,13 +1668,25 @@
       edge(<s>, <s1>, label: $P(U_1) = 0.5$, label-side: right),
       edge(<s>, <s0>, label: $P(U_2) = 0.5$, label-side: left),
       edge(<s1>, <s11>, label: $P(W|U_1) = 0.5$, label-side: right),
-      edge(<s1>, <s10>, label: $P(S|U_1) = 0.5$, label-side: left),
-      edge(<s0>, <s01>, label: $P(W|U_2) = 0.1$, label-side: right),
+      edge(<s1>, <s10>, label: $P(S|U_1) = 0.5$, label-side: left, ..(
+        if is-cs.get() { (label-pos: .9) }
+      )),
+      edge(<s0>, <s01>, label: $P(W|U_2) = 0.1$, label-side: right, ..(
+        if is-cs.get() { (label-pos: .1) }
+      )),
       edge(<s0>, <s00>, label: $P(S|U_2) = 0.9$, label-side: left),
-      nd((0, 3), box(width: 8em)[$&P(U_1 inter W)\ = &0.5 dot 0.5\ = &0.25$]),
-      nd((2, 3), box(width: 8em)[$&P(U_1 inter S)\ = &0.5 dot 0.5\ = &0.25$]),
-      nd((4, 3), box(width: 8em)[$&P(U_2 inter W)\ = &0.5 dot 0.1\ = &0.05$]),
-      nd((6, 3), box(width: 8em)[$&P(U_2 inter S)\ = &0.5 dot 0.9\ = &0.45$]),
+      nd((0, scuffed), box(
+        width: 8em,
+      )[$&P(U_1 inter W)\ = &0.5 dot 0.5\ = &0.25$]),
+      nd((2, scuffed), box(
+        width: 8em,
+      )[$&P(U_1 inter S)\ = &0.5 dot 0.5\ = &0.25$]),
+      nd((4, scuffed), box(
+        width: 8em,
+      )[$&P(U_2 inter W)\ = &0.5 dot 0.1\ = &0.05$]),
+      nd((6, scuffed), box(
+        width: 8em,
+      )[$&P(U_2 inter S)\ = &0.5 dot 0.9\ = &0.45$]),
     ))
 
     $
@@ -1783,7 +1800,7 @@
       )
     ]
   },
-  gradientdescent: [
+  gradientdescent: context [
     Goal: $gradient f(x) approx 0$, where $f(x)$ in ML is usually the loss function.
 
     Iterative approach:
@@ -1810,10 +1827,11 @@
   in ML!") dot gradient f(x_i)
     $
 
+    #let sz = if is-cs.get() { 2.5cm } else { 8cm }
     #block(breakable: false, exbox(
       grid(
         columns: (auto, 1fr),
-        ..gddiag(8cm, 8cm)
+        ..gddiag(sz, sz)
       ),
     ))
 
@@ -1860,10 +1878,10 @@
       $,
     )
   ],
-  sigmoid-def: block(breakable: false, defbox("Sigmoid function", [
+  sigmoid-def: context block(breakable: false, defbox("Sigmoid function", [
     #let xs = lq.linspace(-10, 10)
     #grid(
-      columns: (1fr, 1fr),
+      columns: if is-cs.get() { 1 } else { (1fr, 1fr) },
       align: horizon,
       [
         The _sigmoid function_ is defined as follows:
@@ -1877,14 +1895,14 @@
         with a probability of $0.5$.
       ],
 
-      diagram2d(
+      no-cs(diagram2d(
         width: 100%,
         lq.plot(
           xs,
           xs.map(sigmoid),
           mark: none,
         ),
-      ),
+      )),
     )
   ])),
   sigmoid-obs: {

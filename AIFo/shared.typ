@@ -3,8 +3,7 @@
 
 #let rng = suiji.gen-rng-f(1)
 
-#let exbox = exbox.with(breakable: false)
-#let no-cs = it => context if not is-cs.get() { it }
+#let exbox = (..args) => context exbox(breakable: is-cs.get(), ..args)
 
 #context no-cs[
   = Machine Learning (ML)
@@ -83,10 +82,10 @@ of the individual probabilities
 $ P(X inter Y) = P(X) dot P(Y) $
 
 #context no-cs[
-  #context exbox(
+  #exbox(
     title: [Rolling two dice],
     grid(
-      columns: if is-cs.get() { (1fr,) } else { (1fr, auto) },
+      columns: (1fr, auto),
       [
         The random experiment of rolling die 1 and die 2 together has $36$
         possible outcomes (events). The Joint Probability is:
@@ -197,9 +196,9 @@ $
 
 === Univariate normal distribution
 
-#shared.univariate-normal-def
+#context shared.univariate-normal-def
 
-#shared.rule-68-95-99
+#context shared.rule-68-95-99
 
 === Bernoulli distribution
 
@@ -414,16 +413,17 @@ $
 Where $epsilon_i$ is "unexplained noise". It is often assumed that $epsilon_i$
 follows a normal distribution.
 
-The function $f$ can be anything from a constant up to a multi-million parameter
-deep neural network. The goal of ML is to find the model which explains the data
-as good as possible. Instead of approximating $y_i$, we calculate an estimate
-$accent(y, hat)_i$ of the (usually unknown) $y_i$
-$ accent(y, hat)_i approx & f(x_i) $
-In linear regression, we decide to only consider a linear relationship between
-the inputs and outputs. That is, before starting any learning algorithm, we
-constrain the model space to the family of linear functions. Such a design
-decision imposes an inductive bias on the model
-
+#no-cs[
+  The function $f$ can be anything from a constant up to a multi-million parameter
+  deep neural network. The goal of ML is to find the model which explains the data
+  as good as possible. Instead of approximating $y_i$, we calculate an estimate
+  $accent(y, hat)_i$ of the (usually unknown) $y_i$
+  $ accent(y, hat)_i approx & f(x_i) $
+  In linear regression, we decide to only consider a linear relationship between
+  the inputs and outputs. That is, before starting any learning algorithm, we
+  constrain the model space to the family of linear functions. Such a design
+  decision imposes an inductive bias on the model
+]
 In the simplest case, $m$ and $b$ are scalars and the linear model therefore has
 only two free parameters . The goal is to identify $m$ and $b$ for which the
 linear model "best explains the data"
@@ -491,7 +491,7 @@ $
 - $0$ shows no linear relationship, meaning changes in one variable do not
   predict changes in the other
 
-#context shared.corrdiags
+#context no-cs(shared.corrdiags)
 
 === Multiple linear regression
 
@@ -523,7 +523,7 @@ $
 
 // #todo[W4 S18,20]
 
-#todo[scikit-learn]
+#context no-cs(todo[scikit-learn])
 
 = Optimization
 
@@ -571,7 +571,7 @@ $
   x_(i+1) = & x_i - gamma 1/m sum_(i in m_i) gradient f_j (x_i) \
 $
 
-#todo[batch diagrams]
+#context no-cs(todo[batch diagrams])
 
 #exbox(title: "Linear regression", [
   Let
@@ -702,7 +702,7 @@ factor.
   #gddiag2(0.8, g => g * .9)
 ])
 
-#todo[scikit-learn]
+#context no-cs(todo[scikit-learn])
 
 
 
@@ -923,7 +923,8 @@ of the vector-space. i
 #exbox(align(center, context diagram2d(
   xaxis: (ticks: none, lim: (0, 1.25)),
   yaxis: (ticks: none, lim: (0, 1.25)),
-  width: 400pt * if is-cs.get() { .3 } else { 1 },
+  width: 400pt * if is-cs.get() { .4 } else { 1 },
+  ..(if is-cs.get() { (height: 1.5cm) }),
   lq.place(0.1, 1, td[to]),
   lq.place(0.5, 1, td[by]),
   lq.place(0.3, 1, td[that]),
@@ -940,9 +941,9 @@ of the vector-space. i
   lq.place(1, .6, tr[kill me please]),
 
   lq.place(0.7, .4, tg[good]),
-  lq.place(0.3, .2, tg[amazing]),
+  lq.place(0.3, .1, tg[amazing]),
   lq.place(0.5, .2, tg[wonderful]),
-  lq.place(0.7, .2, tg[TempleOS]),
+  lq.place(0.7, .1, tg[TempleOS]),
   lq.place(0.9, .2, tg[terrific]),
 )))
 
@@ -965,10 +966,10 @@ similarity and the ability to add/subtract vectors.
     orthogonal to each other)
 
 
-#todo[
+#context no-cs(todo[
   watch 3b1b and self-study because some professors are too lazy to provide the
   materials themselves ig
-]
+])
 
 = Generalization
 
@@ -1563,7 +1564,7 @@ $
 #let xs1 = xs.slice(0, -1)
 #tp[Purple] = ${tp(#xs1.map(x => $#x$).join($,$))}$ doesn't have outliers\
 #td[Blue] = ${td(#xs.slice(0, xs.len() - 1).map(x => $#x$).join($,$)\,) tr(#xs.at(-1))}$ has an outlier\
-#block(breakable: false, table(
+#context block(breakable: false, table(
   columns: (1fr, 1fr, 1fr),
   align: center + horizon,
   [StandardScaler], [MinMaxScaler], [RobustScaler],
@@ -1571,8 +1572,8 @@ $
     .values()
     .map(f => diagram2d(
       yaxis: (ticks: none, lim: (0, 3)),
-      width: 5cm,
-      height: 3cm,
+      width: if is-cs.get() { 100% } else { 5cm },
+      height: if is-cs.get() { 1cm } else { 3cm },
       lq.scatter(
         size: xs.map(x => xs.filter(xx => xx == x).len() * 50),
         f(xs),
@@ -1921,8 +1922,8 @@ category/class.
 In logistic regression the task of identifying a probability distribution $p_t
 (b)$ that serves our needs is solved with the help of the sigmoid function:
 
-#shared.sigmoid-def
-#shared.sigmoid-obs
+#context shared.sigmoid-def
+#context no-cs(shared.sigmoid-obs)
 
 Given the features $x$, the Probability of category $1$ is $hat(p) = sigma(z)$, where $z
 = w_0 + w_1 x_1 + ... + w_d x_d$. The final category is $hat(y) = 1 "if" hat(p) >= tau$.
@@ -1987,24 +1988,29 @@ using gradient descent.
 #let mys = xs.map(mfn)
 #let lmin = lys.position(x => x <= calc.min(..lys))
 #let mmin = mys.position(x => x <= calc.min(..mys))
-#grid(
-  columns: (1fr, 1fr),
-  align: center,
-  diagram2d(
-    ylabel: $MSE$,
-    xlabel: $w_1$,
-    ylim: (-.05, .5),
-    lq.plot(xs, mys, mark: none),
-    lq.line((xs.at(mmin), 0), (xs.at(mmin), mys.at(mmin)), stroke: red + 2pt),
-  ),
-  diagram2d(
-    ylabel: $L$,
-    xlabel: $w_1$,
-    // ylim: (-.05, .5),
-    lq.plot(xs, lys, mark: none),
-    lq.line((xs.at(lmin), 0), (xs.at(lmin), lys.at(lmin)), stroke: red + 2pt),
-  ),
-)
+#context {
+  let dargs = if is-cs.get() { (height: 1cm, width: 90%) }
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    diagram2d(
+      ..dargs,
+      ylabel: $MSE$,
+      xlabel: $w_1$,
+      ylim: (-.05, .5),
+      lq.plot(xs, mys, mark: none),
+      lq.line((xs.at(mmin), 0), (xs.at(mmin), mys.at(mmin)), stroke: red + 2pt),
+    ),
+    diagram2d(
+      ..dargs,
+      ylabel: $L$,
+      xlabel: $w_1$,
+      // ylim: (-.05, .5),
+      lq.plot(xs, lys, mark: none),
+      lq.line((xs.at(lmin), 0), (xs.at(lmin), lys.at(lmin)), stroke: red + 2pt),
+    ),
+  )
+}
 
 // #let (predict-proba,) = (mltyp.logistic-regression().fit)(dxs.map(x=>(x,)), dys)
 // #let pys = xs.map(x=>predict-proba((x,)).at(0))
@@ -2220,10 +2226,10 @@ $ hat(y) = argmax_y P(y) product_(i=1)^n P(x_i|y) $
   )
 
 
-  #grid(
-    columns: (1fr, 1fr),
+  #context grid(
+    columns: if is-cs.get() { 1 } else { (1fr, 1fr) },
     [
-      #v(.5em)
+      #no-cs(v(.5em))
       Probability of seeing "Dan", given a #tg[ham] email (_likelihood_): $ P("Dear"|tg("ham"))
       = n_(y j)/n_y = 2/tg(9) $
       Probability of an email being #tg[ham] (_prior_): $ P(tg("ham")) = n_y/n = tg(9)/(tg(9) +
@@ -2232,7 +2238,7 @@ $ hat(y) = argmax_y P(y) product_(i=1)^n P(x_i|y) $
     diagram2d(
       xaxis: (ticks: range(spam.len()).map(x => x * 2 + 1.5).zip(words)),
       ylabel: "Word count",
-      width: 8cm,
+      ..(if is-cs.get() { (width: 100%, height: 1cm) } else { (width: 8cm) }),
       lq.bar(
         range(spam.len()).map(x => x * 2 + 1.1),
         spam,
@@ -2583,7 +2589,7 @@ where $K$ is the possible number of outcomes of a feature.
     .slice(0, k)
 )
 
-#exbox[
+#context exbox[
   - Low $tau$: high recall, low precision
   - Higher thresholds usually improve precision
   - No threshold maximizes both
@@ -2600,8 +2606,8 @@ where $K$ is the possible number of outcomes of a feature.
     let rec = _tau.map(t => w10-spam.filter(x => x >= t).len() / w10-spam.len())
     let f1 = prec.zip(rec).map(((p, r)) => 2 * p * r / (p + r))
     let d = diagram2d(
-      width: 10cm,
-      height: 5cm,
+      width: if is-cs.get() { 80% } else { 10cm },
+      height: if is-cs.get() { 2cm } else { 5cm },
       xlabel: [threshold $tau$],
       ylabel: "score",
       lq.plot(
@@ -2625,11 +2631,11 @@ where $K$ is the possible number of outcomes of a feature.
   threshold. A perfect classifier has a curve going straight up and then across:
   $TPR = 1 and FPR = 0$
 
-#{
+#context {
   let diag = diagram2dbx(
     legend: (position: (105%, 0%)),
-    width: 6cm,
-    height: 6cm,
+    width: if is-cs.get() { 2cm } else { 6cm },
+    height: if is-cs.get() { 2cm } else { 6cm },
     xaxis: (ticks: (0, .5, 1)),
     yaxis: (ticks: (0, .5, 1)),
     xlabel: "FPR",
@@ -2672,7 +2678,7 @@ where $K$ is the possible number of outcomes of a feature.
   $AUC = 1$: perfect separation \
   $AUC = 0.5$: no better than random guessing \
   $AUC < 0.5$: worse than random
-  #{
+  #context {
     let mk = (posloc, possc, negloc, negsc, n: 200) => {
       let (r2, pos) = suiji.normal(
         suiji.gen-rng-f(2),
@@ -2711,8 +2717,8 @@ where $K$ is the possible number of outcomes of a feature.
       let pc = hist(d.pos)
       let nc = hist(d.neg)
       diagram2dbx(
-        width: 10em,
-        height: 10em,
+        width: if is-cs.get() { 1.5cm } else { 10em },
+        height: if is-cs.get() { 1.5cm } else { 10em },
         title: title,
         xaxis: (ticks: (0, 0.5, 1)),
         yaxis: (ticks: auto),
@@ -2739,12 +2745,12 @@ where $K$ is the possible number of outcomes of a feature.
       let r = _roc-calc(d.ytrue, d.proba)
       let a = roc-auc(r)
       diagram2dbx(
+        width: if is-cs.get() { 1.5cm } else { 10em },
+        height: if is-cs.get() { 1.5cm } else { 10em },
         xaxis: (ticks: (0, 0.5, 1)),
         yaxis: (ticks: (0, 0.5, 1)),
         ylabel: [TPR],
         xlabel: [FPR],
-        width: 10em,
-        height: 10em,
         title: title,
         lq.line((0, 0), (1, 1), stroke: (paint: colors.fg, dash: "dashed")),
         lq.plot(r.fpr, r.tpr, mark: none, stroke: colors.darkblue + 1.5pt),
@@ -2866,7 +2872,7 @@ If we have more than two classes, we can use
   m: 1 / 200,
 )
 
-#{
+#context {
   let (rng, xs1) = suiji.normal(rng, loc: 2, size: 50, scale: .5)
   let (rng, ys1) = suiji.normal(rng, loc: 2, size: 50, scale: .5)
   let (rng, xs2) = suiji.normal(rng, loc: 4, size: 50, scale: .5)
@@ -2875,8 +2881,8 @@ If we have more than two classes, we can use
   let (rng, ys3) = suiji.normal(rng, loc: 2, size: 50, scale: .5)
 
   let diag = diagram2dbx.with(
-    width: 13em,
-    height: 10em,
+    width: if is-cs.get() { 2cm } else { 13em },
+    height: if is-cs.get() { 1.5cm } else { 10em },
     ylabel: "feature 1",
     xlabel: "feature 2",
   )
@@ -2904,49 +2910,50 @@ If we have more than two classes, we can use
 / Linearly separable: one straight line (2D), plane (3D), or hyperplane places
   every point of the two classes on opposite sides, with no classification errors.
 
-
 A third feature can make the classes in the second diagram linearly separable:
 $ x_3 = x_1^2 + x_2^2 = "squared distance from the center" $
 The horizontal plane separates almost all points.
 
-#let zsc = xsc.zip(ysc).map(((x, y)) => x * x + y * y)
-#let zsc2 = xsc2.zip(ysc2).map(((x, y)) => x * x + y * y)
-#let tsf = c => (x, y, z) => c.transparentize(calc.max(0, 3 + x + y) * 8%)
-#let tsf2 = c => (x, y, z) => c.transparentize(calc.max(0, 3 + x + y) * 15%)
-#align(center, diagram3d(
-  height: 20em,
-  width: 25em,
-  xaxis: (nticks: 5, label: $x_2$),
-  yaxis: (nticks: 5, label: $x_1$),
-  zaxis: (nticks: 5, label: $x_3$),
-  rotations: (
-    pt.mat-rotate-z(0),
-    pt.mat-rotate-y(-.5),
-    pt.mat-rotate-x(.25),
-  ),
-  pt.scatter(
-    xsc,
-    ysc,
-    zsc,
-    fill-color-fn: tsf2(colors.darkblue),
-    stroke-color-fn: tsf(colors.darkblue),
-  ),
-  pt.plane(
-    pt.plane-normal(
-      (0, 0, 1),
-      (calc.min(..zsc2) + calc.max(..zsc)) / 2,
+#context no-cs[
+  #let zsc = xsc.zip(ysc).map(((x, y)) => x * x + y * y)
+  #let zsc2 = xsc2.zip(ysc2).map(((x, y)) => x * x + y * y)
+  #let tsf = c => (x, y, z) => c.transparentize(calc.max(0, 3 + x + y) * 8%)
+  #let tsf2 = c => (x, y, z) => c.transparentize(calc.max(0, 3 + x + y) * 15%)
+  #align(center, diagram3d(
+    height: 20em,
+    width: 25em,
+    xaxis: (nticks: 5, label: $x_2$),
+    yaxis: (nticks: 5, label: $x_1$),
+    zaxis: (nticks: 5, label: $x_3$),
+    rotations: (
+      pt.mat-rotate-z(0),
+      pt.mat-rotate-y(-.5),
+      pt.mat-rotate-x(.25),
     ),
-    stroke: none,
-    fill: colors.green.transparentize(60%),
-  ),
-  pt.scatter(
-    xsc2,
-    ysc2,
-    zsc2,
-    fill-color-fn: tsf2(colors.purple),
-    stroke-color-fn: tsf(colors.purple),
-  ),
-))
+    pt.scatter(
+      xsc,
+      ysc,
+      zsc,
+      fill-color-fn: tsf2(colors.darkblue),
+      stroke-color-fn: tsf(colors.darkblue),
+    ),
+    pt.plane(
+      pt.plane-normal(
+        (0, 0, 1),
+        (calc.min(..zsc2) + calc.max(..zsc)) / 2,
+      ),
+      stroke: none,
+      fill: colors.green.transparentize(60%),
+    ),
+    pt.scatter(
+      xsc2,
+      ysc2,
+      zsc2,
+      fill-color-fn: tsf2(colors.purple),
+      stroke-color-fn: tsf(colors.purple),
+    ),
+  ))
+]
 
 Logistic regression separates two classes and often fails where there are more
 classes, especially if one class lies between the others.
@@ -2967,7 +2974,7 @@ This is what the $k$NN Algorithm can provide.
                q = & 1 : "Manhattan" \
                q = & 2 : "Euclidean" \ $
 
-  #{
+  #context {
     let A = (1.0, 1.0)
     let B = (4.0, 3.0)
     let point = (p, label, col) => (
@@ -2975,8 +2982,8 @@ This is what the $k$NN Algorithm can provide.
       lq.place(p.at(0) + 0.3, p.at(1) - 0.3, [$label$]),
     )
     let diag = diagram2dbx.with(
-      width: 4cm,
-      height: 4cm,
+      width: if is-cs.get() { 1.5cm } else { 4cm },
+      height: if is-cs.get() { 1.5cm } else { 4cm },
       xaxis: (lim: (0, 5), ticks: range(6), subticks: none),
       yaxis: (lim: (0, 5), ticks: range(6), subticks: none),
     )
@@ -2999,8 +3006,8 @@ This is what the $k$NN Algorithm can provide.
     )
     let diamond = diagram2dbx(
       legend: (position: (105%, 0%)),
-      width: 4cm,
-      height: 4cm,
+      width: if is-cs.get() { 1.5cm } else { 4cm },
+      height: if is-cs.get() { 1.5cm } else { 4cm },
       title: [Minkowski],
       xaxis: (lim: (-1.5, 1.5), ticks: (-1, 0, 1), subticks: none),
       yaxis: (lim: (-1.5, 1.5), ticks: (-1, 0, 1), subticks: none),
@@ -3059,7 +3066,7 @@ Prediction for a new $x$:
       ))
       .slice(0, k)
   )
-  #grid(
+  #context grid(
     columns: (1fr, 1fr),
     {
       let idx3 = _nearest-idx(_kpts, _kq, 3)
@@ -3067,8 +3074,8 @@ Prediction for a new $x$:
       let r3 = distance-euclid(_kq, _kpts.at(idx3.at(2)))
       let r5 = distance-euclid(_kq, _kpts.at(idx5.at(4)))
       align(center, diagram2dbx(
-        width: 6cm,
-        height: 6cm,
+        width: if is-cs.get() { 2cm } else { 6cm },
+        height: if is-cs.get() { 2cm } else { 6cm },
         legend: (position: bottom),
         xaxis: (lim: (0.5, 3.5), ticks: range(4)),
         yaxis: (lim: (0.5, 3.5), ticks: range(4)),
@@ -3119,8 +3126,8 @@ Prediction for a new $x$:
         )
       }
       align(center, diagram2dbx(
-        width: 6cm,
-        height: 6cm,
+        width: if is-cs.get() { 2cm } else { 6cm },
+        height: if is-cs.get() { 2cm } else { 6cm },
         xaxis: (lim: (0.5, 3.5), ticks: range(4)),
         yaxis: (lim: (0.5, 3.5), ticks: range(4)),
         ..extra,
@@ -4205,9 +4212,9 @@ Weighted voting: give the classifiers different voting weights
   )
   #let t = .5
 
-  #align(center, diagram2dbx(
-    height: 5cm,
-    width: 9.5cm,
+  #context align(center, diagram2dbx(
+    height: if is-cs.get() { 2cm } else { 5cm },
+    width: if is-cs.get() { 100% } else { 9.5cm },
     yaxis: (
       subticks: none,
       ticks: (
@@ -4402,7 +4409,7 @@ Instance weights affect training. Predictor weights affect the final vote.
 
 #todo[W12B S19..20]
 
-#exbox(breakable: true)[
+#context exbox(breakable: true)[
   // #todo[E12C X7]
   #let ax = (1, 2, 4, 6, 7)
   #let ay = (5, 2, 8, 9, 7.5)
@@ -4435,8 +4442,9 @@ Instance weights affect training. Predictor weights affect the final vote.
   #let abdiag = (aw, am, bw, bm, ..args) => diagram2dbx(
     xaxis: (lim: (0, 10), ticks: (0, 5, 10), label: $x_1$),
     yaxis: (lim: (0, 10), ticks: (0, 5, 10), label: $x_2$),
-    width: 4.25cm,
-    height: 4.25cm,
+
+    height: if is-cs.get() { 1.5cm } else { 4.25cm },
+    width: if is-cs.get() { 1.5cm } else { 4.25cm },
     ..shapes(true, ax, ay, aw, am),
     ..shapes(false, bx, by, bw, bm),
     ..args,
@@ -4916,11 +4924,12 @@ That means we need to combine several threshold units.
 ))
 
 
-#let xdiag = diagram2dbx.with(
+#let xdiag = (..args) => context diagram2dbx(
   xaxis: (lim: (-.5, 1.5), ticks: (0, 1), label: $x_1$),
   yaxis: (lim: (-.5, 1.5), ticks: (0, 1), label: $x_2$),
-  width: 3cm,
-  height: 3cm,
+  width: if is-cs.get() { 1.5cm } else { 3cm },
+  height: if is-cs.get() { 1.5cm } else { 3cm },
+  ..args,
 )
 #grid(
   columns: (1fr, 1fr, 1fr),
@@ -5050,7 +5059,7 @@ The features are learned from data via training the network.
 
 === Activation functions
 
-#grid(
+#context grid(
   columns: (1fr, 1fr, 1fr, 1fr),
   align: center,
   ..(
@@ -5061,8 +5070,8 @@ The features are learned from data via training the network.
   ).map(((n, f)) => {
     let xs = lq.linspace(-4, 4)
     diagram2dbx(
-      width: 3.5cm,
-      height: 2cm,
+      width: if is-cs.get() { 1.5cm } else { 3.5cm },
+      height: if is-cs.get() { 1cm } else { 2cm },
       xaxis: (ticks: (-4, 0, 4)),
       yaxis: (ticks: auto),
       title: n,
@@ -5440,8 +5449,8 @@ network size.
 
 One sigmoid output -- one probability $hat(p) = P(y=1|x)$
 
-#grid(
-  columns: (1fr, 9cm),
+#context grid(
+  columns: if is-cs.get() { 1 } else { (1fr, 9cm) },
   [
     Task: is the flower setosa? Class 1 = setosa; class 0 = not setosa.
     Example input: sepal length 6.0 cm, petal width 1.5 cm.
@@ -5477,8 +5486,8 @@ One sigmoid output -- one probability $hat(p) = P(y=1|x)$
 
 Softmax output, multiple probabilities, their sum is $1$.
 
-#grid(
-  columns: (1fr, 9cm),
+#context grid(
+  columns: if is-cs.get() { 1 } else { (1fr, 9cm) },
   [
     Task: which Iris species is it?
     Example input: sepal length 6.0 cm, petal width 1.5 cm.
@@ -5540,8 +5549,8 @@ Using softmax we exponentiate and normalize the logits to get the probabilities
 
 One numerical prediction: $hat(y)$
 
-#grid(
-  columns: (1fr, 9cm),
+#context grid(
+  columns: if is-cs.get() { 1 } else { (1fr, 9cm) },
   [
     Task: predict the flower's petal length in centimeters.
     Example input: sepal length 6.0 cm, petal width 1.5 cm.
