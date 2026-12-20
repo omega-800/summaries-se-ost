@@ -370,6 +370,8 @@ linear model
 
   / Ground truth: the correct or observed answer used as a reference, e.g. the actual label assigned to an image
   / Model prediction: The answer a model produces for that example
+  / Extrapolation: A model extrapolates when it predicts for inputs outside the
+    range it saw during training.
 ]
 
 == Linear Regression
@@ -1729,7 +1731,7 @@ We only train using folds but deploy a line refit on all of the points (no split
   error obtained when a model is evaluated using k‑fold cross‑validation. Take
   the square root as last step to obtain the cross‑validated RMSE.
 
-#exbox(todo[W8 S19])
+#exbox(todo[W8 S20])
 
 === Number of folds
 
@@ -1786,7 +1788,40 @@ and $m$ possible $lambda$ values to find the best combination.
   ]
 ]
 
-#todo[W8B S29 GridSearchCV]
+== Grid Search
+
+GridSearchCV is a tool that does exhaustive hyperparameter tuning by trying every
+combination in a parameter grid and evaluating each one with cross-validation.
+
+#todo[W8B S28 diagram]
+
+#context no-cs[
+  === scikit-learn
+
+  ```py
+  pipe = Pipeline([("poly", PolynomialFeatures(include_bias=False)),
+                   ("scaler", StandardScaler()),
+                   ("model", Ridge())])
+  grid = {"poly__degree": range(1, 16),
+          "model__alpha": np.logspace(-4, 2, 13)}
+  cv = KFold(n_splits=5, shuffle=True, random_state=0)
+  search = GridSearchCV(pipe, grid, cv=cv, scoring="neg_mean_squared_error")
+  search.fit(X_train, y_train)    # 975 fits, then refit on all training data
+  print("Selected settings:", search.best_params_)
+  print("CV MSE:", -search.best_score_)
+  test_mse = mean_squared_error(y_test, search.predict(X_test))
+  print("Final test MSE:", test_mse)
+  ```
+
+  #notbox[
+    - ```py search.fit()``` selects the hyperparameters using CV, then refits the selected pipeline on all supplied
+      training data.
+    - Parameter names: use the pipeline step name, then two underscores and the parameter name, e.g.,
+      ```py poly__degree``` and ```py model__alpha```.
+    - ```py refit=True``` (default): after CV selects the hyperparameters, fit the selected pipeline on all training
+      data. ```py best_estimator_``` is the refit model.
+  ]
+]
 
 == Intermediary summary
 
@@ -1960,14 +1995,14 @@ using gradient descent.
     xlabel: $w_1$,
     ylim: (-.05, .5),
     lq.plot(xs, mys, mark: none),
-    // lq.line((xs.at(mmin), 0), (xs.at(mmin), mys.at(mmin)), stroke: red + 2pt)
+    lq.line((xs.at(mmin), 0), (xs.at(mmin), mys.at(mmin)), stroke: red + 2pt),
   ),
   diagram2d(
     ylabel: $L$,
     xlabel: $w_1$,
     // ylim: (-.05, .5),
     lq.plot(xs, lys, mark: none),
-    // lq.line((xs.at(lmin), 0), (xs.at(lmin), lys.at(lmin)), stroke: red + 2pt)
+    lq.line((xs.at(lmin), 0), (xs.at(lmin), lys.at(lmin)), stroke: red + 2pt),
   ),
 )
 
@@ -1978,16 +2013,22 @@ using gradient descent.
 //   lq.plot(xs, pys),
 // )
 
-#todo[W9A S23 diagram]
+// #todo[W9A S23 diagram]
 
 We want a small penalty if prediction and label agree, and a large penalty if
-they disagree.
+they disagree. $=>$ Confident and right costs almost nothing;
+confident and wrong costs a lot.
 
-Choose $w$ so that the observed labels are as likely as possible:
+To choose $w$ so that the observed labels are as likely as possible, we can turn
+maximum likelihood into _log loss_ (also called binary cross-entropy) and optimize on $w$:
 $
-  & product_({i | y_i = 1}) hat(p)_i && dot product_({i | y_i = 0}) (1 - hat(p)_i) \
-  & sum_({i | y_i = 1}) ln hat(p)_i && dot sum_({i | y_i = 0}) ln (1 - hat(p)_i) \
-  L(w) = & -1/n sum_(i=1)^n y_i ln hat(p)_i && + (1 - y_i) ln (1 - hat(p)_i) \
+  & product_({i | y_i = 1}) hat(p)_i && dot product_({i | y_i = 0}) (1 -
+    hat(p)_i) && "maximize"\
+  & sum_({i | y_i = 1}) ln hat(p)_i && dot sum_({i | y_i = 0}) ln (1 - hat(p)_i)
+  && "take" ln "to turn" Pi "into" Sigma\
+  L(w) = & -1/n sum_(i=1)^n y_i ln hat(p)_i && + (1 - y_i) ln (1 - hat(p)_i)
+  quad &&
+  "flip the sign, average"\
 $
 
 #todo[MathFML]
@@ -2003,51 +2044,57 @@ $
   (partial L)/(partial w_0) = & 1/n sum_(i=1)^n (hat(p)_i - y_i) \
 $
 
-// #grid(
-//   columns: (1fr, 1fr),
-//   align: center,
-//   ..(
-//     ((1, 2, 3, 4, 5, 6), (-1, -1, -1, 1, 1, 1)),
-//     ((1, 2, 3, 4, 5, 6, 15), (-1, -1, -1, 1, 1, 1, 1)),
-//   ).map(((xs, ys)) => {
-//     let xsl = lq.linspace(0, 15)
-//     let (predict-proba,) = (mltyp.logistic-regression().fit)(xs.map(x=>(x,)), ys)
-//     let ysl = xsl.map(x=>predict-proba((x,)).at(0) - .5)
-//     let i = ysl.position(x => x >= 0)
-//     let n = xsl.at(i)
-//
-//     diagram2dnx(
-//       ylim: (-1.5, 1.5),
-//       height: 5em,
-//       width: 20em,
-//       lq.fill-between(
-//         xsl.slice(i),
-//         ysl.slice(i).map(_ => 1.5),
-//         y2: ysl.slice(i).map(_ => -1.5),
-//         fill: colors-l.green.transparentize(50%),
-//       ),
-//       lq.fill-between(
-//         xsl.slice(0, i + 1),
-//         ysl.slice(0, i + 1).map(_ => 1.5),
-//         y2: ysl.slice(0, i + 1).map(_ => -1.5),
-//         fill: colors-l.red.transparentize(50%),
-//       ),
-//       lq.scatter(
-//         xs,
-//         ys,
-//         color: (
-//           ..range(3).map(_ => colors.red),
-//           ..range(xs.len() - 3).map(_ => colors.green),
-//         ),
-//         stroke: 3pt,
-//       ),
-//       lq.plot(xsl, ysl, mark: none, stroke: colors.purple),
-//       lq.line((n, -1.5), (n, 1.5)),
-//     )
-//   }),
-// )
+Once we have learned the weights $w$ using gradient descent, we can predict the class. The boundary is where the S-curve
+crosses $tau$, at $z = sigma^(-1) (tau)$
 
-#todo[W9A S28 diagram]
+#{
+  let xs = (1, 2, 3, 5, 6, 8)
+  let ys = (-1, -1, -1, 1, 1, 1)
+  let xsl = lq.linspace(0, 15)
+  let (predict-proba,) = (mltyp.logistic-regression().fit)(
+    xs.map(x => (x,)),
+    ys,
+  )
+  grid(
+    columns: (1fr, 1fr),
+    align: center,
+    ..range(2).map(i => {
+      let t = if i == 0 { 0.5 } else { 0.1 }
+      let ysl = xsl.map(x => predict-proba((x,)).at(0) - t)
+      let i = ysl.position(x => x >= 0)
+      let n = xsl.at(i)
+      diagram2dnx(
+        title: $tau = #t$,
+        ylim: (-1.5, 1.5),
+        height: 5em,
+        width: 20em,
+        lq.fill-between(
+          xsl.slice(i),
+          ysl.slice(i).map(_ => 1.5),
+          y2: ysl.slice(i).map(_ => -1.5),
+          fill: colors-l.green.transparentize(50%),
+        ),
+        lq.fill-between(
+          xsl.slice(0, i + 1),
+          ysl.slice(0, i + 1).map(_ => 1.5),
+          y2: ysl.slice(0, i + 1).map(_ => -1.5),
+          fill: colors-l.red.transparentize(50%),
+        ),
+        lq.scatter(
+          xs,
+          ys,
+          color: (
+            ..range(3).map(_ => colors.red),
+            ..range(xs.len() - 3).map(_ => colors.green),
+          ),
+          stroke: 3pt,
+        ),
+        lq.plot(xsl, ysl, mark: none, stroke: colors.purple),
+        lq.line((n, -1.5), (n, 1.5)),
+      )
+    }),
+  )
+}
 
 #context no-cs[
   === scikit-learn
@@ -2536,94 +2583,6 @@ where $K$ is the possible number of outcomes of a feature.
     .slice(0, k)
 )
 
-// W12 helpers (iris petal length/width classification)
-#let _i2labs = _irlabs
-#let _i2x = w10-ix
-#let _i2y = w10-iy
-#let _i2pts = w10-pts
-#let _i2col = _i2labs.map(l => color-cycle.at(l))
-
-#let _ab-pts = (
-  (1.0, 2.0, 1),
-  (2.0, 8.0, 1),
-  (1.0, 5.0, 1),
-  (2.0, 9.0, 1),
-  (5.0, 7.0, 1),
-  (6.0, 8.0, 1),
-  (1.0, 6.0, 0),
-  (3.0, 2.0, 0),
-  (7.0, 8.0, 0),
-  (9.0, 4.0, 0),
-)
-#let w12-adaboost-grid() = {
-  let pred1 = p => p.at(0) < 2.5
-  let pred2 = p => p.at(1) > 6.5
-  let pred3 = p => p.at(0) < 7.75
-  let preds = (pred1, pred2, pred3)
-  let lines = (
-    ((2.5, 0), (2.5, 10)),
-    ((0, 6.5), (10, 6.5)),
-    ((7.75, 0), (7.75, 10)),
-  )
-  let titles = ("first round", "second round", "third round")
-  let w = _ab-pts.map(_ => 1.0)
-  let panes = ()
-  for round in range(3) {
-    let tot = w.sum()
-    let acc = if tot == 0 { 0.0 } else {
-      (
-        w
-          .enumerate()
-          .filter(((i, wi)) => (
-            (preds.at(round))(_ab-pts.at(i)) == (_ab-pts.at(i).at(2) == 1)
-          ))
-          .map(((i, wi)) => wi)
-          .sum()
-          / tot
-      )
-    }
-    let errs = range(10).filter(i => (
-      (preds.at(round))(_ab-pts.at(i)) != (_ab-pts.at(i).at(2) == 1)
-    ))
-    for i in errs {
-      w = w
-        .enumerate()
-        .map(((j, wj)) => if j == i { wj * acc / (1 - acc) } else { wj })
-    }
-    let col = _ab-pts.map(p => if p.at(2) == 1 { colors.purple } else {
-      colors.green
-    })
-    let sizes = w.map(v => 1.2 + 0.9 * v)
-    panes += (
-      diagram2dbx(
-        width: 11em,
-        height: 9em,
-        xaxis: (lim: (0, 10), ticks: auto),
-        yaxis: (lim: (0, 10), ticks: auto),
-        title: [#titles.at(round), weighted acc #str(calc.round(acc, digits: 2))],
-        lq.line(
-          lines.at(round).at(0),
-          lines.at(round).at(1),
-          stroke: colors.red + 1.2pt,
-        ),
-        lq.scatter(
-          _ab-pts.map(p => p.at(0)),
-          _ab-pts.map(p => p.at(1)),
-          size: sizes,
-          color: col,
-        ),
-        lq.scatter(
-          errs.map(i => _ab-pts.at(i).at(0)),
-          errs.map(i => _ab-pts.at(i).at(1)),
-          size: errs.map(i => sizes.at(i)),
-          stroke: colors.red + 1.4pt,
-        ),
-      ),
-    )
-  }
-  grid(columns: (1fr, 1fr, 1fr), align: center, ..panes)
-}
-
 #exbox[
   - Low $tau$: high recall, low precision
   - Higher thresholds usually improve precision
@@ -2806,6 +2765,13 @@ where $K$ is the possible number of outcomes of a feature.
     })
     grid(columns: (1fr, 1fr, 1fr), align: center, ..top, ..bot)
   }
+/ Calibrating probabilities: A model is calibrated if its predicted
+  probabilities match actual frequencies. For example, among data predicted to
+  have $p approx 0.3$, about $30%$ should actually have that feature
+  #todo[calibration curve/buckets]
+
+AUC tells you how well the model ranks risk. Calibration tells you whether the
+predicted probabilities are numerically correct.
 
 #context no-cs[
   === scikit-learn
@@ -2945,7 +2911,8 @@ The horizontal plane separates almost all points.
 
 #let zsc = xsc.zip(ysc).map(((x, y)) => x * x + y * y)
 #let zsc2 = xsc2.zip(ysc2).map(((x, y)) => x * x + y * y)
-#let tsf = c => (x, y, z) => c.transparentize(calc.max(0, 3 + x + y) * 7%)
+#let tsf = c => (x, y, z) => c.transparentize(calc.max(0, 3 + x + y) * 8%)
+#let tsf2 = c => (x, y, z) => c.transparentize(calc.max(0, 3 + x + y) * 15%)
 #align(center, diagram3d(
   height: 20em,
   width: 25em,
@@ -2957,16 +2924,28 @@ The horizontal plane separates almost all points.
     pt.mat-rotate-y(-.5),
     pt.mat-rotate-x(.25),
   ),
-  pt.scatter(xsc, ysc, zsc, stroke-color-fn: tsf(colors.darkblue)),
+  pt.scatter(
+    xsc,
+    ysc,
+    zsc,
+    fill-color-fn: tsf2(colors.darkblue),
+    stroke-color-fn: tsf(colors.darkblue),
+  ),
   pt.plane(
     pt.plane-normal(
       (0, 0, 1),
       (calc.min(..zsc2) + calc.max(..zsc)) / 2,
     ),
     stroke: none,
-    fill: colors.green.transparentize(50%),
+    fill: colors.green.transparentize(60%),
   ),
-  pt.scatter(xsc2, ysc2, zsc2, stroke-color-fn: tsf(colors.purple)),
+  pt.scatter(
+    xsc2,
+    ysc2,
+    zsc2,
+    fill-color-fn: tsf2(colors.purple),
+    stroke-color-fn: tsf(colors.purple),
+  ),
 ))
 
 Logistic regression separates two classes and often fails where there are more
@@ -3168,48 +3147,12 @@ Prediction for a new $x$:
 
 === Scaling
 
+Scaling strongly affects $k$NN, as seen in the diagrams below.
+
 // #todo[W10B S23 diagram]
 #align(center, image("img/s23.svg"))
 
 #todo[W10B S31..33
-  #{
-    let kk = (1, 5, 15, 51, 99, 150)
-    let prec = (0.94, 0.966, 0.971, 0.87, 0.45, 0.33)
-    let rec = (0.93, 0.960, 0.967, 0.87, 0.62, 0.33)
-    let f1 = (0.93, 0.960, 0.966, 0.87, 0.51, 0.33)
-    let left = diagram2d(
-      width: 14em,
-      height: 10em,
-      xlabel: "k",
-      ylabel: "score",
-      lq.plot(
-        kk,
-        prec,
-        mark: none,
-        stroke: colors.purple + 1pt,
-        label: "precision",
-      ),
-      lq.plot(kk, rec, mark: none, stroke: colors.green + 1pt, label: "recall"),
-      lq.plot(kk, f1, mark: none, stroke: colors.orange + 1pt, label: "F1"),
-      legend: (position: right),
-    )
-    let kr = (1, 3, 5, 7, 9, 15, 25, 51, 75, 99, 150)
-    let acc = (0.82, 0.84, 0.85, 0.84, 0.83, 0.80, 0.76, 0.66, 0.60, 0.55, 0.50)
-    let right = diagram2d(
-      width: 14em,
-      height: 10em,
-      xlabel: "k",
-      ylabel: "accuracy",
-      lq.plot(kr, acc, mark: none, stroke: colors.darkblue + 1pt),
-      lq.scatter((5,), (0.85,), size: 5pt, color: colors.red),
-      lq.place(8, 0.87, text(size: 0.75em, colors.red)[best $k=5$]),
-    )
-    grid(
-      columns: (1fr, 1fr),
-      align: center,
-      left, right,
-    )
-  }
 ]
 
 === How k shapes the decision regions
@@ -3495,6 +3438,8 @@ center with probability proportional to its squared distance to the nearest exis
 
 === Scaling
 
+As in $k$NN, k-means clustering is strongly affected by scaling.
+
 #align(center, image("img/w11scale.svg"))
 
 #context no-cs[
@@ -3769,9 +3714,51 @@ We can compare candidate splits by calculating Gini impurity and using Gini redu
 / Split score: average child Gini, weighted by child sizes. $ G_"split" = n_L/n G_L + n_R/n G_R $
 / Gini reduction: parent Gini minus split score.
 
-#todo[W12A S15]
-#exbox(todo[W12A S17])
 The lowest weighted split score wins.
+
+#exbox[
+  #{
+    let node = node.with(width: 8em)
+    grid(
+      columns: (1fr, 1fr),
+      align: center,
+      [*Question 1*], [*Question 2*],
+      diagram(
+        spacing: (.5em, 2em),
+        node((.5, 0), [10A, 10B\ $G_"parent" = 0.5$]),
+        edge((0, 1), "-|>", label: "Yes"),
+        edge((1, 1), "-|>", label: "No"),
+        node((0, 1), [8A, 2B\ $n_L =& 10\ G_L =& 0.32$]),
+        node((1, 1), [2A, 8B\ $n_R =& 10\ G_R =& 0.32$]),
+        node(
+          (.5, 2),
+          [$G_"split" = 0.32, quad Delta G = 0.18$],
+          stroke: none,
+          width: 16em,
+        ),
+      ),
+      diagram(
+        spacing: (.5em, 2em),
+        node((.5, 0), [10A, 10B\ $G_"parent" = 0.5$]),
+        edge((0, 1), "-|>", label: "Yes"),
+        edge((1, 1), "-|>", label: "No"),
+        node((0, 1), [2A, 0B\ $n_L =& 2\ G_L =& 0$]),
+        node((1, 1), [8A, 10B\ $n_R =& 18\ G_R =& 0.494$]),
+        node(
+          (.5, 2),
+          [$G_"split" = 0.444, quad Delta G = 0.056$],
+          stroke: none,
+          width: 16em,
+        ),
+      ),
+    )
+  }
+  Calculating Question 2: $       G_R = & 1 - (8/18)^2 - (10/18)^2   && approx 0.494 \
+  G_"split" = & 2/20 dot 0 + 18/20 dot G_R && approx 0.444 \ $
+  Question 1 wins: lower split score, larger Gini
+  reduction. Question 2 leaves 90% of the observations in
+  a highly mixed (impure) child.
+]
 
 === Thresholds
 
@@ -3804,7 +3791,62 @@ For each feature, sort the distinct values in the current node.
 - For every feature, score the valid candidate splits using weighted child Gini. Choose the split with the lowest score
 Class labels are needed to score the splits; measurements alone cannot identify the best threshold.
 
-#todo[W12A S19..21]
+=== Training
+
+#grid(
+  columns: 2,
+  [
+    + Choose the first question
+      - Start with all labelled training data in one node. No question has been chosen yet.
+      - At the root, compare candidate thresholds for your features
+        using all training data. Test all valid candidate thresholds for each feature
+      - Choose the threshold/question with the lowest weighted child gini
+    + Split, repeat
+      - Apply the chosen question (split)
+      - Then search again using only the observations in each mixed child.
+    + Stop and form the leaves
+      - With chosen depth limit of $n$: Apply the $n$th question, then stop.
+      - Without the depth limit: continue until nodes are pure or no valid split remains.
+  ],
+  {
+    // so much duplicated code everywhere
+    let w12-class-pane(model) = {
+      let xarr = w10-ix
+      let yarr = w10-iy
+      let gxr = (0.5, 7.2)
+      let gyr = (0.0, 2.8)
+      let fitted = (model.fit)(w10-pts, _irlabs)
+      let n = 30
+      let gx = lq.linspace(gxr.at(0), gxr.at(1), num: n)
+      let gy = lq.linspace(gyr.at(0), gyr.at(1), num: n)
+      let pts = ()
+      for y in gy {
+        for x in gx { pts.push((x, y)) }
+      }
+      let preds = (fitted.predict)(pts)
+      let z = range(n).map(j => preds.slice(j * n, (j + 1) * n))
+      diagram2dbx(
+        width: 11em,
+        height: 4em,
+        lq.colormesh(
+          gx,
+          gy,
+          z,
+          map: color-cycle.slice(0, 3).map(i => i.transparentize(50%)),
+          min: 0,
+          max: 2,
+          z-index: 1,
+        ),
+        lq.scatter(xarr, yarr, size: 3.5pt, color: _irlabs.map(
+          l => color-cycle.at(l),
+        )),
+      )
+    }
+    grid(..range(4).map(i => w12-class-pane(
+        mltyp.decision-tree-classifier(max-depth: i),
+      )))
+  },
+)
 
 === From counts to probabilities
 
@@ -3828,23 +3870,34 @@ data in that leaf. The predicted class has the largest count. The probability ve
 
 === Depth limit
 
-#todo[W12A S23]
+If no depth limit is specified, the tree grows until it meets another stopping
+condition. A leaf may be pure, or it may remain impure because no allowed split
+can separate the remaining examples, e.g. identical feature measurements
+have different labels, or other stopping constraints prevent a split.
 
-#todo[W12A S25]
+=== Comparing decision boundaries
+
+/ Decision tree: Axis-parallel cuts; diagonal boundaries need many steps.
+/ Logistic regression: Straight boundaries that can lie at any angle.
+/ KNN: Irregular regions shaped by nearby training observations.
+
 #align(center, image("img/s25w12.svg"))
 
 #todo[W12A S26..28]
-#todo[W12A S27 diagram]
-#align(center, image("img/w12leaf.svg"))
 
 === Standardization
 
-- No feature standardization is required. Standardization preserves the order of feature values, so the same candidate groups can be formed.
+- *No feature standardization is required*. Standardization preserves the order of feature values, so the same candidate groups can be formed.
 - Split scores depend on the observations in those groups, rather than distances between feature values.
 - Scaling matters for KNN's distances and Ridge/Lasso's coefficient penalties.
 E.g. Petal width ≤ 0.8 cm and petal width ≤ 8 mm separate exactly the same flowers.
 
 === Overfitting
+
+Growing the full tree improves training fit, but can worsen predictions for held-out data. Choose depth by
+validation performance.
+
+Limiting growth or pruning reduces the overfitting variance, averaging trees removes it.
 
 #todo[W12A S31]
 #todo[W12A S31 diagrams]
@@ -3952,18 +4005,16 @@ E.g. Petal width ≤ 0.8 cm and petal width ≤ 8 mm separate exactly the same f
 }
 
 #todo[W12A S32]
-#todo[W12A S32 diagrams]
-#align(center, image("img/s32.svg"))
 
 === Pruning
 
 Overfitting can be combatted using pruning. There are two ways we can prune our tree:
 
 / Stop early (pre-pruning): Allow a split only if it satisfies the chosen depth or leaf-size limits.
+  Pre-pruning *can leave impure leaves*. Cross-validation helps choose how much growth to allow.
 / Prune afterwards (post-pruning): First grow a larger tree, then remove selected branches.
   Remove a question and its descendant branches, replacing them with one leaf.
-
-#exbox(todo[W12A S33])
+  Post-pruning removes a question that *does not change any prediction*.
 
 Control complexity while the tree grows or by pruning it afterwards. Use cross-validation to choose the
 settings.
@@ -3988,30 +4039,60 @@ Tune them with cross-validation; use the test set for the final evaluation.
   [requires stronger gains],
 )
 
-#todo[W12A S35..40]
-#todo[W12A S39 diagram]
-#{
-  let a = (0.0, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3)
-  let train = (2.2, 2.3, 2.5, 2.9, 3.3, 3.6, 3.8)
-  let cve = (8.0, 6.2, 5.1, 4.7, 5.0, 5.8, 6.6)
-  let ax = a.map(v => if v == 0.0 { 0.0 } else { calc.ln(v) / calc.ln(10) })
-  diagram2d(
-    width: 15em,
-    height: 10em,
-    xlabel: "$alpha$ (log scale)",
-    ylabel: "error (%)",
-    lq.plot(
-      ax,
-      train,
-      mark: none,
-      stroke: colors.red + 1.2pt,
-      label: "training",
-    ),
-    lq.plot(ax, cve, mark: none, stroke: colors.darkblue + 1.2pt, label: "CV"),
-    lq.scatter((ax.at(3),), (4.7,), size: 5pt, color: colors.green),
-    legend: (position: right),
+=== Cost-complexity pruning
+
+- Cost of a tree $T$: $C_alpha (T) = G(T) + alpha dot "number of leaves"$. The best tree has the lowest cost
+- $G(T)$ is its weighted leaf impurity (training fit, lower is better)
+- $alpha$ (```py ccp_alpha```) is the price you pay for each leaf
+
+$alpha$ can be chosen through cross-validation.
+
+#exbox[
+
+  #{
+    let node = node.with(width: 8em)
+    grid(
+      columns: (1fr, auto, 1fr),
+      align: center,
+      [*Keep two leaves*], [], [*Merge into one leaf*],
+      diagram(
+        spacing: (.5em, 2em),
+        node((.5, 0), $x_j <= t?$),
+        edge((0, 1), "-|>", label: "Yes"),
+        edge((1, 1), "-|>", label: "No"),
+        node((0, 1), [8A, 2B]),
+        node((1, 1), [7A, 3B]),
+        node(
+          (.5, 2),
+          [$G(T) = 0.37, quad "cost" = 0.37 + 2 alpha$],
+          stroke: none,
+          width: 16em,
+        ),
+      ),
+      $-->$,
+      diagram(
+        spacing: (.5em, 2em),
+        node((.5, 0), [15A, 5B]),
+        node(
+          (.5, 1),
+          [$G(T) = 0.375, quad "cost" = 0.375 + alpha$],
+          stroke: none,
+          width: 16em,
+        ),
+      ),
+    )
+  }
+  #table(
+    columns: (1fr, 1fr, 1fr, 1fr),
+    $alpha$, [keep two leaves], [merge], [lower cost],
+    $0.002$, $0.374$, $0.377$, [keep],
+    $0.005$, $0.380$, $0.380$, [tie],
+    $0.010$, $0.390$, $0.385$, [merge],
   )
-}
+  The question saves $0.375 −0.370 = 0.005$ impurity for one extra leaf: keep it
+  only if $alpha < 0.005$. With
+  several splits, the smallest such value is pruned first (weakest link).
+]
 
 #context no-cs[
   == scikit-learn
@@ -4033,16 +4114,18 @@ Tune them with cross-validation; use the test set for the final evaluation.
   print(search.best_params_, search.best_score_,
         search.score(X_test, y_test))
   ```
-  #todo(notbox[
-    - tunes the pre-pruning settings. Best: max_depth=2, min_samples_leaf=1; deeper trees tie, and the simplest is returned
-    - other impurity measure: DecisionTreeClassifier(criterion="entropy")
-    - for new observations X_new: search.predict(X_new) returns classes; search.predict_proba(X_new)
-    returns estimated class probabilities (the class proportions in the leaf)
-    - ```py from sklearn.tree import plot_tree; plot_tree(search.best_estimator_, filled=True)``` shows this
+  #notbox[
+    - tunes the pre-pruning settings. Best: ```py max_depth=2```, ```py min_samples_leaf=1```;
+      deeper trees tie, and the simplest is returned
+    - other impurity measure: ```py DecisionTreeClassifier(criterion="entropy")```
+    - for new observations ```py X_new```: ```py search.predict(X_new)``` returns classes;
+      ```py search.predict_proba(X_new)``` returns estimated class probabilities (the class proportions in the leaf)
+    - ```py from sklearn.tree import plot_tree
+      plot_tree(search.best_estimator_, filled=True)``` shows this
       fit: same thresholds as earlier, but the counts come from the 120 training flowers
-    - numeric target (regression): DecisionTreeRegressor, same hyperparameters,
-      scoring="neg_mean_squared_error" (negated, so larger is better)
-  ])
+    - numeric target (regression): ```py DecisionTreeRegressor```, same hyperparameters,
+      ```py scoring="neg_mean_squared_error"``` (negated, so larger is better)
+  ]
 ]
 
 === Choosing $alpha$
@@ -4059,7 +4142,13 @@ search.fit(X_train, y_train)
 print(search.best_params_, search.best_score_)
 print(search.score(X_test, y_test))
 ```
-#todo[W12A S42]
+#notbox[
+  / Split first: Keep the test set aside; generate candidate $alpha$ from the training data only.
+  / Compare by CV: Pick the $alpha$ with the best mean CV score.
+  / Refit, then test: Fit the selected setting on all training data; test once.
+
+  The pruning path proposes candidates; cross-validation chooses the setting.
+]
 
 = Ensembles
 
@@ -4095,19 +4184,81 @@ We want useful models that make different errors.
 / Hard voting: use threshold 0.5 to turn each probability into a class prediction. The class with the most votes wins.
 / Soft voting: average the three estimated probabilities equally, then compare the average with 0.5.
 
-#exbox(todo[W12B S10])
-
-=== Weighted voting
-
-Idea: give the classifiers different voting weights
-
+Weighted voting: give the classifiers different voting weights
 / Weighted hard: add the weights supporting each predicted class; choose the class with the larger total.
 / Weighted soft: average estimated probabilities using these weights, then
   compare with 0.5. $ hat(p) = & (sum_t v_t hat(p)_t)/(sum_t v_t) \ $ where
   $v_t =$ classifier $t$'s weight and
   $hat(p)_t =$ its estimated probability \
 
-#exbox(todo[W12B S12])
+#exbox[
+  Three classifiers estimate the probability that the same email is spam:
+
+  #let ys = (7, 6, 5, 3, 1)
+  #let xs = (0.45, 0.95, 0.4, 0.6, 0.74)
+  #let cs = (
+    colors.black,
+    colors.darkblue,
+    colors.black,
+    colors.purple,
+    colors.purple,
+  )
+  #let t = .5
+
+  #align(center, diagram2dbx(
+    height: 5cm,
+    width: 9.5cm,
+    yaxis: (
+      subticks: none,
+      ticks: (
+        "",
+        [weighted soft vote],
+        [weighted hard vote],
+        [soft vote],
+        [hard vote],
+        [KNN ($k = 5$)],
+        [Naive Bayes],
+        [logistic regression],
+      )
+        .map(text.with(1.5em))
+        .enumerate(),
+      lim: (0, 9),
+    ),
+    xaxis: (label: [$hat(p)$ spam], ticks: (0, .5, 1), lim: (0, 1.05)),
+    lq.hbar(xs, ys, fill: cs),
+    ..xs
+      .zip(ys, cs)
+      .map(((x, y, c)) => (
+        lq.place(x + .05, y, text(c, $#x$)),
+        lq.place(1.2, y, text(c, if x > t [spam] else [ham])),
+      ))
+      .join(),
+
+    lq.place(1.2, 9, [*vote*]),
+    lq.place(1.2, 4, text(colors.purple, [ham])),
+    lq.place(.01, 4, align: left, [2 $times$ ham, 1 $times$ spam]),
+    lq.place(1.2, 2, text(colors.purple, [spam])),
+    lq.place(.01, 2, align: left, [ham 0.4, spam 0.6]),
+    lq.place(1.4, 9, [*weight*]),
+    lq.place(1.4, 7, $0.2$),
+    lq.place(1.4, 6, $0.6$),
+    lq.place(1.4, 5, $0.2$),
+    lq.place(t, 8, $tau = #t$),
+  ))
+
+  / Hard voting: use threshold 0.5 to turn each probability into a class prediction. The class with the most votes wins.
+    2 ham vs 1 spam $=>$ ham
+  / Soft voting: average the three estimated spam probabilities equally, then compare the average with 0.5.
+    $abs(p) = (0.45+0.95+0.4)/3 = 0.6 > 0.5 =>$  spam
+  / Weighted hard: add the weights supporting each predicted class; choose the class with the larger total.
+    $2 dot 0.2 = 0.4$ ham vs $1 dot 0.6 = 0.6$ spam $=>$ spam
+  / Weighted soft: average estimated spam probabilities using these weights, then compare with 0.5.
+    $hat(p) = (0.2 dot 0.45 + 0.6 dot 0.95 + 0.2 dot 0.4) / (0.2 + 0.6 + 0.2) = 0.74 > 0.5 =>$ spam
+
+  Weights need not sum to 1; otherwise, divide the
+  weighted sum by the total weight.
+  Weights control each classifier’s influence.
+]
 
 == Bagging
 
@@ -4116,7 +4267,8 @@ errors.
 
 Bagging (bootstrap aggregating): train one tree per bootstrap sample, then combine their predictions.
 Here, the numbers 1-8 identify eight training observations.
-#todo[W12B S13 diagram]
+Each row = a bootstrap sample (drawn with replacement). #highlight(fill: colors-l.darkblue.lighten(60%))[light blue] = drawn once, #highlight(fill: colors-l.darkblue)[dark blue] = drawn twice
+
 #{
   let s1 = (1, 1, 1, 3, 3, 5, 6, 7)
   let s2 = (2, 5, 5, 6, 6, 7, 8, 8)
@@ -4129,28 +4281,100 @@ Here, the numbers 1-8 identify eight training observations.
     for j in range(8) {
       let v = cells.at(si).at(j)
       flat.push(if count(cells.at(si), v) >= 2 {
-        grid.cell(fill: colors.yellow.transparentize(70%), [g #v])
-      } else { grid.cell([#v]) })
+        grid.cell(fill: colors-l.darkblue, [#v])
+      } else { grid.cell(fill: colors-l.darkblue.lighten(60%), [#v]) })
+    }
+    flat.push($->$)
+    flat.push(grid.cell(
+      fill: colors-l.darkblue.lighten(60%),
+      [$h_#{ si + 1 }$],
+    ))
+    if si == 1 {
+      flat.push($->$)
+      flat.push(grid.cell(fill: colors-l.darkblue.lighten(60%), [vote/average]))
+    } else {
+      flat.push([])
+      flat.push([])
     }
   }
   grid(
-    columns: (auto, auto, auto, auto, auto, auto, auto, auto, auto),
-    [sample], ..range(8).map(i => [obs #(i + 1)]),
+    columns: (auto, ..(1fr,) * 8, ..(auto,) * 4),
+    gutter: .25em,
+    align: center,
+    inset: .25em,
+
+    [training set],
+    ..range(8).map(i => grid.cell(
+      fill: colors-l.darkblue.lighten(60%),
+      [#(i + 1)],
+    )),
+    [],
+    [],
+    [],
+    [],
     ..flat,
   )
-  align(center, text(
-    size: 0.75em,
-  )[each row = a bootstrap sample (drawn with replacement); yellow = drawn twice])
 }
+
 - Draw eight observations with replacement: after each draw, put the observation back before drawing again.
 - Each sample contains eight draws; some observations repeat and others are omitted.
 Classification: vote. Regression: average predictions.
 
 Bagging can reduce prediction variance by averaging trees trained on different samples.
 
-#todo[W12B S14..16]
-#todo[W12B S14 diagram]
-#align(center, image("img/w12rfavg.svg"))
+
+#{
+  let s1 = (1, 1, 1, 3, 3, 5, 6, 7)
+  let s2 = (2, 5, 5, 6, 6, 7, 8, 8)
+  let s3 = (1, 3, 5, 5, 6, 6, 7, 8)
+  let cells = (s1, s2, s3)
+  let count = (s, v) => s.filter(x => x == v).len()
+  let flat = ()
+  for si in range(3) {
+    flat.push(grid.cell([sample #(si + 1)]))
+    for j in range(8) {
+      let v = cells.at(si).at(j)
+      flat.push(if count(cells.at(si), v) >= 2 {
+        grid.cell(fill: colors-l.darkblue, [#v])
+      } else { grid.cell(fill: colors-l.darkblue.lighten(60%), [#v]) })
+    }
+    if si == 0 {
+      flat.push([2])
+      flat.push([4])
+      flat.push([8])
+    } else if si == 1 {
+      flat.push([1])
+      flat.push([3])
+      flat.push([4])
+    } else {
+      flat.push([2])
+      flat.push([4])
+      flat.push([ ])
+    }
+  }
+  grid(
+    columns: (auto, ..(1fr,) * 11),
+    gutter: .25em,
+    align: center,
+    inset: .25em,
+
+    [training set],
+    ..range(8).map(i => grid.cell(
+      fill: colors-l.darkblue.lighten(60%),
+      [#(i + 1)],
+    )),
+    grid.cell(colspan: 3)[never drawn],
+    ..flat,
+  )
+}
+
+For any training point, the trees that left it out are its _out-of-bag (OOB)_ trees.
+The model predicts that point using only those trees, then compares the prediction
+with the point's known label. The OOB score summarizes how well these predictions
+perform across the training set.
+So OOB gives an estimate of performance without using a separate validation set.
+
+#todo[W12B S16 OOB Score]
 
 == Random forests
 
@@ -4159,12 +4383,8 @@ features, so the trees and thus their errors differ.
 
 With bagging all 20 trees start with all features, so their errors are
 correlated.
-With random forest every split chooses from a random subset of features
+With random forest every split chooses from a *random subset of features*
 (```py max_features```).
-
-#todo[W12B S17]
-#todo[W12B S17 diagram]
-#align(center, image("img/s17.svg"))
 
 == Boosting
 
@@ -4182,35 +4402,267 @@ Instance weights affect training. Predictor weights affect the final vote.
 
 #todo[W12B S19..20]
 
-#exbox[
-  #todo[W12B S21..23 diagrams]
-  #todo[E12C X7]
-  #w12-adaboost-grid()
+#exbox(breakable: true)[
+  // #todo[E12C X7]
+  #let ax = (1, 2, 4, 6, 7)
+  #let ay = (5, 2, 8, 9, 7.5)
+  #let bx = (3, 5, 5.5, 8.5, 9)
+  #let by = (4, 2, 6, 8, 3)
+  #let shapes = (is-a, xs, ys, ws, ms) => (
+    xs
+      .zip(ys, ws, ms)
+      .map(((x, y, w, m)) => (
+        lq.place(
+          x,
+          y - .75 - w / 15,
+          text(.75em)[#w],
+        ),
+        lq.place(
+          x,
+          y,
+          polygon.regular(
+            vertices: if is-a { 3 } else { 4 },
+            size: .5em + 1em * w / 5,
+            stroke: if m { colors.red + 2pt } else {
+              if is-a { colors.darkblue } else { colors.purple }
+            },
+            fill: if is-a { colors.darkblue } else { colors.purple },
+          ),
+        ),
+      ))
+      .join()
+  )
+  #let abdiag = (aw, am, bw, bm, ..args) => diagram2dbx(
+    xaxis: (lim: (0, 10), ticks: (0, 5, 10), label: $x_1$),
+    yaxis: (lim: (0, 10), ticks: (0, 5, 10), label: $x_2$),
+    width: 4.25cm,
+    height: 4.25cm,
+    ..shapes(true, ax, ay, aw, am),
+    ..shapes(false, bx, by, bw, bm),
+    ..args,
+  )
+  #let fst = (
+    lq.line((2.5, 0), (2.5, 10)),
+    lq.fill-between(
+      (0, 2.5),
+      (0, 0),
+      y2: (10, 10),
+      fill: colors-l.darkblue.transparentize(70%),
+    ),
+    lq.fill-between(
+      (2.5, 10),
+      (0, 0),
+      y2: (10, 10),
+      fill: colors-l.purple.transparentize(70%),
+    ),
+    lq.place(2.5, -.5, text(.75em)[*$2.5$*]),
+  )
+  #let snd = (
+    lq.line((0, 6.5), (10, 6.5)),
+    lq.fill-between(
+      (0, 10),
+      (6.5, 6.5),
+      y2: (10, 10),
+      fill: colors-l.darkblue.transparentize(70%),
+    ),
+    lq.fill-between(
+      (0, 10),
+      (6.5, 6.5),
+      y2: (0, 0),
+      fill: colors-l.purple.transparentize(70%),
+    ),
+    lq.place(-.7, 6.5, text(.75em)[*$6.5$*]),
+  )
+  #let trd = (
+    lq.line((7.75, 0), (7.75, 10)),
+    lq.fill-between(
+      (0, 7.75),
+      (0, 0),
+      y2: (10, 10),
+      fill: colors-l.darkblue.transparentize(70%),
+    ),
+    lq.fill-between(
+      (7.75, 10),
+      (0, 0),
+      y2: (10, 10),
+      fill: colors-l.purple.transparentize(70%),
+    ),
+    lq.place(7.75, -.5, text(.75em)[*$7.75$*]),
+  )
+  #grid(
+    columns: (1fr, 1fr, 1fr),
+
+    grid.cell(colspan: 3, align: center)[*Round 1*],
+    [*1 Start with equal weights*],
+    [*2 Train the first stump*],
+    [*3 Increase weights of errors*],
+
+    abdiag(
+      (1, 1, 1, 1, 1),
+      (false, false, false, false, false),
+      (1, 1, 1, 1, 1),
+      (false, false, false, false, false),
+    ),
+    abdiag(
+      (1, 1, 1, 1, 1),
+      (false, false, true, true, true),
+      (1, 1, 1, 1, 1),
+      (false, false, false, false, false),
+      ..fst,
+    ),
+    abdiag(
+      (1, 1, 2.33, 2.33, 2.33),
+      (false, false, true, true, true),
+      (1, 1, 1, 1, 1),
+      (false, false, false, false, false),
+      ..fst,
+    ),
+
+    [
+      All observations have weight 1.
+      Total weight = 10.
+    ],
+    $
+      c = cases(
+        td("Triangle") space & "if" x_1 < 2.5,
+        tp("Square") & "else",
+      )
+    $,
+    [
+      Weighted accuracy: $7/10 = 0.70$ \
+      Wrong pts: $1 dot 0.70/0.30 approx 2.33$ \
+      Other seven points: weight 1.
+    ],
+    grid.hline(),
+    grid.cell(colspan: 3, align: center)[\ *Round 2*],
+
+    [*1 Keep the current weights*],
+    [*2 Train the second stump*],
+    [*3 Increase weights of errors*],
+
+    abdiag(
+      (1, 1, 2.33, 2.33, 2.33),
+      (false, false, false, false, false),
+      (1, 1, 1, 1, 1),
+      (false, false, false, false, false),
+    ),
+    abdiag(
+      (1, 1, 2.33, 2.33, 2.33),
+      (true, true, false, false, false),
+      (1, 1, 1, 1, 1),
+      (false, false, false, true, false),
+      ..snd,
+    ),
+    abdiag(
+      (3.67, 3.67, 2.33, 2.33, 2.33),
+      (true, true, false, false, false),
+      (1, 1, 1, 3.67, 1),
+      (false, false, false, true, false),
+      ..snd,
+    ),
+
+    [
+      3 triangles: weight 2.33 each. \
+      Other 7 points: weight 1. \
+      Total weight = 14.
+    ],
+    $
+      c = cases(
+        td("Triangle") space & "if" x_2 > 6.5,
+        tp("Square") & "else",
+      )
+    $,
+    [
+      Weighted accuracy: $11/14 approx 0.79$ \
+      Wrong pts: $1 dot 11/3 approx 3.67$ \
+      Other points keep their weights.
+    ],
+    grid.hline(),
+    grid.cell(colspan: 3, align: center)[\ *Round 3*],
+
+    [*1 Keep the current weights*],
+    [*2 Train the third stump*],
+    [*3 Update if continuing*],
+
+    abdiag(
+      (3.67, 3.67, 2.33, 2.33, 2.33),
+      (false, false, false, false, false),
+      (1, 1, 1, 3.67, 1),
+      (false, false, false, false, false),
+    ),
+    abdiag(
+      (3.67, 3.67, 2.33, 2.33, 2.33),
+      (false, false, false, false, false),
+      (1, 1, 1, 3.67, 1),
+      (true, true, true, false, false),
+      ..trd,
+    ),
+    abdiag(
+      (3.67, 3.67, 2.33, 2.33, 2.33),
+      (false, false, false, false, false),
+      (6.33, 6.33, 6.33, 3.67, 1),
+      (false, false, false, false, false),
+      ..trd,
+    ),
+
+    [
+      Keep the weights from round 2. \
+      Total instance weight = 22. \
+      No instance weight is reset.
+    ],
+    $
+      c = cases(
+        td("Triangle") space & "if" x_1 < 7.75,
+        tp("Square") & "else",
+      )
+    $,
+    [
+      Weighted accuracy: $19/22 approx 0.86$ \
+      Wrong pts: $1 dot 19/3 approx 6.33$ \
+      Other points keep their weights.
+    ],
+  )
 ]
 
-#todo[W12B S24..27]
-#todo[W12B S26 diagram]
+=== Predictor weights
+
+Each stump gets one predictor weight: its voting strength in the ensemble.
+In our binary example:
+$ v_t = ln("acc"_t/(1 - "acc"_t)) $
+
+Here, $"acc"_t$ is the stump's weighted training accuracy, using that round's instance weights.
+
+#table(
+  columns: (1fr, 2fr, 2fr),
+  [stump], [weighted accuracy], [predictor weight $v_t$],
+  $1$, $7/10 = 0.70$, $ln(7/3) approx 0.85$,
+  $2$, $11/14 approx 0.79$, $ln(11/3) approx 1.30$,
+  $3$, $19/22 approx 0.86$, $ln(19/3) approx 1.85$,
+)
+Higher weighted accuracy gives a larger voting weight.
+
+_Instance weights_ affect *training*. _Predictor weights_ determine the *final
+vote*.
+
+#todo[W12B S25..27]
 #{
   let a = lq.linspace(0.02, 0.98, num: 100)
   let v = a.map(x => calc.ln(x / (1 - x)))
-  diagram2d(
+  let ax = (70, 80, 90).map(x => a.at(x))
+  let ay = (70, 80, 90).map(x => v.at(x))
+  diagram2dbx(
     width: 14em,
     height: 10em,
-    xlabel: "weighted accuracy",
-    ylabel: $v_t$,
-    lq.plot(a, v, mark: none, stroke: colors.darkblue + 1.2pt),
-    lq.line((0.5, -4), (0.5, 4), stroke: colors.comment + 0.8pt),
-    lq.line((0, 0), (1, 0), stroke: colors.comment + 0.8pt),
-    lq.scatter((0.5,), (0.0,), size: 5pt, color: colors.green),
-    lq.scatter((0.3,), (calc.ln(0.3 / 0.7),), size: 5pt, color: colors.red),
-    lq.place(0.53, -0.4, text(size: 0.7em)[acc = 0.5 → 0]),
-    lq.place(0.15, calc.ln(0.3 / 0.7) + 0.3, text(
-      size: 0.7em,
-    )[acc = 0.3 → #str(calc.round(calc.ln(0.3 / 0.7), digits: 2))]),
+    xaxis: (label: $"acc"_t$, ticks: (0, 0.5, 1), subticks: none),
+    yaxis: (label: $v_t$, ticks: (-2, 0, 2), subticks: none),
+
+    lq.plot(a, v, mark: none),
+
+    lq.scatter(ax, ay, size: 1em, color: colors.green),
+    lq.scatter((0.5,), (0,), size: 1em, color: colors.darkblue),
+    lq.scatter((0.3,), (calc.ln(0.3 / 0.7),), size: 1em, color: colors.red),
   )
 }
-#todo[W12B S27 diagram]
-#align(center, image("img/w12s27.svg"))
 
 === Comparison with bagging
 
@@ -5520,28 +5972,3 @@ weights so that the loss gets minimized. Backpropagation implements this as foll
   $
     L = 1/N sum_(i=1)^N (y_i - hat(y)_i)^2
   $
-
-= Project
-
-#todo[put into appropriate sections, add pipeline (MathFML?)]
-/ Power law: A relationship where one quantity grows as a power of another. E.g.
-  $
-        q = & a dot x^b dot y^c \
-    log q = & log a + b log x + c log y \
-  $
-/ Extrapolation: A model extrapolates when it predicts for inputs outside the
-  range it saw during training.
-/ Random forest model: An ensemble model: it builds many decision trees and
-  combines their predictions. It can capture nonlinear relationships.
-  #todo[research]
-/ Standardizing features: Transforming each feature so it has mean 0 and
-  standard deviation 1. This makes feature weights easier to compare. If
-  features are standardized, "one unit" means one standard deviation.
-/ Log-loss: Measures how wrong the probabilities are. It grows when
-  probabilities are badly calibrated. #tr[kinda wrong/too specific]
-/ Calibrating probabilities: A model is calibrated if its predicted
-  probabilities match actual frequencies. For example, among data predicted to
-  have $p approx 0.3$, about $30%$ should actually have that feature
-
-AUC tells you how well the model ranks risk. Calibration tells you whether the
-predicted probabilities are numerically correct.
