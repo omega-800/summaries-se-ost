@@ -304,7 +304,58 @@ window)
 
 == Protocols
 
-#todo[W2 slides 18]
+#todo[W2 S18]
+
+#{
+  let edge = edge.with(marks: "-|>")
+  diagram(
+    node(name: <secc>, (2, 0), [Secure Channel]),
+    node(name: <conf>, (1, 1), [Confidentiality]),
+    node(name: <auth>, (3, 1), [Authenticity]),
+    node(name: <encr>, (1, 2), [Encryption]),
+    node(name: <maut>, (2.5, 2), [Message\ Authentication]),
+    node(name: <digs>, (3.5, 2), [Digital\ Signatures]),
+    node(name: <symc>, (0.5, 3), [Symmetric Ciphers]),
+    node(name: <asym>, (1.5, 3), [Asymmetric Ciphers]),
+    node(name: <bloc>, (0, 4), [Block Ciphers]),
+    node(name: <strm>, (1, 4), [Stream Ciphers]),
+    node(name: <hash>, (3, 4), [Hash Functions]),
+    node(name: <nonc>, (1.5, 5), [Nonces/IV]),
+    node(name: <keys>, (2.5, 5), [Keys]),
+    node(name: <kexm>, (3.5, 5), [Key Exchange / KEM]),
+    node(name: <prfp>, (0, 5), [PRF/PRP]),
+    node(name: <rand>, (0, 6), [Source of Randomness]),
+    node(name: <prng>, (1, 6), [cPRNGs]),
+
+    edge(<conf>, <secc>),
+    edge(<auth>, <secc>),
+    edge(<encr>, <conf>),
+    edge(<symc>, <encr>),
+    edge(<asym>, <encr>),
+    edge(<asym>, <maut>),
+    edge(<bloc>, <symc>),
+    edge(<strm>, <symc>),
+    edge(<maut>, <auth>),
+    edge(<digs>, <auth>),
+    edge(<hash>, <maut>),
+    edge(<hash>, <digs>),
+    edge(<nonc>, <bloc>),
+    edge(<nonc>, <strm>),
+    edge(<nonc>, <asym>),
+    edge(<nonc>, <maut>),
+    edge(<nonc>, <digs>),
+    edge(<keys>, <bloc>),
+    edge(<keys>, <strm>),
+    edge(<keys>, <asym>),
+    edge(<keys>, <digs>),
+    edge(<kexm>, <keys>),
+    edge(<prng>, <keys>),
+    edge(<prng>, <nonc>),
+    edge(<prng>, <kexm>),
+    edge(<prfp>, <prng>),
+    edge(<rand>, <prng>),
+  )
+}
 
 == Standards
 
@@ -436,7 +487,7 @@ otherwise MitM possible. One cannot use MACs (no shared key available).
 / Key Exchange Protocol (KEX): Both parties contribute to the key, often the
   same protocol for both parties (e.g. DH KEX)
 / Key Encapsulation Mechanism (KEM): One party generates the key, Key is wrapped
-  (= encrypted) and sent to the other party #todo[W2 diagram slides 46]
+  (= encrypted) and sent to the other party // #todo[W2 S46 diagram]
 
 ==== Diffie-Hellmann
 
@@ -449,7 +500,7 @@ otherwise MitM possible. One cannot use MACs (no shared key available).
 
 E.g. RSA (factorization) or ElGamal (discrete logarithm)
 
-#todo[W2 slides 48,51]
+// #todo[W2 S51]
 
 === Overall Construction
 
@@ -5232,6 +5283,8 @@ Add, Remove or Update is proposed (Proposal) and applied
 Idea: Evolve current key and delete old one
 $=>$ Ephemeral Keys, ideally one per message
 
+KDF Key Ratcheting solves Forward Secrecy, due to it being hard to invert but it
+can't provide Post-Compromise Security.
 
 #let cnode = node.with(width: 1em, height: 1em, shape: fletcher.shapes.circle)
 #let nbn = cnode.with(stroke: none)
@@ -5239,6 +5292,7 @@ $=>$ Ephemeral Keys, ideally one per message
   spacing: 2em,
   nbn((0, -1), tr[AES Key]),
   nbn((1, -1), td[KDF]),
+  nbn((2, 1), width: 6em, td[Session secret]),
   cnode((1, 0), fill: colors-l.darkblue),
   edge("-|>"),
   cnode((1, 1), fill: colors-l.darkblue),
@@ -5248,27 +5302,44 @@ $=>$ Ephemeral Keys, ideally one per message
   cnode((0, 2), fill: colors-l.red),
 )
 
+=== Double ratchet
+
+Idea: Combine KEM with KDF Ratchet
+
+Allows for offline messaging
+
+Use KDF to evolve key
+
+KEM adds fresh randomness
+
 #diagram(
   spacing: 2em,
-  nbn((0, -1), tr[Msg key]),
-  nbn((1, -1), tp[Hash]),
-  nbn((2, -1), td[DH]),
-  cnode((2, 0), fill: colors-l.darkblue),
+  nbn((0, -1), tr[AES key]),
+  nbn((1, -1), td[KDF]),
+  nbn((2, -1), tp[DH KEM]),
+  cnode((2, 0), fill: colors-l.purple),
   edge("-|>"),
-  cnode((2, 1), fill: colors-l.darkblue),
+  cnode((2, 1), fill: colors-l.purple),
   edge("-|>"),
   edge((1, 1), "-|>"),
-  cnode((2, 4), fill: colors-l.darkblue),
-  cnode((1, 1), fill: colors-l.purple),
+  cnode((2, 4), fill: colors-l.purple),
+  cnode((1, 1), fill: colors-l.darkblue),
   edge("-|>"),
   edge((0, 2), "-|>"),
-  cnode((1, 2), fill: colors-l.purple),
+  cnode((1, 2), fill: colors-l.darkblue),
   edge("-|>"),
   edge((0, 3), "-|>"),
-  cnode((1, 3), fill: colors-l.purple),
+  cnode((1, 3), fill: colors-l.darkblue),
   cnode((0, 2), fill: colors-l.red),
   cnode((0, 3), fill: colors-l.red),
 )
+
+=== Triple ratchet
+
+Signal adopted a triple ratchet protocol, which adds
+a post-quantum secure third ratchet.
+
+#todo[W13 S22]
 
 == E2EE shortcomings
 

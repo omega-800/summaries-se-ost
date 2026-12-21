@@ -610,6 +610,7 @@
       .join()
   }
 
+  warn(semester)
   general(
     module: module,
     name: name,
@@ -622,11 +623,7 @@
     fsize: fsize,
     show-title: show-title,
     minimal: false,
-    [
-      #warn(semester)
-
-      #body
-    ],
+    body,
   )
 }
 

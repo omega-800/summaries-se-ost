@@ -480,10 +480,116 @@ Gateway structures the traffic -- and becomes a high-value target itself.
   - A company uses WPA2-Personal. An attacker sits in the parking lot and does not know the passphrase.
     - What can she do to learn the passphrase – and why does WPA3-SAE prevent it?
   - In WPA2-Enterprise, where does the PMK come from, and which component from \#6 NAC delivers it to the access point?
+
+  == 12
+  ...
+
+  == 13
+  ...
+
+  == 14
+  - Can MACsec help against wiretapping? Justify your answer. (2 pts)
+    - Yes, MACsec can provide authenticity and confidentiality for layer 2 traffic
+      between devices. (It does not hide the MAC addresses.)
 ]
 
 #todo[summary slides
 
   - long-term keys mostly certificates (proving identity)
   - traffic key ephemeral
+
+  == Secure Channel
+
+  #table(
+    columns: 5,
+    [Protocol],
+    [Layer],
+    [Who is authenticated],
+    [How the key is established],
+    [Protection of traffic],
+
+    [TLS 1.3 ],
+    [Transport / application],
+    [Server via certificate (client optional)],
+    [Ephemeral DH (ECDHE) in the handshake],
+    [AEAD only],
+
+    [IPsec ESP ],
+    [Network (L3)],
+    [Both peers: certificate, PSK or EAP],
+    [IKEv2: DH in IKE_SA_INIT, identities in IKE_AUTH],
+    [ESP, e.g. AES-GCM],
+
+    [WireGuard ],
+    [Network (L3) over UDP],
+    [Both peers: static Curve25519 keys],
+    [Two-message handshake, periodic rekeying],
+    [ChaCha20-Poly1305],
+
+    [MACsec ],
+    [Data link (L2), hop by hop],
+    [Device / user via 802.1X / EAP],
+    [MSK → CAK, MKA distributes the SAK],
+    [GCM-AES],
+
+    [WPA2 / WPA3 ],
+    [Data link (L2), radio],
+    [Passphrase / SAE, or 802.1X (Enterprise)],
+    [PMK → 4-way handshake → PTK, GTK],
+    [CCMP / GCMP],
+
+    [LoRaWAN ],
+    [LPWAN link],
+    [Device via per-device root key],
+    [OTAA join → NwkSKey, AppSKey],
+    [AES],
+
+    [Tor ],
+    [Overlay, per relay],
+    [Relays only – the client stays anonymous],
+    [Telescoping DH, one hop at a time (ntor)],
+    [Layered (onion) encryption],
+
+    [MLS / Signal ],
+    [Application, end to end],
+    [Users via identity keys / credentials],
+    [KEM / DH plus ratchets, new key per epoch],
+    [AEAD per message],
+  )
+
+  Partly: DNSSEC  gives only an authentic channel – signed data, no confidentiality. IoT (#9/10) chains channels hop by hop (BLE / Zigbee to the gateway, TLS to the
+  cloud) – or protects end to end with object security (OSCORE).
+
+  Takeaway  Same recipe everywhere : authentic channel → key exchange → authenticated encryption. QKD  only replaces the key
+  exchange.
+
+  == Key Hierarchies
+  #table(
+    columns: 4,
+    [Long-term credential], [Session / root key], [Traffic keys], [TLS ],
+    [Server certificate], [(Pre)master secret], [Session keys], [MACsec ],
+    [EAP credential], [CAK (from MSK)], [SAK, rotated per SA], [WPA2/3-Ent. ],
+    [EAP credential],
+    [PMK (= MSK)],
+    [PTK + GTK (4-way handshake)],
+    [WPA2-Personal ],
+
+    [Passphrase], [PMK], [PTK + GTK], [IKEv2 ],
+    [Certificate / PSK], [IKE SA], [CHILD SAs (AH / ESP)], [LoRaWAN ],
+    [AppKey / NwkKey], [Join (OTAA)], [NwkSKey, AppSKey], [DNSSEC ],
+    [KSK (2–5 years)], [ZSK (≈ 90 days)], [RRSIG on each RRset], [Tor ],
+    [Relay onion key],
+    [Per-hop key (ntor DH)],
+    [One encryption layer per hop],
+    [MLS ],
+
+    [Identity key], [Epoch secret], [Message keys (ratchet)],
+  )
+
+  Takeaway  Why: limit what one key exposes, rekey cheaply, and get forward secrecy (ephemeral DH) – ratchets (#13) add post-
+  compromise security.
+
+
 ]
+
+#todo[exercises]
