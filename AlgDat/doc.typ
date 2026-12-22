@@ -5892,3 +5892,1622 @@ Die Laufzeit ist $O(m log n)$.
 #todo[W14B S28 code]
 
 #todo[W14B S29..]
+
+#pagebreak()
+
+= Anhang
+
+#show raw: set text(.6em)
+#show raw.where(block: true): set block(breakable: true)
+
+== BinarySearchTree
+
+```java
+public class BinarySearchTree<K extends Comparable<? super K>, V> {
+  protected Node root;
+  public static class Entry<K, V> {
+    private K key; private V value;
+    public Entry(K key, V value) { this.key = key; this.value = value; }
+    protected K setKey(K key) { K oldKey = this.key; this.key = key; return oldKey; }
+    public K getKey() { return key; }
+    public V setValue(V value) { V oldValue = this.value; this.value = value; return oldValue; }
+    public V getValue() { return value; }
+  }
+  public class Node {
+    private Entry<K, V> entry; private Node leftChild; private Node rightChild;
+    public Node(Entry<K, V> entry) { this.entry = entry; }
+    public Node(Entry<K, V> entry, Node leftChild, Node rightChild) {
+      this.entry = entry;
+      this.leftChild = leftChild;
+      this.rightChild = rightChild;
+    }
+    public Entry<K, V> getEntry() { return entry; }
+    public Entry<K, V> setEntry(Entry<K, V> entry) { Entry<K, V> oldEntry = entry; this.entry = entry; return oldEntry; }
+    public Node getLeftChild() { return leftChild; }
+    public void setLeftChild(Node leftChild) { this.leftChild = leftChild; }
+    public Node getRightChild() { return rightChild; }
+    public void setRightChild(Node rightChild) { this.rightChild = rightChild; }
+  }
+  public Entry<K, V> insert(K key, V value) {
+    Entry<K, V> newEntry = new Entry<>(key, value);
+    root = insert(root, newEntry);
+    return newEntry;
+  }
+  protected Node insert(Node node, Entry<K, V> entry) {
+    if (node == null) return newNode(entry);
+    else if (entry.getKey().compareTo(node.getEntry().getKey()) <= 0) node.setLeftChild(insert(node.getLeftChild(), entry));
+    else node.setRightChild(insert(node.getRightChild(), entry));
+    return node;
+  }
+  protected Node newNode(Entry<K, V> entry) { return new Node(entry); }
+  public void clear() { root = null; }
+  public Entry<K, V> find(K key) { Node result = find(root, key); return result == null ? null : result.getEntry(); }
+  protected Node find(Node node, K key) {
+    if (node == null) return null;
+    if (key.compareTo(node.getEntry().getKey()) < 0) return find(node.getLeftChild(), key);
+    if (key.compareTo(node.getEntry().getKey()) > 0) return find(node.getRightChild(), key);
+    return node;
+  }
+  public Collection<Entry<K, V>> findAll(K key) {
+    Collection<Entry<K, V>> entries = new LinkedList<>();
+    findAll(root, key, entries);
+    return entries;
+  }
+  protected void findAll(Node node, K key, Collection<Entry<K, V>> entries) {
+    if (node == null) return;
+    if (key.compareTo(node.getEntry().getKey()) == 0) entries.add(node.getEntry());
+    if (key.compareTo(node.getEntry().getKey()) <= 0) findAll(node.getLeftChild(), key, entries);
+    if (key.compareTo(node.getEntry().getKey()) >= 0) findAll(node.getRightChild(), key, entries);
+  }
+  public Collection<Entry<K, V>> inorder() {
+    Collection<Node> inorderNodeList = new LinkedList<>();
+    inorder(root, inorderNodeList);
+    Collection<Entry<K, V>> inorderEntryList = inorderNodeList.stream()
+        .map(node -> node.getEntry()).collect(Collectors.toList());
+    return inorderEntryList;
+  }
+  protected void inorder(Node node, Collection<Node> inorderList) {
+    if (node == null) return;
+    inorder(node.getLeftChild(), inorderList);
+    inorderList.add(node);
+    inorder(node.getRightChild(), inorderList);
+  }
+  public void printInorder() {
+    inorder().stream().forEach(e -> { System.out.print(e + " "); });
+    System.out.println();
+  }
+  public Entry<K, V> remove(Entry<K, V> entry) {
+    if (entry == null) return null;
+    RemoveResult result = remove(root, entry);
+    root = result.getNode();
+    return result.getEntry();
+  }
+  protected class RemoveResult {
+    private Node node;
+    private Entry<K, V> entry;
+    public RemoveResult(Node node, Entry<K, V> entry) { this.node = node; this.entry = entry; }
+    RemoveResult set(Node node) { this.node = node; return this; }
+    public Node getNode() { return node; }
+    public Entry<K, V> getEntry() { return entry; }
+  }
+  protected RemoveResult remove(final Node node, final Entry<K, V> entry) {
+    RemoveResult result = null;
+    if (node == null) return new RemoveResult(null, null);
+    if (entry.getKey().compareTo(node.getEntry().getKey()) < 0) {
+      result = remove(node.getLeftChild(), entry);
+      node.setLeftChild(result.getNode());
+      return result.set(node);
+    } else if (entry.getKey().compareTo(node.getEntry().getKey()) > 0) {
+      result = remove(node.getRightChild(), entry);
+      node.setRightChild(result.getNode());
+      return result.set(node);
+    } else {
+      if (node.getEntry() != entry) {
+        result = remove(node.getLeftChild(), entry);
+        node.setLeftChild(result.getNode());
+        if (result.getEntry() == null) {
+          result = remove(node.getRightChild(), entry);
+          node.setRightChild(result.getNode());
+        }
+        return result.set(node);
+      }
+      if (node.getLeftChild() == null) return new RemoveResult(node.getRightChild(), node.getEntry());
+      if (node.getRightChild() == null) return new RemoveResult(node.getLeftChild(), node.getEntry());
+      Entry<K, V> entryRemoved = node.getEntry();
+      Node q = getParentInorderNext(node);
+      if (q == node) {
+        node.setEntry(node.getRightChild().getEntry());
+        q.setRightChild(q.getRightChild().getRightChild());
+      } else {
+        node.setEntry(q.getLeftChild().getEntry());
+        q.setLeftChild(q.getLeftChild().getRightChild());
+      }
+      return new RemoveResult(node, entryRemoved);
+    }
+  }
+  protected Node getParentInorderNext(Node p) {
+    if (p.getRightChild().getLeftChild() != null) {
+      p = p.getRightChild();
+      while (p.getLeftChild().getLeftChild() != null) p = p.getLeftChild();
+    }
+    return p;
+  }
+  public int getHeight() { return getHeight(root); }
+  protected int getHeight(Node p) {
+    if (p == null) return -1;
+    int rHeight = getHeight(p.getRightChild());
+    int lHeight = getHeight(p.getLeftChild());
+    return (lHeight < rHeight ? rHeight : lHeight) + 1;
+  }
+  public int size() { return size(root); }
+  protected int size(Node n) {
+    if (n == null) return 0;
+    return size(n.getLeftChild()) + size(n.getRightChild()) + 1;
+  }
+  public boolean isEmpty() { return size() == 0; }
+}
+```
+
+== AVLTree
+
+```java
+class AVLTreeImpl<K extends Comparable<? super K>, V> extends BinarySearchTree<K, V> {
+  protected AVLNode actionNode;
+  protected class AVLNode extends BinarySearchTree<K, V>.Node {
+    private int height; private Node parent;
+    AVLNode(Entry<K, V> entry) { super(entry); }
+    protected AVLNode setParent(AVLNode parent) { AVLNode old = avlNode(this.parent); this.parent = parent; return old; }
+    protected AVLNode getParent() { return avlNode(parent); }
+    protected int setHeight(int height) { int old = this.height; this.height = height; return old; }
+    protected int getHeight() { return height; }
+    @Override
+    public void setLeftChild(BinarySearchTree<K, V>.Node leftChild) {
+      super.setLeftChild(leftChild);
+      if (leftChild != null) ((AVLNode)leftChild).setParent(this);
+    }
+    @Override
+    public AVLNode getLeftChild() { return avlNode(super.getLeftChild()); }
+    @Override
+    public void setRightChild(BinarySearchTree<K, V>.Node rightChild) {
+      super.setRightChild(rightChild);
+      if (rightChild != null) ((AVLNode)rightChild).setParent(this);
+    }
+    @Override
+    public AVLNode getRightChild() { return avlNode(super.getRightChild()); }
+  }
+  protected AVLNode getRoot() { return avlNode(root); }
+  public V put(K key, V value) {
+    super.insert(key, value);
+    rebalance(actionNode);
+    actionNode = null;
+    return null;
+  }
+  public V get(K key) { Entry<K, V> entry = super.find(key); return entry == null ? null : entry.getValue(); }
+  @Override
+  protected Node insert(Node node, Entry<K, V> entry) {
+    if (node != null) {
+      if (node.getEntry().getKey().compareTo(entry.getKey()) == 0) {
+        node.getEntry().setValue(entry.getValue());
+        return node;
+      }
+      actionNode = avlNode(node);
+    }
+    AVLNode result = avlNode(super.insert(node, entry));
+    if (node == null) result.setParent(actionNode);
+    return result;
+  }
+  @Override
+  public int getHeight() { return height(avlNode(root)); }
+  protected int height(AVLNode node) { return (node != null) ? node.getHeight() : -1; }
+  protected AVLNode restructure(AVLNode xPos) {
+    AVLNode yPos = xPos.getParent();
+    AVLNode zPos = yPos.getParent();
+    AVLNode newSubTreeRoot = null;
+    if (yPos == zPos.getLeftChild()) {
+      if (xPos == yPos.getLeftChild()) newSubTreeRoot = rotateWithLeftChild(zPos);
+      else newSubTreeRoot = doubleRotateWithLeftChild(zPos);
+    } else {
+      if (xPos == yPos.getRightChild()) newSubTreeRoot = rotateWithRightChild(zPos);
+      else newSubTreeRoot = doubleRotateWithRightChild(zPos);
+    }
+    return newSubTreeRoot;
+  }
+  protected AVLNode tallerChild(AVLNode node) {
+    AVLNode result;
+    if (height(node.getLeftChild()) >= height(node.getRightChild())) result = node.getLeftChild();
+    else result = node.getRightChild();
+    return result;
+  }
+  protected AVLNode rotateWithLeftChild(AVLNode k2) {
+    AVLNode parentSubtree = k2.getParent();
+    AVLNode k1 = k2.getLeftChild();
+    k2.setLeftChild(k1.getRightChild());
+    k1.setRightChild(k2);
+    adjustSubtreeParent(k2,  k1, parentSubtree);
+    return k1;
+  }
+  protected AVLNode doubleRotateWithLeftChild(AVLNode k3) {
+    rotateWithRightChild(k3.getLeftChild());
+    return rotateWithLeftChild(k3);
+  }
+  protected AVLNode rotateWithRightChild(AVLNode k1) {
+    AVLNode parentSubtree = k1.getParent();
+    AVLNode k2 = k1.getRightChild();
+    k1.setRightChild(k2.getLeftChild());
+    k2.setLeftChild(k1);
+    adjustSubtreeParent(k1, k2, parentSubtree);
+    return k2;
+  }
+  protected AVLNode doubleRotateWithRightChild(AVLNode k3) {
+    rotateWithLeftChild(k3.getRightChild());
+    return rotateWithRightChild(k3);
+  }
+  protected void adjustSubtreeParent(AVLNode oldSubtreeRoot, AVLNode newSubtreeRoot, AVLNode parentSubtree) {
+    if (parentSubtree != null) {
+      if (parentSubtree.getLeftChild() == oldSubtreeRoot) parentSubtree.setLeftChild(newSubtreeRoot);
+      else parentSubtree.setRightChild(newSubtreeRoot);
+    } else {
+      root = newSubtreeRoot;
+      newSubtreeRoot.setParent(null);
+    }
+  }
+  protected boolean isBalanced(AVLNode node) {
+    int bf = height(node.getLeftChild()) - height(node.getRightChild());
+    return (-1 <= bf) && (bf <= 1);
+  }
+  protected void rebalance(AVLNode node) {
+    while (node != null) {
+      setHeight(node);
+      if (!isBalanced(node)) {
+        AVLNode xPos = tallerChild(tallerChild(node));
+        node = restructure(xPos);
+        setHeight(node.getLeftChild());
+        setHeight(node.getRightChild());
+        setHeight(node);
+      }
+      node = node.getParent();
+    }
+  }
+  protected void setHeight(AVLNode node) {
+    if (node == null) return;
+    int heightLeftChild = height(node.getLeftChild());
+    int heightRightChild = height(node.getRightChild());
+    node.setHeight(1 + Math.max(heightLeftChild, heightRightChild));
+  }
+  @Override
+  protected Node newNode(Entry<K, V> entry) { return new AVLNode(entry); }
+  public V remove(K key) {
+    Entry<K, V> entry = find(key);
+    if (entry == null) return null;
+    super.remove(entry);
+    if (actionNode != null) {
+      assureParentForChilds(actionNode);
+      rebalance(actionNode);
+      actionNode = null;
+    }
+    return entry.getValue();
+  }
+  @Override
+  protected RemoveResult remove(Node node, Entry<K, V> entry) {
+    if (node.getEntry() == entry) actionNode = avlNode(node).getParent();
+    return super.remove(node, entry);
+  }
+  @Override
+  protected Node getParentInorderNext(Node p) {
+    actionNode = avlNode(super.getParentInorderNext(p));
+    return actionNode;
+  }
+  protected void assureParentForChilds(AVLNode parent) {
+    AVLNode[] childs = (AVLNode[])Array.newInstance(parent.getClass(), 2);
+    childs[0] = parent.getLeftChild();
+    childs[1] = parent.getRightChild();
+    for (AVLNode child : childs) if (child != null) child.setParent(parent);
+  }
+  @Override
+  protected void inorder(Node node, Collection<Node> inorderList) { super.inorder(node, inorderList); }
+  protected AVLNode avlNode(Node node) { return (AVLNode)node; }
+}
+```
+
+== BubbleSort
+
+```java
+public class BubbleSort {
+  public static <T extends Comparable<? super T>> void bubbleSort1(T[] sequence) {
+    boolean bubbled; T temp;
+    do {
+      bubbled = false;
+      for (int i = 1; i < sequence.length; i++) {
+        if (sequence[i].compareTo(sequence[i - 1]) >= 0) continue;
+        temp = sequence[i]; sequence[i] = sequence[i - 1]; sequence[i - 1] = temp;
+        bubbled = true;
+      }
+    } while (bubbled);
+  }
+  public static <T extends Comparable<? super T>> void bubbleSort2(T[] sequence) {
+    boolean bubbled; T temp; int unsortedSize = sequence.length;
+    do {
+      bubbled = false;
+      for (int i = 1; i < unsortedSize; i++) {
+        if (sequence[i].compareTo(sequence[i - 1]) >= 0) continue;
+        temp = sequence[i]; sequence[i] = sequence[i - 1]; sequence[i - 1] = temp;
+        bubbled = true;
+      }
+      unsortedSize--;
+    } while (bubbled);
+  }
+}
+```
+
+== MergeSort
+
+```java
+public class MergeSort {
+  public static <T extends Comparable<? super T>> T[] mergeSort(T[] s) {
+    int n = s.length;
+    if (n > 1) {
+      Partitions<T> s12 = partition(s, n/2);
+      T[] s1 = mergeSort(s12.s1);
+      T[] s2 = mergeSort(s12.s2);
+      s = merge(s1, s2);
+    }
+    return s;
+  }
+  record Partitions<T>(T[] s1, T[] s2) {}
+  static <T> Partitions<T> partition(T[] s, int length) {
+    T[] s1 = newInstance(s, length);
+    T[] s2 = newInstance(s, length);
+    System.arraycopy(s, 0, s1, 0, length);
+    System.arraycopy(s, length, s2, 0, length);
+    return new Partitions<T>(s1, s2);
+  }
+  static <T extends Comparable<? super T>> T[] merge(T[] a, T[] b) {
+    T[] s = newInstance(a, a.length * 2); int ai = 0; int bi = 0; int si = 0;
+    while (!(ai == a.length) && !(bi == b.length)) {
+      if (a[ai].compareTo(b[bi]) < 0) s[si++] = a[ai++];
+      else s[si++] = b[bi++];
+    }
+    while (!(ai == a.length)) s[si++] = a[ai++];
+    while (!(bi == b.length)) s[si++] = b[bi++];
+    return s;
+  }
+  static <T> T[] newInstance(T[] array, int length) { return (T[]) Array.newInstance(array[0].getClass(), length); }
+}
+```
+
+== QuickSort
+
+```java
+public class QuickSort {
+  public <T> void inPlaceQuickSort(T[] sequence, Comparator<T> comp, int a, int b) {
+    T temp;
+    if (a >= b) return;
+    T pivot = sequence[b];
+    int l = a;
+    int r = b - 1;
+    while (l <= r) {
+      while (l <= r && comp.compare(sequence[l], pivot) <= 0) l++;
+      while (r >= l && comp.compare(sequence[r], pivot) >= 0) r--;
+      if (l >= r) continue;
+      temp = sequence[l]; sequence[l] = sequence[r]; sequence[r] = temp;
+    }
+    temp = sequence[l]; sequence[l] = sequence[b]; sequence[b] = temp;
+    while ((l > a) && (comp.compare(sequence[l], sequence[l-1]) == 0)) l--;
+    while ((r < b) && (r > a) && (comp.compare(sequence[r], sequence[r+1]) == 0)) r++;
+    inPlaceQuickSort(sequence, comp, a, l - 1);
+    inPlaceQuickSort(sequence, comp, r + 1, b);
+  }
+}
+```
+
+== RadixSort
+
+```java
+public class RadixSort {
+  private final LinkedList<String>[] buckets;
+  RadixSort() {
+    buckets = (LinkedList<String>[]) new LinkedList<?>[1 + ('z' - 'a' + 1)];
+    IntStream.range(0, buckets.length).parallel().forEach(i -> buckets[i] = new LinkedList<>());
+  }
+  public void radixSort(String[] data) {
+    int maxLength = -1;
+    OptionalInt max = Arrays.stream(data).mapToInt(str -> str.length()).max();
+    if (max.isPresent()) maxLength = max.getAsInt();
+    else return;
+    for (int i = maxLength - 1; i >= 0; i--) bucketSort(data, i);
+  }
+  protected void bucketSort(String[] data, int index) {
+    Arrays.stream(data).forEachOrdered(str -> {
+      if (str.length() <= index) buckets[0].addLast(str);
+      else buckets[str.charAt(index) - 'a' + 1].addLast(str);
+    });
+    String[] phase2Array = Arrays.asList(buckets).stream().flatMap(List::stream).toArray(String[]::new);
+    System.arraycopy(phase2Array, 0, data, 0, phase2Array.length);
+    Arrays.stream(buckets).parallel().forEach(list -> list.clear());
+  }
+}
+```
+
+== Bayer Moore
+
+```java
+public class BoyerMoore {
+  static final int LENGTH_ASCII = 128;
+  private static int totCount = 0;
+  private static int task = 0;
+  public static int bmMatch(String t, int startIndex, int[] last, String p) {
+    int count = 0; int n = t.length(); int m = p.length(); int i = startIndex + m - 1; int j = m - 1;
+    if (i > n - 1) return -1;
+    do {
+      count++;
+      if (t.charAt(i) == p.charAt(j)) {
+        if (j == 0) { totCount += count; return i; } else { i--; j--; }
+      } else {
+        i = i + m - Math.min(j, 1 + last[t.charAt(i)]);
+        j = m - 1;
+      }
+    } while (i < n);
+    totCount += count;
+    return -1;
+  }
+  static int[] buildLastFunction(String p) {
+    int[] last = new int[LENGTH_ASCII];
+    for (int i = 0; i < last.length; i++) last[i] = -1;
+    for (int i = 0; i < p.length(); i++) last[p.charAt(i)] = i;
+    return last;
+  }
+}
+```
+
+== Knuth Morris Pratt
+
+```java
+public class KnuthMorrisPratt {
+  private static int totCount = 0;
+  private static int task = 0;
+  public static int kmpMatch(String t, int startIndex, int[] fail, String p) {
+    int count = 0; int n = t.length(); int m = p.length(); int i = startIndex; int j = 0;
+    while (i < n) {
+      count++;
+      if (t.charAt(i) == p.charAt(j)) {
+        if (j == m - 1) { totCount += count; return i - m + 1; } else { i++; j++; }
+      } else {
+        if (j > 0) j = fail[j - 1];
+        else i++;
+      }
+    }
+    totCount += count;
+    return -1;
+  }
+  static int[] buildFailureFunction(String p) {
+    int[] fail = new int[p.length()]; fail[0] = 0; int i = 1; int j = 0;
+    while (i < p.length()) {
+      if (p.charAt(i) == p.charAt(j)) {
+        fail[i] = j + 1; i++; j++;
+      } else if (j > 0) {
+        j = fail[j - 1];
+      } else {
+        fail[i] = 0; i++;
+      }
+    }
+    return fail;
+  }
+}
+```
+
+== Trie Multimap
+
+```java
+public interface Multimap<K, V> {
+  void insert(K key, V value);
+  V find(K key);
+  Iterator<V> findAll(K key);
+  void remove(K key);
+  int size();
+}
+class TrieNode<V> {
+  private String keySubstr; private LinkedList<V> values; private LinkedList<TrieNode<V>> childs;
+  public TrieNode() { this.keySubstr = ""; this.values = new LinkedList<>(); this.childs = new LinkedList<>(); }
+  public String getKeySubstr() { return keySubstr; }
+  public void setKeySubstr(String keySubstr) { this.keySubstr = keySubstr; }
+  public List<TrieNode<V>> getChilds() { return childs; }
+  public List<V> getValues() { return values; }
+}
+public class TrieMultimap<V> implements Multimap<String, V> {
+  private TrieNode<V> root; private int size;
+  private enum Modification { INSERT, REMOVE }
+  public TrieMultimap() { this.root = new TrieNode<>(); }
+  @Override
+  public void insert(String key, V value) {
+    TrieNode<V> result = find(root, key);
+    if (result != null) result.getValues().add(value);
+    else modify(Modification.INSERT, root, key, 0, value);
+    size++;
+  }
+  @Override
+  public V find(String key) {
+    TrieNode<V> result = find(root, key);
+    return (result != null) ? result.getValues().get(0) : null;
+  }
+  @Override
+  public Iterator<V> findAll(String key) {
+    TrieNode<V> result = find(root, key);
+    return result != null ? return result.getValues().iterator() : return new LinkedList<V>().iterator();
+  }
+  private TrieNode<V> find(TrieNode<V> node, String keySuffix) {
+    if (keySuffix.length() == 0) return node;
+    for (TrieNode<V> child : node.getChilds())
+      if (keySuffix.startsWith(child.getKeySubstr())) {
+        keySuffix = keySuffix.substring(child.getKeySubstr().length());
+        return find(child, keySuffix);
+      }
+    return null;
+  }
+  private boolean modify(Modification operation, TrieNode<V> node, String key, int keyIndex, V value) {
+    if (key.length() == keyIndex) {
+      if (operation == Modification.INSERT) {
+        node.getValues().add(value);
+      } else {
+        size -= node.getValues().size();
+        node.getValues().clear();
+      }
+      return true;
+    }
+    for (TrieNode<V> child : node.getChilds()) {
+      if (child.getKeySubstr().charAt(0) == key.charAt(keyIndex)) {
+        child = decompress(node, child);
+        boolean result = modify(operation, child, key, ++keyIndex, value);
+        compress(node, child);
+        return result;
+      }
+    }
+    if (operation == Modification.INSERT) {
+      TrieNode<V> newNode = new TrieNode<>();
+      newNode.setKeySubstr(key.substring(keyIndex, keyIndex + 1));
+      node.getChilds().add(newNode);
+      modify(Modification.INSERT, newNode, key, ++keyIndex, value);
+      compress(node, newNode);
+    }
+    return false;
+  }
+  private TrieNode<V> decompress(TrieNode<V> node, TrieNode<V> child) {
+    if (child.getKeySubstr().length() == 1) return child;
+    TrieNode<V> newChild = new TrieNode<>();
+    newChild.setKeySubstr(child.getKeySubstr().substring(0, 1));
+    child.setKeySubstr(child.getKeySubstr().substring(1));
+    newChild.getChilds().add(child);
+    node.getChilds().add(newChild);
+    node.getChilds().remove(child);
+    return newChild;
+  }
+  private void compress(TrieNode<V> node, TrieNode<V> child) {
+    if (child.getValues().isEmpty() && (child.getChilds().size() == 1)) {
+      TrieNode<V> childOfChild = child.getChilds().get(0);
+      child.setKeySubstr(child.getKeySubstr().concat(childOfChild.getKeySubstr()));
+      child.getValues().addAll(childOfChild.getValues());
+      child.getChilds().addAll(childOfChild.getChilds());
+      child.getChilds().remove(childOfChild);
+      return;
+    }
+    if (child.getChilds().isEmpty() && (child.getValues().isEmpty())) {
+      node.getChilds().remove(child);
+      return;
+    }
+  }
+  @Override
+  public void remove(String key) {
+    TrieNode<V> result = find(root, key);
+    if (result != null) modify(Modification.REMOVE, root, key, 0, null);
+  }
+  @Override
+  public int size() {
+    assert size(root) == size : "size()=" + size(root) + "  size="+size;
+    return size;
+  }
+  private int size(TrieNode<V> element) {
+    int countedSize = 0;
+    for (TrieNode<V> child : element.getChilds()) countedSize += size(child);
+    countedSize += element.getValues().size();
+    return countedSize;
+  }
+  public void print() { print(0, root); }
+  private void print(int depth, TrieNode<V> node) {
+    for (int i = 0; i < depth; i++) System.out.print("\t");
+    System.out.print(node.getKeySubstr() + ": ");
+    String values = node.getValues().stream().map(o -> o.toString()).collect(Collectors.joining(", "));
+    System.out.println(values);
+    node.getChilds().forEach(trieNode -> print(depth + 1, trieNode));
+  }
+}
+```
+
+== LCS
+
+```java
+public class LCS {
+  private int tableL[][]; private String xStr; private String yStr;
+  public int[][] calculateTable(final String xStr, final String yStr) {
+    this.xStr = xStr; this.yStr = yStr; int n = xStr.length(); int m = yStr.length(); tableL = new int[n + 1][m + 1];
+    for (int i = 1; i <= n; i++)
+      for (int j = 1; j <= m; j++)
+        if (xStr.charAt(i - 1) == yStr.charAt(j - 1)) tableL[i][j] = tableL[i - 1][j - 1] + 1;
+        else tableL[i][j] = Math.max(tableL[i - 1][j], tableL[i][j - 1]);
+    return tableL;
+  }
+  public void printTable() {
+    final int CELL_LEN = 4; final int X_LEN = tableL.length; final int Y_LEN = tableL[0].length;
+    System.out.println("LCS-Table:");
+    for (int y = 0; y < 2 * CELL_LEN; y++) System.out.print(' ');
+    for (int y = 0; y < Y_LEN - 1; y++) System.out.format("%4s", yStr.charAt(y));
+    System.out.println("");
+    for (int x = 0; x < X_LEN; x++) {
+      if (x == 0) {
+        for (int y = 0; y < CELL_LEN; y++) System.out.print(' ');
+      } else {
+        System.out.format("%4s", xStr.charAt(x - 1));
+      }
+      for (int y = 0; y < Y_LEN; y++) System.out.format("%4d", tableL[x][y]);
+      System.out.println("");
+    }
+  }
+  enum Direction { XY, X, Y, END }
+  class CurrentPosition {
+    int x; int y; Direction currentDirection;
+    CurrentPosition(int x, int y) { this.x = x; this.y = y; currentDirection = Direction.XY; }
+    void nextDirection() {
+      for (Direction dir : Direction.values())
+        if (dir.ordinal() == currentDirection.ordinal() + 1) {
+          currentDirection = dir;
+          break;
+        }
+    }
+    Direction lastDirection() {
+      for (Direction dir : Direction.values()) if (dir.ordinal() == currentDirection.ordinal() - 1) return dir;
+      return null;
+    }
+    int nextX() { return x - (currentDirection == Direction.Y ? 0 : 1); }
+    int nextY() { return y - (currentDirection == Direction.X ? 0 : 1); }
+  }
+  public List<String> findAll() {
+    Stack<Character> charStack = new Stack<>(); Set<String> lcsSet = new TreeSet<>();
+    findAllIteration(xStr.length(), yStr.length(), charStack, lcsSet);
+    List<String> result = lcsSet.stream().collect(Collectors.toList());
+    return result;
+  }
+  void findAllRecursion(int x, int y, Stack<Character> charStack, Set<String> lcsSet) {
+    if ((x == 0) || (y == 0)) {
+      lcsSet.add(charStack.stream().collect(StringBuilder::new,
+          StringBuilder::append, StringBuilder::append).reverse().toString());
+      return;
+    }
+    if (xStr.charAt(x - 1) == yStr.charAt(y - 1)) {
+      charStack.push(xStr.charAt(x - 1));
+      findAllRecursion(x - 1, y - 1, charStack, lcsSet);
+      charStack.pop();
+    }
+    if (tableL[x][y] == tableL[x - 1][y]) findAllRecursion(x - 1, y, charStack, lcsSet);
+    if (tableL[x][y] == tableL[x][y - 1]) findAllRecursion(x, y - 1, charStack, lcsSet);
+  }
+  void findAllIteration(int x, int y, Stack<Character> charStack, Set<String> lcsSet) {
+    Stack<CurrentPosition> runtimeStack = new Stack<>();
+    runtimeStack.push(new CurrentPosition(x, y));
+    while (!runtimeStack.isEmpty()) {
+      CurrentPosition pos = runtimeStack.peek();
+      if ((pos.x == 0) || (pos.y == 0)) {
+        lcsSet.add(charStack.stream().collect(StringBuilder::new,
+            StringBuilder::append, StringBuilder::append).reverse().toString());
+        runtimeStack.pop();
+        continue;
+      }
+      if ((pos.lastDirection() == Direction.XY) && (xStr.charAt(pos.x - 1) == yStr.charAt(pos.y - 1))) charStack.pop();
+      switch (pos.currentDirection) {
+        case XY:
+          if (xStr.charAt(pos.x - 1) == yStr.charAt(pos.y - 1)) {
+            charStack.push(xStr.charAt(pos.x - 1));
+            runtimeStack.push(new CurrentPosition(pos.x - 1, pos.y - 1));
+          }
+          break;
+        case X:
+          if (tableL[pos.x][pos.y] == tableL[pos.x - 1][pos.y]) runtimeStack.push(new CurrentPosition(pos.x - 1, pos.y));
+          break;
+        case Y:
+          if (tableL[pos.x][pos.y] == tableL[pos.x][pos.y - 1]) runtimeStack.push(new CurrentPosition(pos.x, pos.y - 1));
+          break;
+        case END:
+          runtimeStack.pop();
+          break;
+        default:
+          throw new AssertionError("Unexpected Direction: " + pos.currentDirection);
+      }
+      pos.nextDirection();
+    }
+  }
+}
+```
+
+== Graph
+
+```java
+interface Item<T extends Comparable<T>> { T getElement(); }
+interface Vertex<V extends Comparable<V>> extends Item<V> { }
+interface Edge<E extends Comparable<E>> extends Item<E> { }
+interface Graph<V extends Comparable<V>, E extends Comparable<E>> {
+  int numVertices();
+  int numEdges();
+  Iterable<Vertex<V>> vertices();
+  Iterable<Edge<E>> edges();
+  V replace(Vertex<V> v, V element) throws IllegalArgumentException;
+  E replace(Edge<E> e, E element) throws IllegalArgumentException;
+  Iterable<Edge<E>> incidentEdges(Vertex<V> v) throws IllegalArgumentException;
+  Vertex<V>[] endVertices(Edge<E> e) throws IllegalArgumentException;
+  Vertex<V> opposite(Vertex<V> v, Edge<E> e) throws IllegalArgumentException;
+  boolean areAdjacent(Vertex<V> v, Vertex<V> w) throws IllegalArgumentException;
+  Vertex<V> insertVertex(V element);
+  Edge<E> insertEdge(Vertex<V> v, Vertex<V> w, E element) throws IllegalArgumentException;
+  V removeVertex(Vertex<V> v) throws IllegalArgumentException;
+  E removeEdge(Edge<E> e) throws IllegalArgumentException;
+}
+```
+
+== Adjacency List Graph
+
+```java
+abstract class BackRefNodeItem<T extends Comparable<T>> implements Item<T> {
+  private T element;
+  private Node<?> backReference;
+  protected void setBackReference(Node<?> node) { backReference = node; }
+  protected Node<?> getBackReference() { return backReference; }
+  protected T setElement(T element) { T old = this.element; this.element = element; return old; }
+  @Override
+  public T getElement() { return element; }
+  @Override
+  public String toString() { return element.toString(); }
+}
+class Node<T extends BackRefNodeItem<?>> {
+  private T item; private Node<T> prev, next;
+  protected Node(T item, Node<T> prev, Node<T> next) { this.item = item; this.prev = prev; this.next = next; }
+  protected void setItem(T item) { this.item = item; }
+  protected T getItem() { return item; }
+  protected void setNext(Node<T> next) { this.next = next; }
+  protected Node<T> getNext() { return next; }
+  protected void setPrev(Node<T> prev) { this.prev = prev; }
+  protected Node<T> getPrev() { return prev; }
+}
+public class BackRefList<T extends BackRefNodeItem<?>> {
+  private Node<T> head; private Node<T> tail; private int size;
+  protected BackRefList() { head = new Node<>(null, null, null); tail = new Node<>(null, head, null); head.setNext(tail); }
+  protected Node<T> getHead() { return head; }
+  protected Node<T> getTail() { return tail; }
+  protected int size() { return size; }
+  protected Node<T> insert(T item) {
+    Node<T> cursor = head.getNext();
+    while ((cursor != tail) && (((Comparable) item.getElement()).compareTo(cursor.getItem().getElement())) > 0)
+      cursor = cursor.getNext();
+    return insertBefore(cursor, item);
+  }
+  protected Node<T> insertBefore(Node<T> node, T item) {
+    Node<T> prev = node.getPrev(); Node<T> newNode = new Node<>(item, prev, node);
+    node.setPrev(newNode); prev.setNext(newNode);
+    size++;
+    return newNode;
+  }
+  protected T remove(Node<T> incNode) {
+    incNode.getPrev().setNext(incNode.getNext());
+    incNode.getNext().setPrev(incNode.getPrev());
+    incNode.setNext(null);
+    incNode.setPrev(null);
+    size--;
+    return incNode.getItem();
+  }
+  protected List<T> getItems() {
+    List<T> list = new LinkedList<>();
+    Node<T> cursor = head.getNext();
+    while (cursor != tail) {
+      list.add(cursor.getItem());
+      cursor = cursor.getNext();
+    }
+    return list;
+  }
+  protected void printDiagnostic(String prefix, Map<Integer, String> objIdMap) {
+    head.printDiagnostic(prefix, objIdMap);
+    Node<T> cursor = head.getNext();
+    while (cursor != tail) {
+      cursor.printDiagnostic(prefix, objIdMap);
+      cursor = cursor.getNext();
+    }
+    tail.printDiagnostic(prefix, objIdMap);
+  }
+}
+public class AdjacencyListGraph<V extends Comparable<V>, E extends Comparable<E>> implements Graph<V, E> {
+  private BackRefList<VertexImpl<V>> vertices; private BackRefList<EdgeImpl<E>> edges;
+  AdjacencyListGraph() { vertices = new BackRefList<>(); edges = new BackRefList<>(); }
+  @Override
+  public int numVertices() { return vertices.size(); }
+  @Override
+  public int numEdges() { return edges.size(); }
+  @Override
+  public Iterable<Vertex<V>> vertices() { return (List) vertices.getItems(); }
+  @Override
+  public Iterable<Edge<E>> edges() { return (List) edges.getItems(); }
+  @Override
+  public V replace(Vertex<V> v, V element) throws IllegalArgumentException {
+    VertexImpl<V> vi = validate(v);
+    return vi.setElement(element);
+  }
+  @Override
+  public E replace(Edge<E> e, E element) throws IllegalArgumentException {
+    EdgeImpl<E> ei = validate(e);
+    return ei.setElement(element);
+  }
+  @Override
+  public Iterable<Edge<E>> incidentEdges(Vertex<V> v) throws IllegalArgumentException {
+    VertexImpl<V> vi = validate(v);
+    return (List) vi.getIncidentEdges();
+  }
+  @Override
+  public Vertex<V>[] endVertices(Edge<E> e) throws IllegalArgumentException {
+    EdgeImpl<E> ei = validate(e);
+    return ei.getEndpoints();
+  }
+  @Override
+  public Vertex<V> opposite(Vertex<V> v, Edge<E> e) throws IllegalArgumentException {
+    validate(v); validate(e); Vertex<V>[] vertices = endVertices(e);
+    if (v == vertices[0]) return vertices[1];
+    else if (v == vertices[1]) return vertices[0];
+    else throw new IllegalArgumentException("Edge is not incident to vertex");
+  }
+  @Override
+  public boolean areAdjacent(Vertex<V> v, Vertex<V> w) throws IllegalArgumentException {
+    VertexImpl<V> vi = validate(v); VertexImpl<V> wi = validate(w);
+    List<EdgeImpl<E>> incV = vi.getIncidentEdges(); List<EdgeImpl<E>> incW = wi.getIncidentEdges();
+    List<EdgeImpl<E>> inc = incV.size() < incW.size() ? incV : incW;
+    for (EdgeImpl<E> e: inc) {
+      Vertex<V>[] endVertices = endVertices(e);
+      if (((endVertices[0] == v) && (endVertices[1] == w)) || ((endVertices[0] == w) && (endVertices[1] == v))) return true;
+    }
+    return false;
+  }
+  @Override
+  public Vertex<V> insertVertex(V element) {
+    VertexImpl<V> v = new VertexImpl<>(element);
+    Node<VertexImpl<V>> node;
+    node = vertices.insert(v);
+    v.setBackReference(node);
+    return v;
+  }
+  @Override
+  public Edge<E> insertEdge(Vertex<V> v, Vertex<V> w, E element) throws IllegalArgumentException {
+    VertexImpl<V> vi = validate(v); VertexImpl<V> wi = validate(w);
+    EdgeImpl<E> e = new EdgeImpl<>(v, w, element);
+    Node<EdgeImpl<E>> node;
+    node = edges.insert(e);
+    e.setBackReference(node);
+    node = vi.incidentList.insert(e);
+    e.backReferences[0] = node;
+    node = wi.incidentList.insert(e);
+    e.backReferences[1] = node;
+    return e;
+  }
+  @Override
+  public V removeVertex(Vertex<V> v) throws IllegalArgumentException {
+    VertexImpl<V> vi = validate(v);
+    List<EdgeImpl<E>> edges = vi.getIncidentEdges();
+    for (EdgeImpl<E> e : edges) removeEdge(e);
+    vertices.remove((Node<VertexImpl<V>>) vi.getBackReference());
+    vi.setBackReference(null);
+    return v.getElement();
+  }
+  @Override
+  public E removeEdge(Edge<E> e) throws IllegalArgumentException {
+    EdgeImpl<E> ei = validate(e);
+    Vertex<V>[] vertices = ei.getEndpoints();
+    Node<?>[] backRefs = ei.getBackReferences();
+    VertexImpl<V> v0 = (VertexImpl<V>) vertices[0];
+    v0.removeIncident(backRefs[0]);
+    VertexImpl<V> v1 = (VertexImpl<V>) vertices[1];
+    v1.removeIncident(backRefs[1]);
+    edges.remove((Node<EdgeImpl<E>>) ei.getBackReference());
+    ei.setBackReference(null);
+    return e.getElement();
+  }
+  protected VertexImpl<V> validate(Vertex<V> v) throws IllegalArgumentException {
+    VertexImpl<V> vi = (VertexImpl<V>) v;
+    if (!vi.validate(this)) throw new IllegalArgumentException("Invalid vertex");
+    return vi;
+  }
+  protected EdgeImpl<E> validate(Edge<E> e) throws IllegalArgumentException {
+    EdgeImpl<E> ei = (EdgeImpl<E>) e;
+    if (!ei.validate(this)) throw new IllegalArgumentException("Invalid edge");
+    return ei;
+  }
+  @Override
+  public String toString() {
+    StringBuilder sb = new StringBuilder();
+    for (VertexImpl<V> v : vertices.getItems()) {
+      sb.append(v.getElement() + " -> ");
+      for (EdgeImpl<E> e : v.getIncidentEdges()) {
+        Vertex<V> w = opposite(v, e);
+        sb.append("(" + w + "," + e + ") ");
+      }
+      sb.append("\n");
+    }
+    return sb.toString();
+  }
+  protected void fillUp(Map<Integer, String> objIdMap) throws IllegalStateException {
+    String listID = "v-seq";
+    Node head = vertices.getHead();
+    Node tail = vertices.getTail();
+    putInMap(head, listID + ":head", objIdMap);
+    int i = 0;
+    Node cursor = head.getNext();
+    while (cursor != tail) {
+      putInMap(cursor, listID + ":" + i, objIdMap);
+      putInMap(cursor.getItem(), cursor.getItem().getElement().toString(), objIdMap);
+      String incListID = "inc-seq";
+      VertexImpl v = (VertexImpl) cursor.getItem();
+      Node incHead = v.incidentList.getHead();
+      Node incTail = v.incidentList.getTail();
+      putInMap(incHead, incListID + ":" + i + "-head", objIdMap);
+      int j = 0;
+      Node incCursor = incHead.getNext();
+      while (incCursor != incTail) {
+        putInMap(incCursor, incListID + ":" + i + "-" + j, objIdMap);
+        incCursor = incCursor.getNext();
+        j++;
+      }
+      putInMap(incTail, incListID + ":" + i + "-tail", objIdMap);
+      cursor = cursor.getNext();
+      i++;
+    }
+    putInMap(tail, listID + ":tail", objIdMap);
+    listID = "e-seq";
+    head = edges.getHead();
+    tail = edges.getTail();
+    putInMap(head, listID + ":head", objIdMap);
+    i = 0;
+    cursor = head.getNext();
+    while (cursor != tail) {
+      putInMap(cursor, listID + ":" + i, objIdMap);
+      cursor = cursor.getNext();
+      i++;
+    }
+    putInMap(tail, listID + ":tail", objIdMap);
+  }
+  private static void putInMap(Object obj, String objId, Map<Integer, String> objIdMap) throws IllegalStateException {
+    if (objIdMap.get(obj.hashCode()) == null) objIdMap.put(obj.hashCode(), objId);
+    else throw new IllegalStateException(objId + ": exists already!");
+  }
+  class VertexImpl<V extends Comparable<V>> extends BackRefNodeItem<V> implements Vertex<V> {
+    private BackRefList<EdgeImpl<E>> incidentList;
+    protected VertexImpl(V element) { setElement(element); incidentList = new BackRefList<>(); }
+    @Override
+    public V getElement() { return super.getElement(); }
+    protected List<EdgeImpl<E>> getIncidentEdges() { return incidentList.getItems(); }
+    protected void removeIncident(Node<?> backRef) { incidentList.remove((Node) backRef); }
+    protected BackRefList<EdgeImpl<E>> getIncidentList() { return incidentList; }
+    protected boolean validate(Graph<V, E> graph) {
+      return (AdjacencyListGraph.this == graph) && (getBackReference() != null);
+    }
+  }
+  class EdgeImpl<E extends Comparable<E>> extends BackRefNodeItem<E> implements Edge<E> {
+    private Vertex<V>[] endpoints; private Node<?>[] backReferences;
+    protected EdgeImpl(Vertex<V> v, Vertex<V> w, E element) {
+      setElement(element);
+      endpoints = new Vertex[] { v, w };
+      backReferences = new Node[2];
+    }
+    @Override
+    public E getElement() { return super.getElement(); }
+    protected Vertex<V>[] getEndpoints() { return endpoints; }
+    protected Node<?>[] getBackReferences() { return backReferences; }
+    protected boolean validate(Graph<V, E> graph) {
+      return (AdjacencyListGraph.this == graph) && (getBackReference() != null);
+    }
+  }
+}
+```
+
+== Breadth First Search
+
+```java
+public class BreadthFirstSearch<V extends Comparable<V>> {
+  public enum VertexLabelBFS { UNEXPLORED, VISITED }
+  public enum EdgeLabelBFS { UNEXPLORED, DISCOVERY, CROSS }
+  protected Map<Vertex<V>, VertexLabelBFS> vertexMap;
+  protected Map<Edge, EdgeLabelBFS> edgeMap;
+  public void search(GraphEnE<V> graph) {
+    vertexMap = ((AdjacencyListGraphEnE<V>)graph).getBFSVertexMap();
+    edgeMap = ((AdjacencyListGraphEnE<V>)graph).getBFSEdgeMap();
+    for (Vertex<V> u : graph.vertices()) vertexMap.put(u, VertexLabelBFS.UNEXPLORED);
+    for (Edge e : graph.edges()) edgeMap.put(e, EdgeLabelBFS.UNEXPLORED);
+    for (Vertex<V> v : graph.vertices()) if (vertexMap.get(v) == VertexLabelBFS.UNEXPLORED) search(graph, v);
+  }
+  protected void search(GraphEnE<V> graph, Vertex<V> s) {
+    ArrayList<LinkedList<Vertex<V>>> lists = new ArrayList<>();
+    LinkedList<Vertex<V>> listI = new LinkedList<>();
+    lists.add(listI);
+    listI.add(s);
+    vertexMap.put(s, VertexLabelBFS.VISITED);
+    int i = 0;
+    while (!listI.isEmpty()) {
+      LinkedList<Vertex<V>> listIplus1 = new LinkedList<>();
+      lists.add(listIplus1);
+      for (Vertex<V> v : listI) {
+        for (Edge e : graph.incidentEdges(v)) {
+          if (edgeMap.get(e) == EdgeLabelBFS.UNEXPLORED) {
+            Vertex<V> w = graph.opposite(v, e);
+            if (vertexMap.get(w) == VertexLabelBFS.UNEXPLORED) {
+              edgeMap.put(e, EdgeLabelBFS.DISCOVERY);
+              vertexMap.put(w, VertexLabelBFS.VISITED);
+              listIplus1.add(w);
+            } else {
+              edgeMap.put(e, EdgeLabelBFS.CROSS);
+            }
+          }
+        }
+      }
+      i++;
+      listI = lists.get(i);
+    }
+  }
+}
+```
+
+== Depth First Search
+
+```java
+public class DepthFirstSearch<V extends Comparable<V>> {
+  public enum VertexLabelDFS { UNEXPLORED, VISITED }
+  public enum EdgeLabelDFS { UNEXPLORED, DISCOVERY, BACK }
+  protected Map<Vertex<V>, VertexLabelDFS> vertexMap;
+  protected Map<Edge, EdgeLabelDFS> edgeMap;
+  public void search(GraphEnE<V> graph) {
+    vertexMap = ((AdjacencyListGraphEnE<V>)graph).getDFSVertexMap();
+    edgeMap = ((AdjacencyListGraphEnE<V>)graph).getDFSEdgeMap();
+    for (Vertex<V> u : graph.vertices()) vertexMap.put(u, VertexLabelDFS.UNEXPLORED);
+    for (Edge e : graph.edges()) edgeMap.put(e, EdgeLabelDFS.UNEXPLORED);
+    for (Vertex<V> v : graph.vertices()) if (vertexMap.get(v) == VertexLabelDFS.UNEXPLORED) search(graph, v);
+  }
+  protected void search(GraphEnE<V> graph, Vertex<V> v) {
+    vertexMap.put(v, VertexLabelDFS.VISITED);
+    for (Edge e : graph.incidentEdges(v)) {
+      if (edgeMap.get(e) == EdgeLabelDFS.UNEXPLORED) {
+        Vertex<V> w = graph.opposite(v, e);
+        if (vertexMap.get(w) == VertexLabelDFS.UNEXPLORED) {
+          edgeMap.put(e, EdgeLabelDFS.DISCOVERY);
+          search(graph, w);
+        } else {
+          edgeMap.put(e, EdgeLabelDFS.BACK);
+        }
+      }
+    }
+  }
+}
+```
+
+== Directed Graph
+
+```java
+public class BackRefList<T extends BackRefNodeItem<?>> {
+  protected Node<T> header; protected Node<T> trailer; protected int size;
+  public BackRefList() {
+    header = new Node<>(null, null, null);
+    trailer = new Node<>(null, header, null);
+    header.setNext(trailer);
+  }
+  public int size() { return size; }
+  public Node<T> insert(T item) {
+    Node<T> node = null;
+    if (item instanceof EdgeImpl) node = insertBefore(trailer, item);
+    else {
+      Node<T> cursor = header.next;
+      while ((cursor != trailer) && (((Comparable) item.getElement()).compareTo(cursor.item.getElement())) > 0)
+        cursor = cursor.next;
+      node = insertBefore(cursor, item);
+    }
+    return node;
+  }
+  public Node<T> insert(EdgeImpl ei, VertexImpl vi) {
+    Comparable oppositeElement;
+    if (ei.getEndpoints()[0] == vi) oppositeElement = ei.getEndpoints()[1].getElement();
+    else oppositeElement = ei.getEndpoints()[0].getElement();
+    Node<T> cursor = header.next;
+    while (cursor != trailer) {
+      EdgeImpl cursorEdge = (EdgeImpl)cursor.item;
+      Comparable cursorElement;
+      if (cursorEdge.getEndpoints()[0] == vi) cursorElement = cursorEdge.getEndpoints()[1].getElement();
+      else cursorElement = cursorEdge.getEndpoints()[0].getElement();
+      if (oppositeElement.compareTo(cursorElement) > 0) cursor = cursor.next;
+      else break;
+    }
+    return insertBefore(cursor, (T)ei);
+  }
+  protected Node<T> insertBefore(Node<T> node, T item) {
+    Node<T> prev = node.prev;
+    Node<T> newNode = new Node<>(item, prev, node);
+    node.prev = newNode;
+    prev.next = newNode;
+    size++;
+    return newNode;
+  }
+  public T remove(Node<T> incNode) {
+    incNode.prev.next = incNode.next;
+    incNode.next.prev = incNode.prev;
+    incNode.setNext(null);
+    incNode.setPrev(null);
+    size--;
+    return incNode.getItem();
+  }
+  protected List<T> getItems() {
+    List<T> list = new LinkedList<>();
+    Node<T> cursor = header.next;
+    while (cursor != trailer) {
+      list.add(cursor.item);
+      cursor = cursor.next;
+    }
+    return list;
+  }
+  protected void printDiagnostic(String prefix, Map<Integer, String> objIdMap) {
+    header.printDiagnostic(prefix, objIdMap);
+    Node<T> cursor = header.next;
+    while (cursor != trailer) {
+      cursor.printDiagnostic(prefix, objIdMap);
+      cursor = cursor.next;
+    }
+    trailer.printDiagnostic(prefix, objIdMap);
+  }
+}
+abstract class BackRefNodeItem<T extends Comparable<T>> implements Item<T> {
+  protected T element;
+  protected Node<?> backReference;
+  protected void setBackReference(Node<?> node) { backReference = node; }
+  @Override
+  public T getElement() { return element; }
+  @Override
+  public String toString() { return element.toString(); }
+}
+class Node<T extends BackRefNodeItem<?>> {
+  protected T item; protected Node<T> prev, next;
+  protected Node(T item, Node<T> prev, Node<T> next) { this.item = item; this.prev = prev; this.next = next; }
+  protected void setItem(T item) { this.item = item; }
+  protected T getItem() { return item; }
+  protected void setNext(Node<T> next) { this.next = next; }
+  protected Node<T> getNext() { return next; }
+  protected void setPrev(Node<T> prev) { this.prev = prev; }
+  protected Node<T> getPrev() { return prev; }
+}
+public interface Digraph<V extends Comparable<V>> {
+  int numVertices();
+  int numEdges();
+  Iterable<Vertex<V>> vertices();
+  Iterable<Edge> edges();
+  V replace(Vertex<V> v, V element) throws IllegalArgumentException;
+  Iterable<Edge> outgoingEdges(Vertex<V> v) throws IllegalArgumentException;
+  Iterable<Edge> incomingEdges(Vertex<V> v) throws IllegalArgumentException;
+  Vertex<V>[] endVertices(Edge e) throws IllegalArgumentException;
+  Vertex<V> opposite(Vertex<V> v, Edge e) throws IllegalArgumentException;
+  boolean areAdjacent(Vertex<V> origin, Vertex<V> destination) throws IllegalArgumentException;
+  Vertex<V> insertVertex(V element);
+  Edge insertEdge(Vertex<V> origin, Vertex<V> destination) throws IllegalArgumentException;
+  V removeVertex(Vertex<V> v) throws IllegalArgumentException;
+  void removeEdge(Edge e) throws IllegalArgumentException;
+}
+public class AdjacencyListDigraph<V extends Comparable<V>> implements Digraph<V> {
+  private BackRefList<VertexImpl<V>> vertices; private BackRefList<EdgeImpl<String>> edges;
+  public AdjacencyListDigraph() { vertices = new BackRefList<>(); edges = new BackRefList<>(); }
+  @Override
+  public int numVertices() { return vertices.size(); }
+  @Override
+  public int numEdges() { return edges.size(); }
+  @Override
+  public Iterable<Vertex<V>> vertices() { return (List) vertices.getItems(); }
+  @Override
+  public Iterable<Edge> edges() { return (List) edges.getItems(); }
+  @Override
+  public V replace(Vertex<V> v, V element) throws IllegalArgumentException {
+    VertexImpl<V> vi = validate(v);
+    return vi.setElement(element);
+  }
+  @Override
+  public Iterable<Edge> outgoingEdges(Vertex<V> v) throws IllegalArgumentException {
+    VertexImpl<V> vi = validate(v);
+    return (List) vi.getOutgoingEdges();
+  }
+  @Override
+  public Iterable<Edge> incomingEdges(Vertex<V> v) throws IllegalArgumentException {
+    VertexImpl<V> vi = validate(v);
+    return (List) vi.getIncomingEdges();
+  }
+  @Override
+  public Vertex<V>[] endVertices(Edge e) throws IllegalArgumentException {
+    EdgeImpl<String> ei = validate(e);
+    return ei.getEndpoints();
+  }
+  @Override
+  public Vertex<V> opposite(Vertex<V> v, Edge e) throws IllegalArgumentException {
+    validate(v); validate(e); Vertex<V>[] vertices = endVertices(e);
+    if (v == vertices[0]) return vertices[1];
+    else if (v == vertices[1]) return vertices[0];
+    else throw new IllegalArgumentException("Edge e is not incident to vertex v");
+  }
+  @Override
+  public boolean areAdjacent(Vertex<V> origin, Vertex<V> destination) throws IllegalArgumentException {
+    VertexImpl<V> org = validate(origin);
+    validate(destination);
+    for (EdgeImpl<String> e : org.getOutgoingEdges()) {
+      Vertex<V>[] endVertices = endVertices(e);
+      if ((endVertices[0] == origin) && (endVertices[1] == destination)) return true;
+    }
+    return false;
+  }
+  @Override
+  public Vertex<V> insertVertex(V element) {
+    VertexImpl<V> v = new VertexImpl<>(element);
+    Node<VertexImpl<V>> node;
+    node = vertices.insert(v);
+    v.backReference = node;
+    return v;
+  }
+  @Override
+  public Edge insertEdge(Vertex<V> origin, Vertex<V> destination) throws IllegalArgumentException {
+    VertexImpl<V> org = validate(origin);
+    VertexImpl<V> dst = validate(destination);
+    EdgeImpl<String> e = new EdgeImpl<>(origin, destination, null);
+    Node<EdgeImpl<String>> node;
+    node = edges.insert(e);
+    e.backReference = node;
+    node = org.outgoingList.insert(e, org);
+    e.backReferences[0] = node;
+    node = dst.incomingList.insert(e, dst);
+    e.backReferences[1] = node;
+    return e;
+  }
+  @Override
+  public V removeVertex(Vertex<V> v) throws IllegalArgumentException {
+    VertexImpl<V> vi = validate(v);
+    List<EdgeImpl<String>> edges = vi.getOutgoingEdges();
+    for (EdgeImpl<String> e : edges) removeEdge(e);
+    vertices.remove(vi.getBackReference());
+    vi.backReference = null;
+    vi.setBackReference(null);
+    return v.getElement();
+  }
+  @Override
+  public void removeEdge(Edge e) throws IllegalArgumentException {
+    EdgeImpl<String> ei = validate(e);
+    Vertex<V>[] vertices = ei.getEndpoints();
+    Node<?>[] backRefs = ei.getBackReferences();
+    VertexImpl<V> source = (VertexImpl<V>) vertices[0];
+    source.removeOutgoing(backRefs[0]);
+    VertexImpl<V> destination = (VertexImpl<V>) vertices[1];
+    destination.removeIncoming(backRefs[1]);
+    edges.remove((Node<EdgeImpl<String>>) ei.backReference);
+    ei.setBackReference(null); // mark edge as <defunct>
+  }
+  protected VertexImpl<V> validate(Vertex<V> v) throws IllegalArgumentException {
+    VertexImpl<V> vi = (VertexImpl<V>) v;
+    if (!vi.validate(this)) throw new IllegalArgumentException("Invalid vertex");
+    return vi;
+  }
+  protected EdgeImpl<String> validate(Edge e) throws IllegalArgumentException {
+    EdgeImpl<String> ei = (EdgeImpl<String>) e;
+    if (!ei.validate(this)) throw new IllegalArgumentException("Invalid edge");
+    return ei;
+  }
+  public Map<Vertex<V>, DirectedDFS.VertexLabel> getVertexMap() { return new LinkedHashMap<>(); }
+  public Map<Edge, DirectedDFS.EdgeLabel> getEdgeMap() { return new LinkedHashMap<>(); }
+  protected void fillUp(Map<Integer, String> objIdMap) throws IllegalStateException {
+    String listID = "v-seq";
+    Node header = vertices.header;
+    Node trailer = vertices.trailer;
+    putInMap(header, listID + ":head", objIdMap);
+    int i = 0;
+    Node cursor = header.next;
+    while (cursor != trailer) {
+      putInMap(cursor, listID + ":" + i, objIdMap);
+      putInMap(cursor.item, cursor.item.getElement().toString(), objIdMap);
+      String incListID = "inc-seq";
+      VertexImpl v = (VertexImpl) cursor.item;
+      Node incHeader = v.outgoingList.header;
+      Node incTrailer = v.outgoingList.trailer;
+      putInMap(incHeader, incListID + ":" + i + "-head", objIdMap);
+      int j = 0;
+      Node incCursor = incHeader.next;
+      while (incCursor != incTrailer) {
+        putInMap(incCursor, incListID + ":" + i + "-" + j, objIdMap);
+        incCursor = incCursor.next;
+        j++;
+      }
+      putInMap(incTrailer, incListID + ":" + i + "-tail", objIdMap);
+      cursor = cursor.next;
+      i++;
+    }
+    putInMap(trailer, listID + ":tail", objIdMap);
+
+    listID = "q-seq";
+    header = edges.header;
+    trailer = edges.trailer;
+    putInMap(header, listID + ":head", objIdMap);
+    i = 0;
+    cursor = header.next;
+    while (cursor != trailer) {
+      putInMap(cursor, listID + ":" + i, objIdMap);
+      cursor = cursor.next;
+      i++;
+    }
+    putInMap(trailer, listID + ":tail", objIdMap);
+  }
+  private static void putInMap(Object obj, String objId, Map<Integer, String> objIdMap) throws IllegalStateException {
+    if (objIdMap.get(obj.hashCode()) == null) objIdMap.put(obj.hashCode(), objId);
+    else throw new IllegalStateException(objId + ": exists already!");
+  }
+  class VertexImpl<V extends Comparable<V>> extends BackRefNodeItem<V> implements Vertex<V> {
+    private BackRefList<EdgeImpl<String>> outgoingList;
+    private BackRefList<EdgeImpl<String>> incomingList;
+    protected VertexImpl(V element) {
+      this.element = element;
+      outgoingList = new BackRefList<>();
+      incomingList = new BackRefList<>();
+    }
+    @Override
+    public V getElement() { return element; }
+    protected V setElement(V element) { V old = this.element; this.element = element; return old; }
+    protected Node<VertexImpl<V>> getBackReference() { return (Node<VertexImpl<V>>) backReference; }
+    protected List<EdgeImpl<String>> getOutgoingEdges() { return outgoingList.getItems(); }
+    protected List<EdgeImpl<String>> getIncomingEdges() { return incomingList.getItems(); }
+    protected void removeOutgoing(Node<?> backRef) { outgoingList.remove((Node) backRef); }
+    protected void removeIncoming(Node<?> backRef) { incomingList.remove((Node) backRef); }
+    public BackRefList<EdgeImpl<String>> getOutgoingList() { return outgoingList; }
+    public BackRefList<EdgeImpl<String>> getIncomingList() { return incomingList; }
+    protected boolean validate(Digraph<V> graph) {
+      return (AdjacencyListDigraph.this == graph) && (backReference != null);
+    }
+  }
+  class EdgeImpl<E extends String> extends BackRefNodeItem<String> implements Edge {
+    private Vertex<V>[] endpoints; private Node<?>[] backReferences;
+    protected EdgeImpl(Vertex<V> v, Vertex<V> w, E element) {
+      this.element = element;
+      endpoints = new Vertex[] { v, w };
+      backReferences = new Node[2];
+    }
+    @Override
+    public E getElement() { return null; }
+    Vertex<V>[] getEndpoints() { return endpoints; }
+    Node<?>[] getBackReferences() { return backReferences; }
+    protected boolean validate(Digraph<V> graph) {
+      return (AdjacencyListDigraph.this == graph) && (backReference != null);
+    }
+    @Override
+    public String toString() {
+      if (element == null) return endpoints[0].getElement() + "-" + endpoints[1].getElement();
+      return element.toString();
+    }
+  }
+}
+```
+
+== Directed DFS
+
+```java
+public class DirectedDFS<V extends Comparable<V>> {
+  public enum VertexLabel { UNEXPLORED, VISITED }
+  public enum EdgeLabel { UNEXPLORED, DISCOVERY, BACK, FORWARD, CROSS }
+  protected Map<Vertex<V>, VertexLabel> vertexMap;
+  protected Map<Edge, EdgeLabel> edgeMap;
+  protected Map<Vertex<V>, Vertex<V>> parentMap = new LinkedHashMap<>();
+  protected final static int INDENT = 21;
+  public void search(Digraph<V> graph) {
+    vertexMap = ((AdjacencyListDigraph<V>)graph).getVertexMap();
+    edgeMap = ((AdjacencyListDigraph<V>)graph).getEdgeMap();
+    for (Vertex<V> u : graph.vertices()) vertexMap.put(u, VertexLabel.UNEXPLORED);
+    for (Edge e : graph.edges()) edgeMap.put(e, EdgeLabel.UNEXPLORED);
+    for (Vertex<V> v : graph.vertices()) if (vertexMap.get(v) == VertexLabel.UNEXPLORED) search(graph, v);
+  }
+  protected void search(Digraph<V> graph, Vertex<V> v) {
+    vertexMap.put(v, VertexLabel.VISITED);
+    for (Edge e : graph.outgoingEdges(v)) {
+      if (edgeMap.get(e) == EdgeLabel.UNEXPLORED) {
+        Vertex<V> w = graph.opposite(v, e);
+        if (vertexMap.get(w) == VertexLabel.UNEXPLORED) {
+          edgeMap.put(e, EdgeLabel.DISCOVERY);
+          parentMap.put(w, v);
+          search(graph, w);
+        } else {
+          EdgeLabel edgeLabel = identifyKindOfEdge(v, w);
+          edgeMap.put(e, edgeLabel);
+        }
+      }
+    }
+  }
+  protected EdgeLabel identifyKindOfEdge(Vertex<V> current, Vertex<V> opposite) {
+    if (isAncestor(opposite, current)) return EdgeLabel.BACK;
+    else if (isAncestor(current, opposite)) return EdgeLabel.FORWARD;
+    else return EdgeLabel.CROSS;
+  }
+  protected boolean isAncestor(Vertex<V> upperVertex, Vertex<V> lowerVertex) {
+    for (Vertex<V> v = lowerVertex; v != null; v = parentMap.get(v)) if (v == upperVertex) return true;
+    return false;
+  }
+}
+```
+
+== Adaptable Priority Queue
+
+```java
+public class PriorityQueue<K extends Comparable<? super K>, V> {
+  protected PQEntry<K, V>[] heapArray;
+  protected int last = 0;
+  public static class PQEntry<K extends Comparable<? super K>, V> implements Entry<K, V>, Comparable<PQEntry<K, V>> {
+    protected K key; protected V value;
+    protected PQEntry(K key, V value) { this.key = key; this.value = value; }
+    @Override
+    public K getKey() { return key; }
+    @Override
+    public V getValue() { return value; }
+    @Override
+    public int compareTo(PQEntry<K, V> other) { return this.key.compareTo(other.key); }
+    @Override
+    public String toString() { return "("+key+","+value+")"; }
+  }
+  public PriorityQueue(int maxSize) { heapArray = new PQEntry[maxSize + 1]; }
+  public Entry<K, V> insert(K key, V value) throws FullPriorityQueueException {
+    if (last == heapArray.length-1) throw new FullPriorityQueueException();
+    last++;
+    PQEntry<K, V> e = newEntry(key, value);
+    heapArray[last] = e;
+    upheap(last);
+    return e;
+  }
+  public Entry<K, V> min() {
+    if (last == 0) return null;
+    return heapArray[1];
+  }
+  public Entry<K, V> removeMin() {
+    if (last == 0) return null;
+    PQEntry<K, V> result = heapArray[1];
+    heapArray[1] = heapArray[last];
+    heapArray[last] = null;
+    last--;
+    downheap(1);
+    return result;
+  }
+  protected void upheap(int currentIndex) {
+    if (currentIndex == 1) return;
+    int parent = currentIndex / 2;
+    if (heapArray[parent].compareTo(heapArray[currentIndex]) > 0) {
+      swap(parent, currentIndex);
+      upheap(parent);
+    }
+  }
+  protected void downheap(int currentIndex) {
+    int leftChildIndex = currentIndex * 2;
+    int rightChildIndex = leftChildIndex + 1;
+    boolean leftChildIsSmaller  = checkForPotentialSwap(currentIndex, leftChildIndex);
+    boolean rightChildIsSmaller = checkForPotentialSwap(currentIndex, rightChildIndex);
+    if (leftChildIsSmaller && rightChildIsSmaller) {
+      if (heapArray[leftChildIndex].compareTo(heapArray[rightChildIndex]) <= 0) swapAndDownheap(currentIndex, leftChildIndex);
+      else swapAndDownheap(currentIndex, rightChildIndex);
+
+    } else if (leftChildIsSmaller) swapAndDownheap(currentIndex, leftChildIndex);
+    else if (rightChildIsSmaller) swapAndDownheap(currentIndex, rightChildIndex);
+  }
+  protected boolean checkForPotentialSwap(int parent, int child) {
+    return (child <= last) && (heapArray[child] != null) && (heapArray[parent].compareTo(heapArray[child]) > 0);
+  }
+  protected void swapAndDownheap(int parent, int child) { swap(parent, child); downheap(child); }
+  protected void swap(int parentIndex, int childIndex) {
+      PQEntry<K, V> tmp = heapArray[parentIndex];
+      heapArray[parentIndex] = heapArray[childIndex];
+      heapArray[childIndex] = tmp;
+  }
+  protected PQEntry<K, V> newEntry(K key, V value) { return new PQEntry<>(key, value); }
+  public boolean isEmpty() { return size() == 0; }
+  public int size() { return last; }
+}
+public class AdaptablePriorityQueue<K extends Comparable<? super K>, V> extends PriorityQueue<K, V> {
+  public static class APQEntry<K extends Comparable<? super K>, V> extends PriorityQueue.PQEntry<K, V> {
+    protected int index;
+    protected APQEntry(K key, V value, int index) { super(key, value); this.index = index; }
+    void setKey(K key) { super.key = key; }
+    void setValue(V value) { super.value = value; }
+  }
+  public AdaptablePriorityQueue(int maxSize) { super(maxSize); }
+  @Override
+  public Entry<K, V> insert(K key, V value) throws FullPriorityQueueException { return super.insert(key, value); }
+  public K replaceKey(Entry<K, V> entry, K newKey) throws InvalidEntryException {
+    APQEntry<K, V> apqEntry = verifyEntry(entry);
+    K oldKey = apqEntry.getKey();
+    apqEntry.setKey(newKey);
+    adjustHeapOrder(apqEntry);
+    return oldKey;
+  }
+  public V replaceValue(Entry<K, V> entry, V newValue) throws InvalidEntryException {
+    APQEntry<K, V> apqEntry = verifyEntry(entry);
+    V oldValue = apqEntry.getValue();
+    apqEntry.setValue(newValue);
+    return oldValue;
+  }
+  @Override
+  public Entry<K, V> removeMin() {
+    APQEntry<K, V> resultApqEntry = (APQEntry<K, V>) super.removeMin();
+    if (resultApqEntry != null) {
+      resultApqEntry.index = -1;
+      if (heapArray[1] != null) ((APQEntry<K, V>) heapArray[1]).index = 1;
+    }
+    return resultApqEntry;
+  }
+  public Entry<K, V> remove(Entry<K, V> entry) throws InvalidEntryException {
+    APQEntry<K, V> apqEntry = verifyEntry(entry);
+    int index = apqEntry.index;
+    heapArray[index] = heapArray[last];
+    ((APQEntry<K, V>) heapArray[index]).index = index;
+    heapArray[last] = null;
+    last--;
+    adjustHeapOrder(apqEntry);
+    apqEntry.index = -1;
+    return apqEntry;
+  }
+  private APQEntry<K, V> verifyEntry(Entry<K, V> entry) throws InvalidEntryException {
+    if (!(entry instanceof APQEntry)) throw new InvalidEntryException("This is not AdaptablePriorityQueue-Entry!");
+    APQEntry<K, V> apqEntry = (APQEntry<K, V>) entry;
+    if (apqEntry.index == -1) throw new InvalidEntryException("This Entry is not part of the Priority-Queue!");
+    return apqEntry;
+  }
+  private void adjustHeapOrder(APQEntry<K, V> apqEntry) {
+    int index = apqEntry.index;
+    int parentIndex = index / 2;
+    if ((parentIndex > 0) && (heapArray[parentIndex].compareTo(apqEntry) > 0)) upheap(index);
+    else downheap(index);
+  }
+  @Override
+  protected void swap(int parentIndex, int childIndex) {
+    super.swap(parentIndex, childIndex);
+    ((APQEntry<K, V>) heapArray[parentIndex]).index = parentIndex;
+    ((APQEntry<K, V>) heapArray[childIndex]).index = childIndex;
+  }
+  @Override
+  protected PQEntry<K, V> newEntry(K key, V value) { return new APQEntry<>(key, value, last); }
+}
+```
+
+== Dijkstra
+
+```java
+public class Dijkstra<V extends Comparable<V>> {
+  public Map<Vertex<V>, Integer> distances = getDistanceMap();
+  private Map<Vertex<V>, Entry<Integer, Vertex<V>>> locators = getLocatorMap();
+  private Map<Vertex<V>, Edge<Integer>> parents = getParentMap();
+  private AdaptablePriorityQueue<Integer, Vertex<V>> apq;
+  private Graph<V, Integer> theGraph;
+  public void distances(Graph<V, Integer> graph, Vertex<V> s) throws FullPriorityQueueException, InvalidEntryException {
+    theGraph = graph;
+    apq = getAdaptablePriorityQueue(graph);
+    for (Vertex<V> v : graph.vertices()) {
+      if (v == s) distances.put(v, 0);
+      else distances.put(v, Integer.MAX_VALUE);
+      Entry<Integer, Vertex<V>> l = apq.insert(distances.get(v), v);
+      locators.put(v, l);
+      parents.put(v, null);
+    }
+    while (!apq.isEmpty()) {
+      Vertex<V> u = apq.removeMin().getValue();
+      for (Edge<Integer> e : graph.incidentEdges(u)) {
+        Vertex<V> z = graph.opposite(u, e);
+        int r = distances.get(u) + e.getElement();
+        if (r < distances.get(z)) {
+          distances.put(z, r);
+          parents.put(z, e);
+          apq.replaceKey(locators.get(z), r);
+        }
+      }
+    }
+  }
+  public Graph<V, Integer> getGraph() { return new AdjacencyListGraph<>(); }
+  protected AdaptablePriorityQueue<Integer, Vertex<V>> getAdaptablePriorityQueue( Graph<V, Integer> graph) {
+    return new AdaptablePriorityQueue<>(graph.numVertices());
+  }
+  protected Map<Vertex<V>, Integer> getDistanceMap() { return new LinkedHashMap<>(); }
+  protected Map<Vertex<V>, Entry<Integer, Vertex<V>>> getLocatorMap() { return new LinkedHashMap<>(); }
+  protected Map<Vertex<V>, Edge<Integer>> getParentMap() { return new LinkedHashMap<>(); }
+}
+```
