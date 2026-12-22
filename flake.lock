@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794473248,
-        "narHash": "sha256-6bN5XYojKHpzbk6WTpTnNCk6lw8DT9R83gqeI9pvvVs=",
+        "lastModified": 1797858831,
+        "narHash": "sha256-iJXNsqzA3HslUBeF3WmV7hNsEtS2o8MOynV2NofRHXI=",
         "owner": "omega-800",
         "repo": "cntopo-typ",
-        "rev": "75ad53065e90c57c13cbb93177d19abd3b7be787",
+        "rev": "47f2fbc64cf4f961d138b5cb4645a3c22596639e",
         "type": "github"
       },
       "original": {

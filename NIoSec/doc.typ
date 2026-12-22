@@ -304,56 +304,64 @@ window)
 
 == Protocols
 
-#todo[W2 S18]
-
 #{
   let edge = edge.with(marks: "-|>")
+  let node = node.with(width: 10.5em)
   diagram(
-    node(name: <secc>, (2, 0), [Secure Channel]),
-    node(name: <conf>, (1, 1), [Confidentiality]),
-    node(name: <auth>, (3, 1), [Authenticity]),
-    node(name: <encr>, (1, 2), [Encryption]),
-    node(name: <maut>, (2.5, 2), [Message\ Authentication]),
-    node(name: <digs>, (3.5, 2), [Digital\ Signatures]),
-    node(name: <symc>, (0.5, 3), [Symmetric Ciphers]),
-    node(name: <asym>, (1.5, 3), [Asymmetric Ciphers]),
-    node(name: <bloc>, (0, 4), [Block Ciphers]),
-    node(name: <strm>, (1, 4), [Stream Ciphers]),
-    node(name: <hash>, (3, 4), [Hash Functions]),
-    node(name: <nonc>, (1.5, 5), [Nonces/IV]),
-    node(name: <keys>, (2.5, 5), [Keys]),
-    node(name: <kexm>, (3.5, 5), [Key Exchange / KEM]),
-    node(name: <prfp>, (0, 5), [PRF/PRP]),
-    node(name: <rand>, (0, 6), [Source of Randomness]),
-    node(name: <prng>, (1, 6), [cPRNGs]),
+    spacing: (2em, 1.5em),
 
-    edge(<conf>, <secc>),
-    edge(<auth>, <secc>),
-    edge(<encr>, <conf>),
-    edge(<symc>, <encr>),
-    edge(<asym>, <encr>),
-    edge(<asym>, <maut>),
-    edge(<bloc>, <symc>),
-    edge(<strm>, <symc>),
-    edge(<maut>, <auth>),
-    edge(<digs>, <auth>),
-    edge(<hash>, <maut>),
-    edge(<hash>, <digs>),
-    edge(<nonc>, <bloc>),
-    edge(<nonc>, <strm>),
-    edge(<nonc>, <asym>),
-    edge(<nonc>, <maut>),
-    edge(<nonc>, <digs>),
-    edge(<keys>, <bloc>),
-    edge(<keys>, <strm>),
-    edge(<keys>, <asym>),
-    edge(<keys>, <digs>),
-    edge(<kexm>, <keys>),
-    edge(<prng>, <keys>),
-    edge(<prng>, <nonc>),
-    edge(<prng>, <kexm>),
-    edge(<prfp>, <prng>),
-    edge(<rand>, <prng>),
+    node(name: <secc>, (2, 0), [Secure Channel], fill: colors-l.purple),
+    node(name: <conf>, (1, 1), [Confidentiality], fill: colors-l.green),
+    node(name: <auth>, (3, 1), [Authenticity], fill: colors-l.darkblue),
+    node(name: <encr>, (1, 2), [Encryption], fill: colors-l.green),
+    node(name: <maut>, (2.5, 2), [Msg Authentication], fill: colors-l.darkblue),
+    node(name: <digs>, (3.5, 2), [Digital Signatures], fill: colors-l.darkblue),
+    node(name: <symc>, (0.5, 3), [Symmetric Ciphers], fill: colors-l.green),
+    node(name: <asym>, (1.5, 3), [Asymmetric Ciphers], fill: colors-l.green),
+    node(name: <bloc>, (0.5, 4), [Block Ciphers], fill: colors-l.green),
+    node(name: <strm>, (1.5, 4), [Stream Ciphers], fill: colors-l.green),
+    node(name: <hash>, (3.5, 3), [Hash Functions], fill: colors-l.blue),
+    node(name: <nonc>, (1.5, 5), [Nonces / IV], fill: colors-l.yellow),
+    node(name: <keys>, (3.5, 5), [Keys], fill: colors-l.red),
+    node(name: <kexm>, (3.5, 6), [KEX / KEM], fill: colors-l.red),
+    node(name: <prfp>, (0.5, 5), [PRF / PRP], fill: colors-l.orange),
+    node(name: <rand>, (0.5, 6), [Randomness Source], fill: colors-l.orange),
+    node(name: <prng>, (1.5, 6), [cPRNGs], fill: colors-l.orange),
+
+    edge(<conf>, <secc>, stroke: colors.green),
+    edge(<auth>, <secc>, stroke: colors.darkblue),
+    edge(<encr>, <conf>, stroke: colors.green),
+    edge(<symc>, <encr>, stroke: colors.green),
+    edge(<asym>, <encr>, stroke: colors.green),
+    edge(<asym>, <maut>, stroke: colors.green),
+    edge(<bloc>, <symc>, stroke: colors.green),
+    edge(<strm>, <symc>, stroke: colors.green),
+    edge(<maut>, <auth>, stroke: colors.darkblue),
+    edge(<digs>, <auth>, stroke: colors.darkblue),
+    edge(<hash>, <maut>, stroke: colors.blue),
+    edge(<hash>, <digs>, stroke: colors.blue),
+    edge(<nonc>, <bloc>, stroke: colors.yellow),
+    edge(<nonc>, <strm>, stroke: colors.yellow),
+    edge(<nonc>, (2.5, 5), (2.5, 4), <asym>, stroke: colors.yellow),
+    edge(<nonc>, (2.5, 5), <maut>, stroke: colors.yellow),
+    edge(<nonc>, (2.5, 5), (2.5, 3), <digs>, stroke: colors.yellow),
+    edge(<keys>, (3.5, 4.5), (0.5, 4.5), <bloc>, stroke: colors.red),
+    edge(<keys>, (3.5, 4.5), (2.5, 4.5), <strm>, stroke: colors.red),
+    edge(<keys>, (3.5, 4.5), (2, 3), <asym>, stroke: colors.red),
+    edge(
+      <keys>,
+      (3.5, 4.5),
+      (4.25, 4.5),
+      (4.25, 2),
+      <digs>,
+      stroke: colors.red,
+    ),
+    edge(<kexm>, <keys>, stroke: colors.red),
+    edge(<prng>, <keys>, stroke: colors.orange),
+    edge(<prng>, <nonc>, stroke: colors.orange),
+    edge(<prng>, <kexm>, stroke: colors.orange),
+    edge(<prfp>, <prng>, stroke: colors.orange),
+    edge(<rand>, <prng>, stroke: colors.orange),
   )
 }
 
@@ -852,7 +860,8 @@ The IP header is not protected. Protocol Field in the IP header: 0x34
   ))
 }
 
-#todo[W4 S14]
+The ESP-Header contains the Security Parameters Index (SPI) as well as a
+Sequence Number for replay protection like in AH.
 
 == Modes of Operation
 
@@ -1198,7 +1207,7 @@ key exchange (ephemeral key).
   edge((1, 1), "->"),
   node((-1, 0), stroke: none, $N_i | N_r$),
   edge((0, 0), "->"),
-  node((0, -1), stroke: none, $g^(i r)$),
+  node((0, -1), stroke: none, $g^(i r)$, name: <a>),
   edge("->"),
   node((0, 0), shape: fletcher.shapes.trapezium.with(dir: bottom), [PRF]),
   edge("->", label: "SKEYSEED", corner: left, label-pos: .3),
@@ -1235,21 +1244,53 @@ key exchange (ephemeral key).
       )
     $,
   ),
-  node((3, -1), stroke: none, $g^(i r) | N_i | N_r$),
+  node((3, -1), stroke: none, $g^(i r) | N_i | N_r$, name: <b>),
   edge("->"),
   node((3, 0), shape: fletcher.shapes.trapezium.with(dir: bottom), [PRF+]),
   edge("->"),
   node((3, 1), stroke: none, [KEYMAT]),
-  node((4, -1), stroke: none, $g^(i r) | N_i | N_r$),
+  node((4, -1), stroke: none, $g^(i r) | N_i | N_r$, name: <c>),
   edge("->"),
   node((4, 0), shape: fletcher.shapes.trapezium.with(dir: bottom), [PRF+]),
   edge("->"),
   node((4, 1), stroke: none, [SKEYSEED]),
   edge((-.5, 2), (-.5, 2.5), (2.5, 2.5), (2.5, 0), (3, 0), "->"),
   edge((-.5, 2), (-.5, 2.5), (3.65, 2.5), (3.65, 0), (4, 0), "->"),
+
+  node((-.5, -3), width: 1pt, stroke: none, box(
+    width: 8em,
+    height: 2em,
+    fill: colors.bg,
+    text(.75em)[DH key computed from INIT DH shares],
+  )),
+  edge(<a>),
+
+  node((1, -3), width: 1pt, stroke: none, box(
+    width: 8em,
+    height: 2em,
+    fill: colors.bg,
+    text(.75em)[Optional DH key from\ CREATE_CHILD_SA],
+  )),
+  edge(<b>),
+
+  node((3.5, -3), width: 1pt, stroke: none, box(
+    width: 8em,
+    height: 2em,
+    fill: colors.bg,
+    text(.75em)[From INIT or later\ CREATE_CHILD_SA],
+  )),
+  edge(<b>, shift: .3),
+
+  node((5, -3), width: 1pt, stroke: none, box(
+    width: 8em,
+    height: 2em,
+    fill: colors.bg,
+    text(.75em)[Freshness from\ CREATE_CHILD_SA],
+  )),
+  edge(<c>, corner: right),
 )
 
-#todo[W4 S36]
+An alternative to Re-Keying is just re-doing the Init/Auth sequence.
 
 === Algorithms
 
@@ -1689,33 +1730,31 @@ the CA system with reliance on the security provided by DNSSEC. It defines a new
 DNS record type, TLSA, that can be used for a secure method of authenticating
 SSL/TLS certificates.
 
-#todo[
-  The TLSA RRs used by DANE store hashes of entire certificates or the public
-  key (subject- PublicKeyInfo) or their complete encoding. There are four ways
-  of establishing trust in the server certificate, which were given new acronyms
-  with #rfc(7218):
-  - A CA certificate is referenced which must appear in the normally verified
-    chain of trust ("CA constraint" or PKIX-TA).
-  - Reference the end entity certificate of the server whose chain of trust is
-    otherwise normally verified ("service certificate constraint" or PKIX-EE).
-  - The trust anchor (CA) is referenced, which does not have to be known to the
-    client beforehand - this also works for self-signed CAs ("trust anchor
-    assertion" or DANE-TA).
-  - You reference the certificate of the server whose trust chain is not
-    checked. This works with self-signed certificates ("domain-issued
-    certificate" or DANE-EE). The names in the certificate do not even have to
-    match the host name.
+The TLSA RRs used by DANE store hashes of entire certificates or the public
+key (subject- PublicKeyInfo) or their complete encoding. There are four ways
+of establishing trust in the server certificate, which were given new acronyms
+with #rfc(7218):
+- A CA certificate is referenced which must appear in the normally verified
+  chain of trust ("CA constraint" or PKIX-TA).
+- Reference the end entity certificate of the server whose chain of trust is
+  otherwise normally verified ("service certificate constraint" or PKIX-EE).
+- The trust anchor (CA) is referenced, which does not have to be known to the
+  client beforehand - this also works for self-signed CAs ("trust anchor
+  assertion" or DANE-TA).
+- You reference the certificate of the server whose trust chain is not
+  checked. This works with self-signed certificates ("domain-issued
+  certificate" or DANE-EE). The names in the certificate do not even have to
+  match the host name.
 
-  Since this in combination with the type of reference (certificate or PK) and
-  the data to be transmitted (complete, SHA-256 or SHA-512 hash) results in 24
-  possible configurations, only certain combinations were recommended for use by
-  #rfc(7671). This should simplify the implementation of clients and deployment
-  as well.
+Since this in combination with the type of reference (certificate or PK) and
+the data to be transmitted (complete, SHA-256 or SHA-512 hash) results in 24
+possible configurations, only certain combinations were recommended for use by
+#rfc(7671). This should simplify the implementation of clients and deployment
+as well.
 
-  A client locates TLSA RRs by the name `_<port>._<proto>.<domain>`, where
-  `<proto>` is the transport protocol (tcp, udp, etc.) and `<port>` represents
-  the port used (e.g. 443 for HTTPS).
-]
+A client locates TLSA RRs by the name `_<port>._<proto>.<domain>`, where
+`<proto>` is the transport protocol (tcp, udp, etc.) and `<port>` represents
+the port used (e.g. 443 for HTTPS).
 
 #frame(
   (
@@ -1750,7 +1789,171 @@ SSL/TLS certificates.
   ),
 )
 
-#todo[W5 S42..46]
+=== Verifying Server and CA Certificates
+
+#let certnode = (..args, label: none) => node(
+  ..args,
+  shape: cert.with(label: label),
+  width: 2em,
+  height: 2em,
+)
+#{
+  let node = node.with(width: 10em)
+  align(center, diagram(
+    spacing: (3em, 2em),
+    node((1, 1.5), [OR], stroke: none, width: 2em),
+    node((2, 0), stroke: none, [DNS Server\ example.com]),
+    dkeynode((.8, 0), label: [private key]),
+    node((0, 0), stroke: none, [TLS Server\ www.example.com]),
+    edge(),
+    node((0, 1), [www.example.com]),
+    edge((0, 1.7), "-|>"),
+    edge((2, 1), "-|>", label: [check server\ certificate]),
+    certnode((.5, 1.3), label: [Kool CA]),
+    node((0, 1.7), stroke: none, [TLS Client]),
+    node((0, 2), [Kool CA]),
+    edge((2, 2), "-|>", label: [check CA\ certificate]),
+    certnode((.5, 2.3), label: [Kool CA]),
+
+    node(
+      (2, 1),
+      width: 16em,
+      [www.example.com. TLSA 1 0 1\ #box(stroke: 1pt, inset: .25em)[SHA-256 Hash]],
+    ),
+    certnode((2.7, 1.3), label: [ZSK]),
+    node(
+      (2, 2),
+      width: 16em,
+      [www.example.com. TLSA 0 0 2\ #box(stroke: 1pt, inset: .25em)[SHA-256 Hash]],
+    ),
+    certnode((2.7, 2.3), label: [ZSK]),
+  ))
+}
+
+=== Getting CA Certificate or Public Key
+
+#{
+  let node = node.with(width: 10em)
+  align(center, diagram(
+    spacing: (3em, 2em),
+    node((2, 0), stroke: none, [DNS Server\ example.com]),
+    dkeynode((.8, 0), label: [private key]),
+    node((0, 0), stroke: none, [TLS Server\ www.example.com]),
+    edge(),
+    node((0, 1), [www.example.com]),
+    edge("-|>"),
+    node((0, 2.5), stroke: none, [TLS Client]),
+    certnode((.5, 1.3), label: [Example CA]),
+
+    node(
+      (2, 2),
+      width: 16em,
+      [www.example.com. TLSA 2 0 0\ #box(stroke: 1pt, inset: .25em, width: 6em)[
+          Example CA #v(1em)
+        ]],
+    ),
+    edge((0.3, 2), "-|>", [get CA\ certificate], shift: .2),
+    certnode((2, 2.3), label: [Example CA]),
+    certnode((2.7, 2.3), label: [ZSK]),
+    node(
+      (2, 3),
+      width: 16em,
+      [www.example.com. TLSA 2 1 0\ #box(stroke: 1pt, inset: .25em, width: 6em, height: 2em)[
+        ]],
+    ),
+    edge((0.3, 3), "-|>", [get CA\ public key], shift: -.1),
+    certnode((2.7, 3.4), label: [ZSK]),
+    dkeynode((2, 3.15)),
+
+    node((.8, 2.5), [OR], stroke: none, width: 2em),
+  ))
+}
+
+=== Verifying Self-Signed Server Certificates
+
+#{
+  let node = node.with(width: 10em)
+  align(center, diagram(
+    spacing: (3em, 2em),
+    node((2, 0), stroke: none, [DNS Server\ example.com]),
+    dkeynode((.8, 0), label: [private key]),
+    node((0, 0), stroke: none, [TLS Server\ www.example.com]),
+    edge(),
+    node((0, 1), [www.example.com]),
+    edge((0, 1.7), "-|>"),
+    edge((2, 1), "-|>", label: [check server\ certificate]),
+    certnode((.5, 1.3), label: [Self]),
+    node((0, 1.7), stroke: none, [TLS Client]),
+
+    node(
+      (2, 1),
+      width: 16em,
+      [www.example.com. TLSA 3 0 1\ #box(stroke: 1pt, inset: .25em)[SHA-256 Hash]],
+    ),
+    certnode((2.7, 1.3), label: [ZSK]),
+  ))
+}
+
+=== Verifying Raw RSA Keys
+
+#{
+  let node = node.with(width: 10em)
+  align(center, diagram(
+    spacing: (3em, 2em),
+    node((2, 0), stroke: none, [DNS Server\ example.com]),
+    dkeynode((.8, 0), label: [private key]),
+    node((0, 0), stroke: none, [TLS Server\ www.example.com]),
+    edge(),
+    dkeynode((0, 1)),
+    edge((0, 1.7), "-|>"),
+    edge((2, 1), "-|>", label: [check server\ public key]),
+    node((0, 1.7), stroke: none, [TLS Client]),
+
+    node(
+      (2, 1),
+      width: 16em,
+      [www.example.com. TLSA 3 1 1\ #box(stroke: 1pt, inset: .25em)[SHA-256 Hash]],
+    ),
+    certnode((2.7, 1.3), label: [ZSK]),
+  ))
+}
+
+
+=== Getting Server Certificate or Public Key
+
+#{
+  let node = node.with(width: 10em)
+  align(center, diagram(
+    spacing: (3em, 2em),
+    node((2, 0), stroke: none, [DNS Server\ example.com]),
+    dkeynode((.8, 0), label: [private key]),
+    node((0, 0), stroke: none, [TLS Server\ www.example.com]),
+    edge("-|>"),
+    node((0, 2.5), stroke: none, [TLS Client]),
+
+    node(
+      (2, 2),
+      width: 16em,
+      [www.example.com. TLSA 3 0 0\ #box(stroke: 1pt, inset: .25em, width: 10em)[
+          www.example.com #v(1em)
+        ]],
+    ),
+    edge((0.3, 2), "-|>", [get Server\ certificate], shift: .2),
+    certnode((2, 2.3), label: [Self]),
+    certnode((2.7, 2.3), label: [ZSK]),
+    node(
+      (2, 3),
+      width: 16em,
+      [www.example.com. TLSA 3 1 0\ #box(stroke: 1pt, inset: .25em, width: 10em, height: 2em)[
+        ]],
+    ),
+    edge((0.3, 3), "-|>", [get Server\ public key], shift: -.1),
+    certnode((2.7, 3.4), label: [ZSK]),
+    dkeynode((2, 3.15)),
+
+    node((.8, 2.5), [OR], stroke: none, width: 2em),
+  ))
+}
 
 === Deployment
 
@@ -2417,26 +2620,82 @@ Port Identifier 00-01. Thus, no need to encode the SCI.
     "SAK" <- & "KDF"("CAK", "\"IEEE8021 SAK\"", "KS-nonce" | "MI-value list" | "KN" 128\/256) \
   $
 
-  #todo[W6 S47]
+  === Use of Pairwise CAKs to Distribute a Group CAK
 
-  == Trusted Network Connect
+  #{
+    let node = node.with(stroke: none)
+    let edge = (..args, label: none) => edge(
+      marks: "-|>",
+      ..args,
+      label: if label != none { text(.75em, label) },
+    )
+    align(center, diagram(
+      spacing: (1em, 3em),
+      node((1, 0), [Pairwise\ CAK#sub[1]]),
+      edge(label: "CMAC"),
+      edge((2, 1), label: "CMAC"),
+      node((0, 1), [ICK#sub[1]]),
+      edge((1, 2), label: [MKA\ Integrity]),
+      node((2, 1), [KEK#sub[1]]),
+      edge(label: [Key\ Wrap]),
+      node((1, 2), [+]),
+      edge((3, 3), label: "MKPDU"),
 
-  Host is given access to sanitized network only after successful Network
-  Endpoint Assessment (NEA) Using Trusted Network Connect (TNC).
+      node((5, 0), [Pairwise\ CAK#sub[2]]),
+      edge(label: "CMAC"),
+      edge((6, 1), label: "CMAC"),
+      node((4, 1), [ICK#sub[2]]),
+      edge((5, 2), label: [MKA\ Integrity]),
+      node((6, 1), [KEK#sub[2]]),
+      edge(label: [Key\ Wrap]),
+      node((5, 2), [+]),
+      edge((3, 3), label: "MKPDU"),
 
-  The Platform Trust Service (PTS), comprised of a TSS and TPM, verifies that
-  the device is not "lying". The root of trust is usually given by the TPM.
+      node((3, 0), [Key Server mg()]),
+      edge(),
+      node((3, 2), [group CAK]),
+      edge((1, 2)),
+      edge((5, 2)),
 
-  Integrity Measurement Verifiers (IMVs) are the pieces that gather information
-  (e.g. open ports).
+      node((3, 3), [distributed\ group CAK]),
+      edge(label: "CMAC"),
+      edge((4, 4), label: "CMAC"),
+      edge((6, 3), label: [
+        CMAC\
+        \+ Key Server RNG \
+        \+ Public MKA Data \
+        #h(1em) from other RNGs
+      ]),
+      node((2, 4), [ICK]),
+      edge((3, 5), label: [MKA\ Integrity]),
+      node((4, 4), [KEK]),
+      edge(label: [Key\ Wrap]),
+      node((3, 5), [+]),
+      edge(label: "MKPDU"),
 
-  #todo[
-    W6 S56..
+      node((3, 6), [distributed SAK]),
 
-    diagram:
-    - TNC TPM?
-  ]
+      node((6, 3), [OR]),
+      edge(),
+      node((6, 5), [SAK]),
+      edge((3, 5)),
+      edge((3, 6), stroke: (dash: "dashed")),
+    ))
+  }
 ]
+
+== Trusted Network Connect (TNC)
+
+Host is given access to sanitized network only after successful Network
+Endpoint Assessment (NEA) Using Trusted Network Connect (TNC).
+
+The Platform Trust Service (PTS), comprised of a TSS and TPM, verifies that
+the device is not "lying". The root of trust is usually given by the TPM.
+
+Integrity Measurement Verifiers (IMVs) are the pieces that gather information
+(e.g. open ports).
+
+#todo[W6 S56..]
 
 = Firewalls
 
@@ -2653,17 +2912,27 @@ processing overhead on each connection.
 === Circuit Level Gateway
 
 #align(center, diagram(
-  spacing: (12em, 0pt),
-  node((0, 0), [Inner host], fill: colors-l.green, stroke: colors.green),
+  spacing: (10em, 0pt),
+  node(
+    (0, 0),
+    [*Inner host*\ trusted user],
+    fill: colors-l.green,
+    stroke: colors.green,
+  ),
   edge("-|>", [TCP connection 1]),
   node(
     (1, 0),
-    [Circuit level gateway],
+    [*Circuit level gateway*\ relays segments\ no content check],
     fill: colors-l.darkblue,
     stroke: colors.darkblue,
   ),
   edge("-|>", [TCP connection 2]),
-  node((2, 0), [Outside host], fill: colors-l.red, stroke: colors.red),
+  node(
+    (2, 0),
+    [*Outside host*\ Internet],
+    fill: colors-l.red,
+    stroke: colors.red,
+  ),
 ))
 
 A stand-alone system or a specialized function performed by an application-level
@@ -2759,9 +3028,9 @@ it is a virtual patch.
 + Have only a Few Standard Zones (KISS)
 + Separate the Admin Traffic
 + Technology (regardless if it's physical/virtual/host-based
-  etc.) Follows the Policy
+  etc.) follows the Policy
 
-#todo[diagram]
+// #todo[diagram]
 
 == DMZ Networks
 
@@ -2770,8 +3039,6 @@ Typical setup of a DMZ has:
 - Internal firewall for additional protection of the internal network
 - Services that should be reachable from external network inside (with
   additional system hardening)
-
-#todo[W7 S28..]
 
 == Air Gap
 
@@ -2925,7 +3192,7 @@ It can combine the advantages to detect attacks with high precision, e.g.
 - A network sensor first detects a possible attack against a host and generates an event
 - If the host sensor reports a suspicious file modification briefly afterwards, the probability is high that the attack was indeed successful and generating an alert is certainly justified
 
-#todo[W8 S19 diagram]
+// #todo[W8 S19 diagram]
 
 == IDS Models
 
@@ -2983,7 +3250,16 @@ For the determination of a deviation, the following approaches are used:
 - Statistical methods
 - Markov model
 
-#todo[W8 S25 diagram]
+#let xs = lq.linspace(0, 9, num: 100)
+#let (F1, ..) = (distributions.normal)(3, 1)
+#let (F2, ..) = (distributions.normal)(6, 1)
+#align(center, diagram2dbx(
+  ylim: (0, .7),
+  ..plot-fill(xs, F1, stroke: colors.green, label: [Authorized user behavior]),
+  ..plot-fill(xs, F2, stroke: colors.red, label: [Intrudor behavior]),
+  lq.place(4.5, -.05, [Overlap]),
+))
+Hard to distinguish if a lot of overlap is present.
 
 === Threshold Metrics
 
@@ -3051,10 +3327,6 @@ Machine learning does not assume an a priori distribution of the data.
   Assumes that anomalous data is a small part of it
 
 Today: ML is built into EDR, NDR and spam filters - but the base-rate problem remains.
-
-=== Base-Rate Fallacy
-
-#todo[W8 S24]
 
 === Misuse (Signature-Based) Detection
 
@@ -3125,14 +3397,11 @@ Today: automated playbooks (SOAR) isolate the host, disable the account and revo
 
 === Intrusion Prevention System (IPS)
 
-Unlike with IDS, the traffic does not flow past a sensor (passive monitoring), but through a
-sensor (active interception)
+An IPS is an IDS with active interception capabilities
 - If a sensor generates an event, the traffic is blocked temporarily
 - If no alert is generated, the traffic is forwarded
 - If the event results in an alert (e.g. by correlating it with other events
   from other sensors), the traffic is blocked. Blocked traffic is logged and discarded
-
-#todo[W8 S34 diagram]
 
 ==== Considerations
 
@@ -3193,15 +3462,121 @@ Cost: the IDS must keep state and buffer data -- throughput becomes the bottlene
 
 === Encoding
 
+HTTP offers many encodings
+/ Compression: none, gzip or deflate
+/ Character sets: ASCII, UTF-8, UTF-7, UTF-16LE/BE, UTF-32LE/BE
+Declared in the HTTP header, the initial bytes of the
+document, or an HTML tag
 
+This leads to thousands of combinations, which makes it hard to pattern match.
 
-#todo[W8 S41,42]
+/ Countermeasure: normalize first
+- The IDS must cope with all these encodings
+- Decode (normalize) the data to a base encoding before comparing it to the signatures
+- Difficult: many possibilities – and HTTP is only one protocol
 
 == IDS in Practice
 
 === Snort
 
-#todo[W8 S43..]
+Snort is an Open-source, signature-based network IDS/IPS – maintained by Cisco.
+
+/ Sniffer / logger: Prints or records packets – like tcpdump
+/ NIDS: Passive: analyzes a copy of the traffic (SPAN port, tap) and raises alerts
+/ Inline IPS: Traffic flows through Snort – drop rules block packets
+
+Processing pipeline:
+#{
+  let node = node.with(width: 10em, height: 6em)
+  align(center, diagram(
+    node((0, 0), [*Decode*\ parse packet\ headers]),
+    edge("-|>"),
+    node(
+      (1, 0),
+      width: 12em,
+      [*Preprocessors*\ frag3, stream5,\ http_inspect, sfportscan],
+    ),
+    edge("-|>"),
+    node((2, 0), [*Detection engine*\ match the rules]),
+    edge("-|>"),
+    node((3, 0), [*Output*\ alerts, logs, drops]),
+  ))
+}
+
+Preprocessors reassemble and normalize traffic – the countermeasure to fragmentation and encoding evasion.
+
+==== Snort Rules
+
+Syntax (simplified):
+```bnf
+alert = "alert" | "drop" | "pass"
+protocol = "tcp" | "udp" | "icmp" | "ip"
+ip = digits | "any"
+port = digits | "any"
+source = ip port
+direction = "->" | "<>"
+destination = ip port
+snort_header = alert protocol source direction destination
+```
+
+#exbox(
+  title: [Protocol anomaly
+    Xmas scan: FIN, PSH and URG
+    set],
+  ```snort
+  alert tcp any any -> $HOME_NET any (
+    msg:"Xmas scan"; flags:FPU;
+    sid:1000002; rev:1; )
+  ```,
+)
+
+#exbox(
+  title: [Threshold metric
+    5 SYNs to SSH from one
+    source within 60 s],
+  ```snort
+  alert tcp $EXTERNAL_NET any -> $HOME_NET 22 (
+    msg:"Possible SSH brute force"; flow:to_server; flags:S;
+    detection_filter:track by_src, count 5, seconds 60;
+    sid:1000003; rev:1; )
+  ```,
+)
+
+#exbox(
+  title: [Signature (misuse)
+    SQL injection pattern in the
+    URI],
+  ```snort
+  alert tcp $EXTERNAL_NET any -> $HOME_NET 80 (
+    msg:"SQL injection attempt (OR 1=1)"; flow:to_server,established;
+    content:"' OR '1'='1"; nocase; http_uri;
+    sid:1000001; rev:1; )
+  ```,
+)
+
+=== IDS in today's day and age (2026)
+
+/ XDR (extended detection and response): one vendor integrates endpoint,
+  network, cloud and identity data – with built-in correlation and response.
+Components:
+/ Endpoints: EDR agent ≈ host-based IDS
+/ Network: NIDS / NDR sensors (Snort, Suricata, Zeek) ≈ network IDS
+/ Logs: firewalls, proxies, cloud, identity ≈ logging & audit
+The output of which gets fed into an
+/ SIEM: Security Information and Event Management: collects, correlates, alerts ≈ database & correlation engine
+And analyzed by
+/ SOC analysts + SOAR: triage, investigate, respond with automated playbooks ≈ notifier / response
+
+=== Detection in Encrypted Traffic
+
+Most traffic is TLS-encrypted – a network IDS no longer sees the payload. What remains?
+
+/ Metadata & flows: Who talks to whom, when and how much – e.g. regular beaconing to a command-and-control server
+/ TLS fingerprints: JA3 / JA4 fingerprint the ClientHello – malware often uses unusual TLS libraries
+/ DNS: Lookups reveal contacted domains, e.g. newly registered ones – unless DNS over HTTPS hides them
+/ Decrypt – or move: TLS inspection on a proxy, or detect on the endpoint (EDR), where data is in the clear
+
+Trend: ECH, QUIC and DNS over HTTPS hide ever more metadata – detection moves to the endpoint.
 
 = IoT Security
 
@@ -3482,8 +3857,6 @@ Today: the EU CRA requires a documented risk assessment for every product.
 / Trust no one: Establish a root of trust and verify everything else back to it.
 / Secure the weakest link: Attackers have finite resources too -- they go for the weakest link.
 
-#todo[W9 S54]
-
 === OWASP IoT Top 10
 
 + Weak, guessable, or hardcoded passwords $->$ only this was enough vor Mirai
@@ -3735,7 +4108,7 @@ IoT is an untrusted zone.
 / Default-deny egress: Devices may only reach the endpoints they really need.
 / Admin from one place: Management only from the management zone.
 
-#todo[W9 S72,73]
+// #todo[W9 S72,73]
 
 === Why Endpoint Security Fails on IoT
 
@@ -3969,7 +4342,7 @@ Enforcement: CE marking -- and fines of up to €15 million or 2.5% of worldwide
 - Secure IoT needs a root of trust, signed updates over the whole lifecycle, protected communication, segmented networks and detection.
 - IoT data reveals more than expected - GDPR, RED, CRA and ETSI EN 303 645 turn good practice into obligations.
 
-#todo[W9 S101..]
+// #todo[W9 S101..]
 #todo[W10 updated slides]
 
 = IoT Wireless Communication
@@ -4015,8 +4388,6 @@ Enforcement: CE marking -- and fines of up to €15 million or 2.5% of worldwide
   Signals do not stop at the building wall.
 / Anyone can transmit: Injection, spoofing and jamming need only a cheap radio.
   Jamming cannot be prevented by cryptography.
-
-#todo[W11 S11]
 
 === Data Transmission
 
@@ -4146,8 +4517,6 @@ Consequence: low-power protocols use short MACs and few handshakes
 
 Wi-Fi standard is IEEE 802.11-2024: #link("ieeexplore.ieee.org/document/10979691")
 
-#todo[W11 S18]
-
 There are many amendments: a/b/g/n/ac/ax/be (PHY and MAC) and security amendments that define how the
 keys for unicast and multicast traffic are derived (802.11i, 802.11w; SAE came with 802.11s).
 
@@ -4215,7 +4584,7 @@ Consequence: computing the right MIC proves you know the key – without reveali
 
 == Wi-Fi Security
 
-#todo[W11 S23]
+// #todo[W11 S23]
 
 === Personal vs. Enterprise
 
@@ -4561,7 +4930,7 @@ Today: Matter smart-home devices are commissioned via BLE and then join Wi-Fi or
   ],
 )
 
-#todo[W11 S48..]
+// #todo[W11 S48..]
 
 = Privacy and Anonymity
 

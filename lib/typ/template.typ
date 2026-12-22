@@ -143,9 +143,12 @@
   // i hate it
   // i hate it
   // show raw.where(lang: "cpp"): set raw(syntaxes: (
-  //   "cpp.sublime-syntax",
-  //   "c.sublime-syntax",
+  //   "syntax/cpp.sublime-syntax",
+  //   "syntax/c.sublime-syntax",
   // ))
+  show raw.where(lang: "snort"): set raw(
+    syntaxes: "syntax/snort.sublime-syntax",
+  )
   show raw
     .where(lang: "loop")
     .or(raw.where(lang: "while"))

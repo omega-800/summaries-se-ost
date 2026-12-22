@@ -11,13 +11,17 @@
 ) = tanki-utils(gen-id(info.module))
 
 #let exbox = exbox.with(breakable: false)
+#show raw.where(block: true): set block(breakable: false)
 
 #let add-num = d => (
   d
     .enumerate()
-    .map(((i, e)) => [#align(center + top, text(size: 1.5em, [#{
-        i + 1
-      }])) #e])
+    .map(((i, e)) => block(breakable: false)[#align(center + top, text(
+        size: 1.5em,
+        [#{
+          i + 1
+        }],
+      )) #e])
 )
 
 = Vorwort
@@ -45,6 +49,7 @@ Zusamenfassugen mitnehmen.
   - `find`: $O(log n)$
   - `insert`: $O(n)$
   - `remove`: $O(n)$
+  Nur dann effektiv, wenn die Multimap klein ist und vor allem Such-Operationen ausgeführt werden
 
 == Binärer Suchbaum
 
@@ -99,7 +104,7 @@ Zusamenfassugen mitnehmen.
 #grid(
   columns: (1fr, 1.25fr),
   ```java
-  V search(K k, Node<V> n) {
+  V search(int k, Node<V> n) {
     if (n.isExternal)
       return null;
     else if (k < n.key)
@@ -123,7 +128,7 @@ Zusamenfassugen mitnehmen.
       bnode((3, 1), [2]),
       bbn((4, 3), [ ]),
       edge(),
-      rbn((5, 2), [4]),
+      pbn((5, 2), [4]),
       edge(),
       bbn((6, 3), [ ]),
       bnode((7, 0), [6]),
@@ -136,8 +141,8 @@ Zusamenfassugen mitnehmen.
       bnode((12, 2), [ ], stroke: none),
       bbn((13, 2), [ ]),
       edge((3, 1), (1, 2)),
-      edge((3, 1), (5, 2), stroke: colors.red, $tr(>)$),
-      edge((7, 0), (3, 1), stroke: colors.red, $tr(<)$),
+      edge((3, 1), (5, 2), stroke: colors.purple, $tp(>)$),
+      edge((7, 0), (3, 1), stroke: colors.purple, $tp(<)$),
       edge((7, 0), (11, 1)),
       edge((11, 1), (9, 2)),
       edge((11, 1), (13, 2)),
@@ -153,7 +158,21 @@ Zusamenfassugen mitnehmen.
     [
       Annahme: der Baum ist eine Multimap und $k$ ist schon im Baum vorhanden:
       Im jeweils linken Teilbaum von $k$ wird weitergesucht bis man auf ein
-      Blattknoten $w$ stösst
+      Blattknoten $w$ stösst.
+      ```java
+      void insert(int k) {
+        this.root = insert(root, k);
+      }
+      Node<V> insert(Node<V> n,int k){
+        if (n == null)
+          return new Node(k);
+        else if (k < n.key)
+          n.left = insert(n.left, k);
+        else if (k > n.key)
+          n.right = insert(n.right,k);
+        return n;
+      }
+      ```
     ],
     exbox(
       title: ```java insert(2)```,
@@ -163,10 +182,10 @@ Zusamenfassugen mitnehmen.
         bbn((0, 3), [ ]),
         edge(),
         bnode((1, 2), [1]),
-        edge((2, 3), stroke: colors.red, $tr(>)$),
+        edge((2, 3), stroke: colors.purple, $tp(>)$),
         bbn((1.25, 4), [ ]),
         edge(),
-        rbn((2, 3), [2]),
+        pbn((2, 3), [2]),
         edge(),
         bbn((2.75, 4), [ ]),
         bnode((3, 1), [2]),
@@ -184,9 +203,9 @@ Zusamenfassugen mitnehmen.
         bnode((11, 1), [9]),
         bnode((12, 2), [ ], stroke: none),
         bbn((13, 2), [ ]),
-        edge((3, 1), (1, 2), stroke: colors.red, $tr(=)$),
+        edge((3, 1), (1, 2), stroke: colors.purple, $tp(=)$),
         edge((3, 1), (5, 2)),
-        edge((7, 0), (3, 1), stroke: colors.red, $tr(<)$),
+        edge((7, 0), (3, 1), stroke: colors.purple, $tp(<)$),
         edge((7, 0), (11, 1)),
         edge((11, 1), (9, 2)),
         edge((11, 1), (13, 2)),
@@ -197,19 +216,20 @@ Zusamenfassugen mitnehmen.
 
 === Löschen
 
-#grid(
-  columns: (1fr, 1.25fr),
-  [
-    - finde den internen Knoten $w$ (4), welchem $v$ (6) in der
-      Inorder-Traversierung folgt
-    - kopiere $"key"(w)$ in den Knoten $v$
-    - lösche den Knoten $w$ und sein rechtes Kind $z$ (welches ein Blatt sein
-      muss)
-  ],
-  exbox(
-    title: ```java delete(6)```,
+/ Fall 1: Der zu löschende Knoten $v$ (4) hat zwei Blatt-Kinder.
++ Finde den Knoten $v$
++ Lösche sein linkes Kind mit der Operation ```java removeExternal(w)```, welche
+  $w$ und seinen Eltern-Knoten löscht und den Eltern-Knoten durch $w'$
+  (seinen Geschwister-Knoten) ersetzt.
 
-    align(center, diagram(
+#let rms = (paint: colors.red, dash: "dashed")
+#exbox(
+  title: ```java delete(4)```,
+
+  grid(
+    columns: (1fr, auto, 1fr),
+    align: center + horizon,
+    diagram(
       spacing: (0pt, 1em),
       bbn((0, 3), [ ]),
       edge(),
@@ -218,33 +238,259 @@ Zusamenfassugen mitnehmen.
       bbn((2, 3), [ ]),
       bnode((3, 1), [2]),
       edge(),
-      bbn((5, 2), [ ]),
-      bnode((6, 2), [#math.arrow.t 4], stroke: none),
-      bnode((4, 3), [ ], stroke: none),
-      rbn((7, 0), [4]),
-      bnode((8, 0), [$tr(cancel(6))$], stroke: none),
+      bnode((5, 2), tr[4], stroke: rms),
+      nbn((4, 3), [ ]),
+      bnode((7, 0), [6]),
       bbn((8, 3), [ ]),
       edge(),
       bnode((9, 2), [8]),
       edge(),
       bbn((10, 3), [ ]),
       bnode((11, 1), [9]),
-      bnode((12, 2), [ ], stroke: none),
+      nbn((12, 2), [ ]),
       bbn((13, 2), [ ]),
+
+      bnode((4, 3), [$tr(w)$], stroke: rms),
+      edge((5, 2), stroke: rms),
+      bbn((6, 3), [$w'$]),
+      edge((5, 2)),
+
       edge((3, 1), (1, 2)),
       edge((7, 0), (3, 1)),
       edge((7, 0), (11, 1)),
       edge((11, 1), (9, 2)),
       edge((11, 1), (13, 2)),
-    )),
+    ),
+    $->$,
+    diagram(
+      spacing: (0pt, 1em),
+      bbn((0, 3), [ ]),
+      edge(),
+      bnode((1, 2), [1]),
+      edge(),
+      bbn((2, 3), [ ]),
+      bnode((3, 1), [2]),
+      edge(),
+      bbn((5, 2), [$w'$]),
+      nbn((4, 3), [ ]),
+      bnode((7, 0), [6]),
+      bbn((8, 3), [ ]),
+      edge(),
+      bnode((9, 2), [8]),
+      edge(),
+      bbn((10, 3), [ ]),
+      bnode((11, 1), [9]),
+      nbn((12, 2), [ ]),
+      bbn((13, 2), [ ]),
+
+      bnode((6, 3), [$w'$], stroke: (dash: "dashed")),
+      edge((5, 2), "-|>", stroke: (dash: "dashed")),
+
+      edge((3, 1), (1, 2)),
+      edge((7, 0), (3, 1)),
+      edge((7, 0), (11, 1)),
+      edge((11, 1), (9, 2)),
+      edge((11, 1), (13, 2)),
+    ),
   ),
 )
+
+/ Fall 2: Der zu löschende Knoten $v$ (9) hat ein Blatt-Kind.
++ Finde den Knoten $v$
++ Lösche sein Blatt-Kind mit der Operation ```java removeExternal(w)```, welche
+  $w$ und seinen Eltern-Knoten löscht und den Eltern-Knoten durch $w' = 8$
+  (seinen Geschwister-Knoten) ersetzt.
+#exbox(
+  title: ```java delete(9)```,
+
+  grid(
+    columns: (1fr, auto, 1fr),
+    align: center + horizon,
+    diagram(
+      spacing: (0pt, 1em),
+      bbn((0, 3), [ ]),
+      edge(),
+      bnode((1, 2), [1]),
+      edge((2, 3)),
+      bbn((2, 3), [ ]),
+      bnode((3, 1), [2]),
+      bbn((4, 3), [ ]),
+      edge(),
+      bnode((5, 2), [4]),
+      edge(),
+      bbn((6, 3), [ ]),
+      bnode((7, 0), [6]),
+      bbn((8, 3), [$y$]),
+      edge(),
+      bnode((9, 2), [8]),
+      edge(),
+      bbn((10, 3), [$z$]),
+      bnode((11, 1), tr[9], stroke: rms),
+      nbn((10, 2), box(width: 6em)[$quad = w'$]),
+      nbn((12, 2), [ ]),
+      bnode((13, 2), tr[$w$], stroke: rms),
+
+      edge((3, 1), (1, 2)),
+      edge((3, 1), (5, 2)),
+      edge((7, 0), (3, 1)),
+      edge((7, 0), (11, 1)),
+      edge((11, 1), (9, 2)),
+      edge((11, 1), (13, 2), stroke: rms),
+    ),
+    $->$,
+    diagram(
+      spacing: (0pt, 1em),
+      bbn((0, 3), [ ]),
+      edge(),
+      bnode((1, 2), [1]),
+      edge((2, 3)),
+      bbn((2, 3), [ ]),
+      bnode((3, 1), [2]),
+      bbn((4, 3), [ ]),
+      edge(),
+      bnode((5, 2), [4]),
+      edge(),
+      bbn((6, 3), [ ]),
+      bnode((7, 0), [6]),
+      bnode((8, 3), [$y$], stroke: (dash: "dashed")),
+      edge("-|>", stroke: (dash: "dashed")),
+      bbn((9, 2), [$y$]),
+      bnode((10, 3), [$z$], stroke: (dash: "dashed")),
+      edge((13, 2), "-|>", stroke: (dash: "dashed")),
+      bnode((11, 1), [8]),
+      nbn((12, 1), box(width: 4em)[$quad = w'$]),
+      bnode((12, 2), [ ], stroke: none),
+      bbn((13, 2), [$z$]),
+
+      edge((3, 1), (1, 2)),
+      edge((3, 1), (5, 2)),
+      edge((7, 0), (3, 1)),
+      edge((7, 0), (11, 1)),
+      edge((11, 1), (9, 2)),
+      edge((11, 1), (13, 2)),
+    ),
+  ),
+)
+
+/ Fall 3: Der zu löschende Knoten $v$ (6) hat keine Blatt-Kinder.
+
++ Finde den internen Knoten $w$ (4), welchem $v$ (6) in der
+  Inorder-Traversierung folgt
++ Kopiere $w$ in den Knoten $v$
++ Lösche den Knoten $w$ und sein linkes Kind $y$ (welches ein Blatt sein
+  muss) mit der Operation ```java removeExternal(y)```
+#exbox(
+  title: ```java delete(6)```,
+
+  grid(
+    columns: (1fr, auto, 1fr),
+    align: center + horizon,
+    diagram(
+      spacing: (0pt, 1em),
+      bbn((0, 3), [ ]),
+      edge(),
+      bnode((1, 2), [1]),
+      edge(),
+      bbn((2, 3), [ ]),
+      bnode((3, 1), [2]),
+      edge((5, 2)),
+
+      bbn((4, 3), [ ]),
+      edge(),
+      bnode((5, 2), [4]),
+      edge(),
+      bbn((6, 3), [ ]),
+
+      bnode((7, 0), tr[6]),
+      bnode((8, 3), tr[$y$], stroke: rms),
+      edge(stroke: rms),
+      bnode((9, 2), tr[8], stroke: rms),
+      edge((7, 0), "-|>", stroke: (dash: "dashed"), bend: 20deg),
+      edge(),
+      bbn((10, 3), [$z$]),
+      bnode((11, 1), [9]),
+      nbn((12, 2), [ ]),
+      bbn((13, 2), [ ]),
+      nbn((10, 2), box(width: 4em)[$quad = w$]),
+
+      edge((3, 1), (1, 2)),
+      edge((7, 0), (3, 1)),
+      edge((7, 0), (11, 1)),
+      edge((11, 1), (9, 2)),
+      edge((11, 1), (13, 2)),
+    ),
+    $->$,
+    diagram(
+      spacing: (0pt, 1em),
+      bbn((0, 3), [ ]),
+      edge(),
+      bnode((1, 2), [1]),
+      edge(),
+      bbn((2, 3), [ ]),
+      bnode((3, 1), [2]),
+      edge((5, 2)),
+
+      bbn((4, 3), [ ]),
+      edge(),
+      bnode((5, 2), [4]),
+      edge(),
+      bbn((6, 3), [ ]),
+
+      bnode((7, 0), [8]),
+      nbn((8, 0), box(width: 4em)[$quad = w$]),
+      nbn((8, 3), [ ]),
+      bbn((9, 2), [$z$]),
+      nbn((10, 3), [ ]),
+      bnode((11, 1), [9]),
+      bnode((10, 3), [$z$], stroke: (dash: "dashed")),
+      edge((9, 2), "-|>", stroke: (dash: "dashed")),
+      bnode((12, 2), [ ], stroke: none),
+      bbn((13, 2), [ ]),
+
+      edge((3, 1), (1, 2)),
+      edge((7, 0), (3, 1)),
+      edge((7, 0), (11, 1)),
+      edge((11, 1), (9, 2)),
+      edge((11, 1), (13, 2)),
+    ),
+  ),
+)
+
+```java
+void remove(int k) {
+  this.root = remove(root, k);
+}
+Node<V> remove(Node<V> p, int k) {
+  if (p == null)         return p;
+  if (k < p.key)         p.left  = remove(p.left, k);
+  else if (k > p.key)    p.right = remove(p.right, k);
+  else {
+    if (p.left == null)  return p.right;
+    if (p.right == null) return p.left;
+    Node<V> q = parentSymAfter(p);
+    if (q == p) {
+      p.key   = p.right.key;
+      q.right = q.right.right;
+    } else {
+      p.key   = q.left.key;
+      q.left  = q.left.right;
+    }
+  }
+  return p;
+}
+Node<V> parentSymAfter(Node<V> n) {
+  if (p.right.left == null)   return p;
+  p = p.right;
+  while (p.left.left != null) p = p.left;
+  return p;
+}
+```
 
 === Performance
 
 Betrachte eine Map mit $n$ Entries, welcher mit einem binären Suchbaum
 implementiert ist mit der Höhe $h$
-- nötiger Speicher ist $O(n)$
+- Benötigter Speicher ist $O(n)$
 - Methoden `find`, `insert` und `remove` benötigen $O(h)$
 - Die Höhe $h$ ist $O(n)$ im schlechtesten Fall und $O(log n)$ im besten Fall
 
@@ -254,7 +500,7 @@ Der Worst-Case tritt z.B. ein, wenn man aufsteigend sortierte Werte in einen
 binäreren Such-Baum einfügt. Laut der _Gaussschen Summenformel_ $(n(n+1))/2$ ist
 die Worst-Case Laufzeit somit $O(n^2)$.
 
-#todo[implementation?]
+$ 1 + 2 + 3 + ... + n = sum_(i=1)^n i = n^2/2 + n/2 = (n^2+n)/2 = (n(n+1))/2 $
 
 == AVL Baum
 
@@ -269,21 +515,21 @@ $
   n(2) = & 2 \
   n(h) = & 1 + n(h-1) + n(h-2) \
 $
-Dabei gilt
+Dabei gilt:
 $
-     n(h-1) > & n(h-2) \
-       n(h) > & 2n(h-2) \
-       n(h) > & 2^(h/2 - 1) \
-          h < & 2 log(n(h)) + 2 \
-  => "Höhe" ~ & O(log(n))
+  n(h-1) > & n(h-2) \
+    n(h) > & 2n(h-2) \
+    n(h) > & 2^(h/2 - 1) \
+       h < & 2 log(n(h)) + 2 \
+    => h ~ & O(log(n))
 $
 
-Balance
+Balance:
 
 $
-  b(k) = & "Höhe"("links") - "Höhe"("rechts") \
-  b(k) in {-1, 0, 1} \
-  -2 <= b(k) <= 2 & & "Nach dem Einfügen eines neuen Knotens"
+  b(k)& = "Höhe"("links") - "Höhe"("rechts") \
+  b(k)& in {-1, 0, 1} \
+  -2 <= b(k)& <= 2 & & "Nach dem Einfügen eines neuen Knotens"
 $
 
 === Einfügen
@@ -300,7 +546,7 @@ auftreten beim:
       edge(),
       bnode((1, 1), [ ]),
       edge(),
-      rbn((0, 2), [ ]),
+      pbn((0, 2), [ ]),
       bnode((3, 1), [ ], stroke: none),
       edge((3, 0), (3, 2), "<->", [Höhenunterschied 2], label-side: left),
     )
@@ -313,7 +559,7 @@ auftreten beim:
         edge(),
         bnode((1, 1), [ ]),
         edge(),
-        rbn((2, 2), [ ]),
+        pbn((2, 2), [ ]),
         bnode((3, 1), [ ], stroke: none),
         edge((3, 0), (3, 2), "<->", [Höhenunterschied 2], label-side: left),
       )
@@ -327,7 +573,7 @@ auftreten beim:
       edge(),
       bnode((1, 1), [ ]),
       edge(),
-      rbn((2, 2), [ ]),
+      pbn((2, 2), [ ]),
       bnode((3, 1), [ ], stroke: none),
       edge((3, 0), (3, 2), "<->", [Höhenunterschied 2], label-side: left),
     )
@@ -340,7 +586,7 @@ auftreten beim:
         edge(),
         bnode((2, 1), [ ]),
         edge(),
-        rbn((1, 2), [ ]),
+        pbn((1, 2), [ ]),
         bnode((3, 1), [ ], stroke: none),
         edge((3, 0), (3, 2), "<->", [Höhenunterschied 2], label-side: left),
       )
@@ -520,12 +766,12 @@ Weitere Fälle sind symmetrisch.
 === Cut/Link Restrukturierungs-Algorithmus
 
 Sei $x, y, z$ die (Inorder) geordnete Liste der Knoten, und sei
-$(T_0, T_1, T_2, T_3)$ die Liste der vier Unterbäume von $x, y, z$.
+$(tr(T_0), tp(T_1), td(T_2), to(T_3))$ die Liste der vier Unterbäume von $x, y, z$.
 
 + Ersetze den Unterbaum mit Root $x$ durch den Unterbaum mit Root $y$.
-+ Setze $x$ als linkes Kind von $y$ und $T_0, T_1$ als den linken resp. rechten
++ Setze $x$ als linkes Kind von $y$ und $tr(T_0), tp(T_1)$ als den linken resp. rechten
   Unterbaum von $x$.
-+ Setze $z$ als rechtes Kind von $y$ und $T_2, T_3$ als den linken resp. rechten
++ Setze $z$ als rechtes Kind von $y$ und $td(T_2), to(T_3)$ als den linken resp. rechten
   Unterbaum von $z$.
 
 #grid(
@@ -572,7 +818,39 @@ Alternativ:
   den Unterbäumen: #stack(dir: ltr, rb[$T_0$], bx[$x$], pb[$T_1$], bx[$y$], bb[$T_2$], bx[$z$], ob[$T_3$])
 + Baue den Baum schrittweise wieder auf (beginnend bei $y$)
 
+```java
+void rebalance(Position zPos) {
+  while (!tree.isRoot(zPos)) {
+    zPos = tree.parent(zPos);
+    setHeight(zPos);
+    if (isBalanced(zPos)) continue;
+    Position xPos = tallerChild(tallerChild(zPos));
+    zPos = tree.rebalance(xPos);
+    setHeight(tree.leftChild(zPos));
+    setHeight(tree.rightChild(zPos));
+    setHeight(zPos);
+  }
+}
+Position tallerChild(Position p)  {
+  if(height(tree.leftChild(p)) >= height(tree.rightChild(p)))
+    return tree.leftChild(p);
+  else return tree.rightChild(p);
+}
+void setHeight(Position p)  {
+  p.element().setHeight(1 + Math.max(height(tree.leftChild(p)),
+                                     height(tree.rightChild(p))));
+}
+boolean isBalanced(Position p)  {
+  int bf = height(T.leftChild(p)) - height(T.rightChild(p));
+  return -1 <= bf && bf <= 1;
+}
+```
+
+#todo[code]
+
 === Löschen
+
+#todo[W2 S28..36]
 
 Das Löschen eines Knotens $w$ beginnt wie im binären Suchbaum. Sein
 Eltern-Knoten kann jetzt die Balance aus dem Gleichgewicht bringen, somit muss
@@ -830,120 +1108,119 @@ Teilsequenzen der Grösse 0 or 1.
   - Elemente mit Index grösser als #k
 
   / Ablauf der Partitionierung:
-
-  #stack(
-    dir: ttb,
-    stack(
-      dir: ltr,
-      nb[#h],
-      ..range(15).map(_ => nb[]),
-      nb[#k],
-    ),
-    stack(
-      dir: ltr,
-      rb[3],
-      bx[2],
-      bx[5],
-      bx[1],
-      bx[0],
-      bx[7],
-      bx[3],
-      bx[5],
-      bx[9],
-      bx[2],
-      bx[7],
-      bx[9],
-      bx[8],
-      bx[9],
-      bx[7],
-      bb[6],
-      pb[9],
-      nb(width: 8em)[#td[pivot $= x = 6$]],
-    ),
-    [
-      #v(1em)
-      Wiederholung bis #h und #k sich kreuzen:
-      - #h nach rechts bis zu einem Element $> #x$ oder gekreuzt
-      - #k nach links bis zu einem Element $< #x$ oder gekreuzt
-      - Wenn #h und #k noch nicht gekreuzt: Elemente mit Indizes #h und #k
-        vertauschen
-    ],
-    stack(
-      dir: ltr,
-      ..range(5).map(_ => nb[$tr(->)$]),
-      nb[#h],
-      ..range(3).map(_ => nb[]),
-      nb[#k],
-      ..range(7).map(_ => nb[$tp(<-)$]),
-    ),
-    stack(
-      dir: ltr,
-      bx[3],
-      bx[2],
-      bx[5],
-      bx[1],
-      bx[0],
-      rb[7],
-      bx[3],
-      bx[5],
-      bx[9],
-      pb[2],
-      bx[7],
-      bx[9],
-      bx[8],
-      bx[9],
-      bx[7],
-      bb[6],
-      bx[9],
-    ),
-    stack(
-      dir: ltr,
-      bx[3],
-      bx[2],
-      bx[5],
-      bx[1],
-      bx[0],
-      pb[2],
-      bx[3],
-      bx[5],
-      bx[9],
-      rb[7],
-      bx[7],
-      bx[9],
-      bx[8],
-      bx[9],
-      bx[7],
-      bb[6],
-      bx[9],
-    ),
-    [
-      #v(1em)
-      Pivot vertauschen mit Element bei Index:
-      - Wenn Pivot in L-Sequenz (links): #k
-      - Wenn Pivot in G-Sequenz (rechts): #h
-      #v(1em)
-    ],
-    stack(
-      dir: ltr,
-      bx[3],
-      bx[2],
-      bx[5],
-      bx[1],
-      bx[0],
-      pb[2],
-      bx[3],
-      bx[5],
-      bx[9],
-      bb[6],
-      bx[7],
-      bx[9],
-      bx[8],
-      bx[9],
-      bx[7],
-      rb[7],
-      bx[9],
-    ),
-  )
+    #stack(
+      dir: ttb,
+      stack(
+        dir: ltr,
+        nb[#h],
+        ..range(15).map(_ => nb[]),
+        nb[#k],
+      ),
+      stack(
+        dir: ltr,
+        rb[3],
+        bx[2],
+        bx[5],
+        bx[1],
+        bx[0],
+        bx[7],
+        bx[3],
+        bx[5],
+        bx[9],
+        bx[2],
+        bx[7],
+        bx[9],
+        bx[8],
+        bx[9],
+        bx[7],
+        bb[6],
+        pb[9],
+        nb(width: 8em)[#td[pivot $= x = 6$]],
+      ),
+      [
+        #v(1em)
+        Wiederholung bis #h und #k sich kreuzen:
+        - #h nach rechts bis zu einem Element $> #x$ oder gekreuzt
+        - #k nach links bis zu einem Element $< #x$ oder gekreuzt
+        - Wenn #h und #k noch nicht gekreuzt: Elemente mit Indizes #h und #k
+          vertauschen
+      ],
+      stack(
+        dir: ltr,
+        ..range(5).map(_ => nb[$tr(->)$]),
+        nb[#h],
+        ..range(3).map(_ => nb[]),
+        nb[#k],
+        ..range(7).map(_ => nb[$tp(<-)$]),
+      ),
+      stack(
+        dir: ltr,
+        bx[3],
+        bx[2],
+        bx[5],
+        bx[1],
+        bx[0],
+        rb[7],
+        bx[3],
+        bx[5],
+        bx[9],
+        pb[2],
+        bx[7],
+        bx[9],
+        bx[8],
+        bx[9],
+        bx[7],
+        bb[6],
+        bx[9],
+      ),
+      stack(
+        dir: ltr,
+        bx[3],
+        bx[2],
+        bx[5],
+        bx[1],
+        bx[0],
+        pb[2],
+        bx[3],
+        bx[5],
+        bx[9],
+        rb[7],
+        bx[7],
+        bx[9],
+        bx[8],
+        bx[9],
+        bx[7],
+        bb[6],
+        bx[9],
+      ),
+      [
+        #v(1em)
+        Pivot vertauschen mit Element bei Index:
+        - Wenn Pivot in L-Sequenz (links): #k
+        - Wenn Pivot in G-Sequenz (rechts): #h
+        #v(1em)
+      ],
+      stack(
+        dir: ltr,
+        bx[3],
+        bx[2],
+        bx[5],
+        bx[1],
+        bx[0],
+        pb[2],
+        bx[3],
+        bx[5],
+        bx[9],
+        bb[6],
+        bx[7],
+        bx[9],
+        bx[8],
+        bx[9],
+        bx[7],
+        rb[7],
+        bx[9],
+      ),
+    )
 
   ```java
   void quickSort(Object[] S, Comparator c) {
@@ -994,53 +1271,6 @@ Teilsequenzen der Grösse 0 or 1.
   Mit der erwarteten Höhe des Quick-Sort Baumes von $O(log n)$ und dem
   Gesamtaufwand für alle Knoten von $O(n)$ ergibt sich die totale Laufzeit von
   $O(n log n)$
-
-== Zusammenfassung
-
-#table(
-  columns: (1fr, 1fr, 2fr),
-  table-header([Algorithmus], [Zeitverhalten], [Bemerkungen]),
-  [selection-sort],
-  $O(n^2)$,
-
-  [
-    - langsam
-    - in-place
-    - für kleine Data Sets ($< 1K$)
-  ],
-  [insertion-sort],
-  $O(n^2)$,
-
-  [
-    - langsam
-    - in-place
-    - für kleine Data Sets ($< 1K$)
-  ],
-  [quick-sort],
-  $O(n log n)$,
-
-  [
-    - schnellster
-    - in-place
-    - für grosse Data Sets ($1K - 1M$)
-  ],
-  [heap-sort],
-  $O(n log n)$,
-
-  [
-    - schnell
-    - in-place
-    - für grosse Data Sets ($1K - 1M$)
-  ],
-  [merge-sort],
-  $O(n log n)$,
-
-  [
-    - schnell
-    - sequentieller Datenzugriff
-    - für riesige Data Sets ($> 1M$)
-  ],
-)
 
 == Vergleichsbasierte Sortierung
 
@@ -1164,10 +1394,8 @@ Sequenzen.
 ```java
 void bucketSort(String[] data, int index) {
   var bs = (LinkedList<String>[]) new LinkedList<?>[1 + ('z' - 'a' + 1)];
-
   for (int i = 0; i < bs.length; i++)
     bs[i] = new LinkedList<String>();
-
   for (int i = 0; i < data.length; i++) {
     String s = data[i];
     int k = 0;
@@ -1191,7 +1419,7 @@ void bucketSort(String[] data, int index) {
 - Keys werden als Indices in einem Array benutzt und können somit nicht
   beliebige Objekte sein.
 - Es ist kein externer Comparator nötig.
-- Stabile Sort Eigenschaft: Die relative Ordnung von zwei Entries mit dem selben
+- _Stabile_ Sort Eigenschaft: Die relative Ordnung von zwei Entries mit dem selben
   Key werden durch den Algorithmus nicht verändert.
 
 === Erweiterungen
@@ -1270,7 +1498,6 @@ void radixSort(String[] data) {
   for (String s : data)
     if (s.length() > maxlen)
       maxlen = s.length();
-
   for (int i = maxlen - 1; i >= 0; i--)
     bucketSort(data, i);
 }
@@ -1285,11 +1512,83 @@ Darauf wendet man den Radix-Sort mit $N = 2$ an.
 Diese Anwendung des Radix-Sort-Algorithmus läuft in $O(b dot n)$ Zeit.
 Eine Sequenz von 32-Bit Integers kann somit in linearer Zeit sortiert werden.
 
+
+== Zusammenfassung
+
+#table(
+  columns: 3,
+  table-header([Algorithmus], [Zeitverhalten], [Bemerkungen]),
+  [selection-sort],
+  $O(n^2)$,
+
+  [
+    - langsam
+    - in-place
+    - für kleine Data Sets ($< 1K$)
+  ],
+  [insertion-sort],
+  $O(n^2)$,
+
+  [
+    - langsam
+    - in-place
+    - für kleine Data Sets ($< 1K$)
+  ],
+  [quick-sort],
+  $O(n log n)$,
+
+  [
+    - schnellster
+    - in-place
+    - für grosse Data Sets ($1K - 1M$)
+  ],
+  [heap-sort],
+  $O(n log n)$,
+
+  [
+    - schnell
+    - in-place
+    - für grosse Data Sets ($1K - 1M$)
+  ],
+  [merge-sort],
+  $O(n log n)$,
+
+  [
+    - schnell
+    - sequentieller Datenzugriff
+    - für riesige Data Sets ($> 1M$)
+  ],
+
+  [bucket-sort],
+  $O(n+N)$,
+  [
+    - Benötigt Integer als Keys
+    - Stabil
+  ],
+
+  [lexikographic-sort],
+  [$O(d dot T(n))$, wobei $T(n)$ der einzelnen
+    Sortierung des anderen Algorithmus ist],
+  [
+    - Benötigt Integer als Keys
+    - In-place
+    - Stabil
+  ],
+
+  [radix-sort],
+  $O(d dot (n + N))$,
+  [
+    - Benötigt Integer oder Bits als Keys
+    - In-place
+    - Stabil
+  ],
+)
+
 = Pattern matching
 
 == Strings
 
-Ein Alphabet $Sigma$ ist ein Set von möglichen Zeichen für eine Familie von
+Ein _Alphabet_ $Sigma$ ist ein Set von möglichen Zeichen für eine Familie von
 Strings, z.B. ASCII.
 
 Sei $T$ ein String der Länge $m$.
@@ -1302,8 +1601,6 @@ Gegeben: Strings $T$ (Text) und $P$ (Pattern, Muster).
 
 Das Pattern-Matching Problem besteht darin, einen Substring in $T$ zu finden,
 der mit $P$ übereinstimmt.
-
-Anwendungen: Text Editoren, Suchmaschinen, Biologische Forschung
 
 == Brute-Force Pattern Matching
 
@@ -1499,7 +1796,7 @@ berechnen, wobei $m = abs(P)$ und $s = abs(Sigma)$.
 
 ```java
 int lastOccurrenceFunction(String pattern) {
-  int[] res = new int[128];                 // nr of ASCII chars
+  int[] res = new int[128];                  // nr of ASCII chars
   for (int i = 0; i < res.length; i++)       res[i] = -1;
   for (int i = 0; i < pattern.length(); i++) last[pattern.charAt(i)] = i;
   return res;
@@ -1791,7 +2088,7 @@ Zeit, wobei:
 Beim einfügen der Wörter des Textes in einen Trie speichert jeder Knoten die
 Positionen des assozierten Wortes im Text.
 
-#exbox[
+#exbox(breakable: true)[
   #let n = 30
   #let s = "see a bear? sell stock! see a bull? buy stock! bid stock! hear the bell? stop!"
   #grid(
@@ -2023,6 +2320,42 @@ einem Alphabet der Grösse $d$:
     ),
   )
 ]
+
+== Zusammenfassung
+
+#table(
+  columns: 3,
+  table-header([Algorithmus], [Zeitverhalten], [Bemerkungen]),
+  [Brute-Force],
+  $O(n dot m)$,
+
+  [
+    - Langsamste, aber simpelste Methode
+  ],
+  [Boyer-Moore],
+  $O(n dot (m + s))$,
+
+  [
+    - Bei Textanalysen signifikant schneller als Brute-Force
+  ],
+  [KMP],
+  $O(m + n)$,
+
+  [
+    - Geeignet für Strings mit vielen gleichen Buchstaben-Patterns
+  ],
+  [Trie],
+  [
+    $O(d dot m)$,
+    $d$ = Grösse des
+    Alphabets
+  ],
+
+  [
+    - Gut, um Wörter zu finden, die mit dem gleichen Buchstaben beginnen
+    - Suchzeit ist unabhängig von Anzahl Wörter
+  ],
+)
 
 = Dynamische Programmierung
 
@@ -2557,18 +2890,30 @@ Iterator-Methoden:
 
 === Kanten-Listen Struktur
 
-#vbx() Vertex / Knoten Objekt
-- Element
-- Referenz auf die Position in der Vertex-Sequenz $->$
-#kbx() Kanten Objekt
-- Element
-- Erstes Vertex-Objekt $tr(->)$
-- Zweites Vertex-Objekt $tg(->)$
-- Referenz auf die Position in der Kanten-Sequenz $->$
-#vccbx() Vertex-Sequenz
-- Sequenz der Vertex-Objekte
-#kccbx() Kanten-Sequenz
-- Sequenz von Kanten-Objekten
+#grid(
+  columns: (1fr, 1fr),
+  [
+    #vbx() Vertex / Knoten Objekt
+    - Element
+    - Referenz auf Position in der Vertex-Sequenz $->$
+  ],
+  [
+    #kbx() Kanten Objekt
+    - Element
+    - Erstes Vertex-Objekt $tr(->)$
+    - Zweites Vertex-Objekt $tg(->)$
+    - Referenz auf Position in der Kanten-Sequenz $->$
+  ],
+
+  [
+    #vccbx() Vertex-Sequenz
+    - Sequenz der Vertex-Objekte
+  ],
+  [
+    #kccbx() Kanten-Sequenz
+    - Sequenz von Kanten-Objekten
+  ],
+)
 
 #{
   let edge = edge.with(label-side: right, label-sep: 0pt)
@@ -2733,46 +3078,46 @@ iterieren, um die Inzidenten zu finden.
 
         nbn((0, -1)),
 
-        vccn((-2, -2), name: <du_>),
-        cnode((-2, -2), name: <du>),
+        vccn((-3, -2), name: <du_>),
+        cnode((-3, -2), name: <du>),
 
-        vccn((2, -2), name: <dv_>),
-        cnode((2, -2), name: <dv>),
+        vccn((1, -2), name: <dv_>),
+        cnode((1, -2), name: <dv>),
 
-        vccn((6, -2), name: <dw_>),
-        cnode((6, -2), name: <dw>),
+        vccn((5, -2), name: <dw_>),
+        cnode((5, -2), name: <dw>),
 
-        vbnode((-3, 0), stroke: colors.orange + 1.5pt),
-        cnode((-3, 0), name: <pu1>),
-        vbnode((-2, 0)),
-        cnode((-2, 0), name: <pu>),
-        vbnode((-1, 0), $u$, name: <u>),
+        vbnode((-4, 0), stroke: colors.orange + 1.5pt),
+        cnode((-4, 0), name: <pu1>),
+        vbnode((-3, 0)),
+        cnode((-3, 0), name: <pu>),
+        vbnode((-2, 0), $u$, name: <u>),
 
-        nbn((1, 0)),
+        nbn((-1, 0)),
 
-        vbnode((1, 0), stroke: colors.orange + 1.5pt),
-        cnode((1, 0), name: <pv1>),
-        vbnode((2, 0)),
-        cnode((2, 0), name: <pv>),
-        vbnode((3, 0), $v$, name: <v>),
+        vbnode((0, 0), stroke: colors.orange + 1.5pt, name: <pv1_>),
+        cnode((0, 0), name: <pv1>),
+        vbnode((1, 0)),
+        cnode((1, 0), name: <pv>),
+        vbnode((2, 0), $v$, name: <v>),
 
-        nbn((4, 0)),
+        nbn((3, 0)),
 
-        vbnode((5, 0), stroke: colors.orange + 1.5pt),
-        cnode((5, 0), name: <pw1>),
-        vbnode((6, 0)),
-        cnode((6, 0), name: <pw>),
-        vbnode((7, 0), $w$, name: <w>),
+        vbnode((4, 0), stroke: colors.orange + 1.5pt, name: <pw1_>),
+        cnode((4, 0), name: <pw1>),
+        vbnode((5, 0)),
+        cnode((5, 0), name: <pw>),
+        vbnode((6, 0), $w$, name: <w>),
 
         nbn((0, 1)),
         nbn((0, 2)),
 
-        accn((-2.5, 2), name: <x1_>),
-        cnode((-2.5, 2), name: <x1>),
+        accn((-3, 2), name: <x1_>),
+        cnode((-3, 2), name: <x1>),
         accn((0, 2), name: <x2_>),
         cnode((0, 2), name: <x2>),
-        accn((2.5, 2), name: <x3_>),
-        cnode((2.5, 2), name: <x3>),
+        accn((2, 2), name: <x3_>),
+        cnode((2, 2), name: <x3>),
         accn((5, 2), name: <x4_>),
         cnode((5, 2), name: <x4>),
 
@@ -2782,12 +3127,12 @@ iterieren, um die Inzidenten zu finden.
         cnode((-2.75, 4), name: <pa00>),
         pbnode((-2.25, 4), stroke: colors.yellow + 1.5pt),
         cnode((-2.25, 4), name: <pa0>),
-        pbnode((-1.75, 4), stroke: colors.orange + 1.5pt),
-        cnode((-1.75, 4), name: <pa1>),
-        pbnode((-1.25, 4), stroke: colors.red + 1.5pt),
-        cnode((-1.25, 4), name: <pa2>),
-        pbnode((-.75, 4), name: <pa3_>, stroke: colors.green + 1.5pt),
-        cnode((-.75, 4), name: <pa3>),
+        pbnode((-.75, 4), stroke: colors.orange + 1.5pt),
+        cnode((-.75, 4), name: <pa1>),
+        pbnode((-1.75, 4), stroke: colors.red + 1.5pt),
+        cnode((-1.75, 4), name: <pa2>),
+        pbnode((-1.25, 4), name: <pa3_>, stroke: colors.green + 1.5pt),
+        cnode((-1.25, 4), name: <pa3>),
         kbnode((0, 4), $a$, name: <a>),
 
         nbn((2, 4)),
@@ -2796,27 +3141,27 @@ iterieren, um die Inzidenten zu finden.
         cnode((2.25, 4), name: <pb00>),
         pbnode((2.75, 4), stroke: colors.yellow + 1.5pt),
         cnode((2.75, 4), name: <pb0>),
-        pbnode((3.25, 4), stroke: colors.orange + 1.5pt),
-        cnode((3.25, 4), name: <pb1>),
-        pbnode((3.75, 4), stroke: colors.red + 1.5pt),
-        cnode((3.75, 4), name: <pb2>),
-        pbnode((4.25, 4), name: <pb3_>, stroke: colors.green + 1.5pt),
-        cnode((4.25, 4), name: <pb3>),
+        pbnode((4.25, 4), stroke: colors.orange + 1.5pt),
+        cnode((4.25, 4), name: <pb1>),
+        pbnode((3.25, 4), stroke: colors.red + 1.5pt),
+        cnode((3.25, 4), name: <pb2>),
+        pbnode((3.75, 4), name: <pb3_>, stroke: colors.green + 1.5pt),
+        cnode((3.75, 4), name: <pb3>),
         kbnode((5, 4), $b$, name: <b>),
 
         nbn((0, 5)),
 
-        kccn((-1, 6), name: <da_>),
-        cnode((-1, 6), name: <da>),
+        kccn((-2, 6), name: <da_>),
+        cnode((-2, 6), name: <da>),
 
-        kccn((4, 6), name: <db_>),
-        cnode((4, 6), name: <db>),
+        kccn((3, 6), name: <db_>),
+        cnode((3, 6), name: <db>),
 
         edge(<pa2>, <u>, stroke: colors.red),
-        edge(<pa3>, <v>, stroke: colors.green),
+        edge(<pa3>, <pv1_>, stroke: colors.green),
 
         edge(<pb2>, <v>, stroke: colors.red),
-        edge(<pb3>, <w>, stroke: colors.green),
+        edge(<pb3>, <pw1_>, stroke: colors.green),
 
         edge(<du>, <u>),
         edge(<pu>, <du_>),
@@ -3023,13 +3368,13 @@ Gegeben $n$ Vertizes, $m$ Kanten und keine parallelen Kanten oder Schleifen:
   columns: (auto, 1fr, 1fr, 1fr),
   [ ], [Kanten-Listen], [Adjazenz-Listen], [Adjazenz-Matrix],
 
-  emph[Space], $n+m$, $n+m$, $n^2$,
-  ```java incidentEdges(v)```, $m$, $deg(v)$, $n$,
-  ```java areAdjacent(v, w)```, $m$, $min(deg(v), deg(w))$, $1$,
-  ```java insertVertex(v)```, $1$, $1$, $n^2$,
-  ```java insertEdge(v, w, o)```, $1$, $1$, $1$,
-  ```java removeVertex(v)```, $m$, $deg(v)$, $n^2$,
-  ```java removeEdge(e)```, $1$, $1$, $1$,
+  emph[Space], $O(n+m)$, $O(n+m)$, $O(n^2)$,
+  ```java incidentEdges(v)```, $O(m)$, $O(deg(v))$, $O(n)$,
+  ```java areAdjacent(v, w)```, $O(m)$, $O(min(deg(v), deg(w)))$, $O(1)$,
+  ```java insertVertex(v)```, $O(1)$, $O(1)$, $O(n^2)$,
+  ```java insertEdge(v, w, o)```, $O(1)$, $O(1)$, $O(1)$,
+  ```java removeVertex(v)```, $O(m)$, $O(deg(v))$, $O(n^2)$,
+  ```java removeEdge(e)```, $O(1)$, $O(1)$, $O(1)$,
 )
 
 == Subgraphen
@@ -3246,6 +3591,8 @@ void dfs(Graph<V> graph) {
     if (vertexMap.get(v) == VertexLabelDFS.UNEXPLORED)
       dfs(graph, v);
 }
+```
+```java
 void dfs(Graph<V> graph, Vertex<V> v) {
   vertexMap.put(v, VertexLabelDFS.VISITED);
   for (Edge e : graph.incidentEdges(v)) {
@@ -4159,8 +4506,8 @@ die Vertizes, welche von $s$ aus erreichbar sind.
   ],
   grid(
     columns: 2,
-    $ G $, $ G' $,
     diagram(
+      nbn((2, -1), $ G $),
       nbn((0, -.75), $v$, height: 1pt),
       bbn((0, 0), [A], name: <a>),
       edge(<c>, "-|>", stroke: 2pt),
@@ -4183,6 +4530,7 @@ die Vertizes, welche von $s$ aus erreichbar sind.
       edge(<f>, "-|>", stroke: 2pt),
     ),
     diagram(
+      nbn((2, -1), $ G' $),
       nbn((0, -.75), $v$, height: 1pt),
       bbn((0, 0), [A], name: <a>),
       edge(<c>, "<|-"),
@@ -4262,58 +4610,76 @@ die Vertizes, welche von $s$ aus erreichbar sind.
 
 === Floyd-Warshall Algorithmus
 
-/ Idee:
-  + Nummerierung der Vertizes: $1, 2, ..., n$
-  + beachte nur Pfade mit Vertizes $1, 2, ..., k$ als Zwischenvertex \
-    #diagram(
-      spacing: 2em,
-      bnode((0, 0), [i], name: <i>),
-      edge(
-        <j>,
-        "--|>",
-        label: [
-          Enthält nur Vertizes $1,...,k$ (füge diese Kante hinzu)
-        ],
-        label-side: left,
-      ),
-      edge(
-        <k>,
-        "-|>",
-        label: [
-          Enthält nur Vertizes $1,...,k-1$
-        ],
-        label-side: right,
-      ),
-      bnode((2, 1), [j], name: <j>),
-      bnode((1, 2), [k], name: <k>),
-      edge(
-        <j>,
-        "-|>",
-        label: [
-          Enthält nur Vertizes $1,...,k-1$
-        ],
-        label-side: right,
-      ),
-    )
+Floyd-Warshall's Algorithmus nummeriert die Vertizes von $G$ als
+$v_1 , ..., v_n$ und berechnet eine Serie von Digraphen $G_0 = G, ..., G_n$.
+Der Digraph $G_k$ hat eine gerichtete Kante $(v_i, v_j)$, falls $G$ einen gerichteten
+Pfad von $v_i$ nach $v_j$ mit Zwischenvertex aus der Menge ${v_1 , ..., v_k}$
+hat. In jeder Phase $k$ wird der Digraph $G_k$ aus $G_(k −1)$ berechnet.
+Es gilt: $G_n = G^*$
 
-#todo[W13 S13 code]
+Laufzeit: $O(n^3)$
 
-#todo[
-  Floyd-Warshall's Algorithmus nummeriert die Vertizes von $G$ als
-  $v_1 , ..., v_n$ und berechnet eine Serie von Digraphen $G_0, ..., G_n$
-  - $G_0 = G$
-  - $G_k$ hat eine gerichtete Kante $(v_i, v_j)$, falls $G$ einen gerichteten
-    Pfad von $v_i$ nach $v_j$ mit Zwischenvertex aus der Menge ${v_1 , ..., v_k}$ hat
-  Es gilt: $G_n = G^*$
+Annahme: ```java areAdjacent(from, to)```
+mit $O(1)$ (d.h. Adjazenz-Matrix)
 
-  In der Phase $k$, Digraph $G_k$ ist aus
-  $G_(k −1)$ berechnet
++ Nummerierung der Vertizes: $1, 2, ..., n$
++ beachte nur Pfade mit Vertizes $1, 2, ..., k$ als Zwischenvertex \
+  #diagram(
+    spacing: 2em,
+    bnode((0, 0), [i], name: <i>),
+    edge(
+      <j>,
+      "--|>",
+      label: [
+        Enthält nur Vertizes $1,...,k$ (füge diese Kante hinzu)
+      ],
+      label-side: left,
+    ),
+    edge(
+      <k>,
+      "-|>",
+      label: [
+        Enthält nur Vertizes $1,...,k-1$
+      ],
+      label-side: right,
+    ),
+    bnode((2, 1), [j], name: <j>),
+    bnode((1, 2), [k], name: <k>),
+    edge(
+      <j>,
+      "-|>",
+      label: [
+        Enthält nur Vertizes $1,...,k-1$
+      ],
+      label-side: right,
+    ),
+  )
 
-  Laufzeit: $O(n^3)$
+```java
+Graph<V> floydWarshall(Graph<V> graph) {
+  List<Vertex<V>> vertices = graph.vertices();
+  int n = vertices.size();
+  Graph<V> prev = graph.clone();
+  for (int k = 0; k < n; k++) {
+    Graph<V> cur = prev.clone();
+    Vertex<V> inter = vertices.get(k);
+    for (int i = 0; i < n; i++) {
+      if (i == k) continue;
+      Vertex<V> from = vertices.get(i);
+      for (int j = 0; j < n; j++) {
+        if (j == i || j == k) continue;
+        Vertex<V> to = vertices.get(j);
+        if (prev.areAdjacent(from, inter) && prev.areAdjacent(inter, to)
+                                          && !cur.areAdjacent(from, to))
+            cur.insertEdge(from, to, k);
+      }
+    }
+    prev = cur;
+  }
+  return prev;
+}
+```
 
-  Annahme: ```java areAdjacent(from, to)```
-  mit $O(1)$ (d.h. Adjazenz-Matrix)
-]
 #exbox(grid(
   columns: (1fr, 1fr, 1fr, 1fr),
   align: center,
@@ -4628,7 +4994,7 @@ die Vertizes, welche von $s$ aus erreichbar sind.
 == DAG's und topologische Ordnung
 
 #grid(
-  columns: 2,
+  columns: (3.25fr, 1fr),
   grid.cell(rowspan: 2)[
     Ein gerichteter azyklischer Graph (Directed Acyclic Graph (DAG)) ist ein Digraph, der keine gerichtete
     Zyklen enthält.
@@ -4683,7 +5049,60 @@ Nummeriere Vertizes, sodass für $(u,v)$ in $E$ gilt: $u < v$
 
 Laufzeit: $O(n + m)$
 
-#todo[W13 S23..25]
+```java
+Map<Vertex<V>, Integer> topologicalSort(Graph<V> graph) {
+  List<Vertex<V>> vertices = graph.vertices();
+  int n = vertices.size();
+  Graph<V> h = graph.clone();
+  while (!h.isEmpty()) {
+    Vertex<V> sink = null;
+    for (Vertex<V> v : h.vertices())
+      if (h.outgoingEdges(v).size() == 0) { sink = v; break; }
+    labels.put(sink, n);
+    n--;
+    h.removeVertex(sink);
+  }
+  return labels;
+}
+```
+
+=== Topologische Sortierung mit Tiefensuche
+
+Laufzeit: $O(n + m)$
+
+```java
+// ...
+int n;
+HashMap<Vertex<V>, VertexLabel> vertexMap = new HashMap<>();
+HashMap<Edge<Integer>, EdgeLabel> edgeMap = new HashMap<>();
+HashMap<Vertex<V>, Integer> result = new HashMap<>();
+// ...
+```
+
+```java
+void topologicalDFS(Graph<V> graph) {
+  n = graph.numVertices();
+  for (Vertex<V> v : graph.vertices())
+    vertexMap.put(v, VertexLabel.UNEXPLORED);
+  for (Edge<Integer> e : graph.edges())
+    edgeMap.put(e, EdgeLabel.UNEXPLORED);
+  for (Vertex<V> v : graph.vertices())
+    if (vertexMap.get(v) == VertexLabel.UNEXPLORED)
+      topologicalDFS(graph, v);
+}
+void topologicalDFS(Graph<V> graph, Vertex<V> v) {
+  vertexMap.put(v, VertexLabel.VISITED);
+  for (Edge<Integer> e : graph.outgoingEdges(v)) {
+    if (edgeMap.get(e) != EdgeLabel.UNEXPLORED) continue;
+    Vertex<V> w = graph.opposite(v, e);
+    if (vertexMap.get(w) != VertexLabel.UNEXPLORED) continue;
+    edgeMap.put(e, EdgeLabel.DISCOVERY);
+    topologicalDFS(graph, w);
+  }
+  result.put(v, n);
+  n--;
+}
+```
 
 #let topodiag = s => {
   let nr = (p, n) => if s > n {
@@ -4695,29 +5114,30 @@ Laufzeit: $O(n + m)$
       $#(9 - n)$,
     ))
   }
+  let strokk = p => if p { colors.purple + 2pt } else { 1pt }
   diagram(
     spacing: 1.5em,
     bnode((1, 0), [A], name: <a>),
     edge(<g>, "-|>"),
-    edge(<b>, "-|>", stroke: if s > 0 and s < 8 { 2pt } else { 1pt }),
+    edge(<b>, "-|>", stroke: strokk(s > 0 and s < 8)),
     bnode((2, 0), [I], name: <i>),
     edge(<g>, "-|>"),
     edge(<h>, "-|>"),
     bnode((0, 1), [B], name: <b>),
-    edge(<g>, "-|>", stroke: if s > 4 and s < 7 { 2pt } else { 1pt }),
-    edge(<e>, "-|>", stroke: if s > 2 and s < 5 { 2pt } else { 1pt }),
-    edge(<c>, "-|>", stroke: if s > 0 and s < 3 { 2pt } else { 1pt }),
+    edge(<g>, "-|>", stroke: strokk(s > 4 and s < 7)),
+    edge(<e>, "-|>", stroke: strokk(s > 2 and s < 5)),
+    edge(<c>, "-|>", stroke: strokk(s > 0 and s < 3)),
     bnode((1.5, 1), [G], name: <g>),
-    edge(<h>, "-|>", stroke: if s == 5 { 2pt } else { 1pt }),
+    edge(<h>, "-|>", stroke: strokk(s == 5)),
     bnode((3, 1), [H], name: <h>),
     edge(<f>, "-|>"),
     edge(<d>, "-|>"),
     bnode((1, 2), [E], name: <e>),
-    edge(<f>, "-|>", stroke: if s == 3 { 2pt } else { 1pt }),
+    edge(<f>, "-|>", stroke: strokk(s == 3)),
     bnode((2, 2), [F], name: <f>),
     edge(<d>, "-|>"),
     bnode((0, 3), [C], name: <c>),
-    edge(<d>, "-|>", stroke: if s == 1 { 2pt } else { 1pt }),
+    edge(<d>, "-|>", stroke: strokk(s == 1)),
     bnode((3, 3), [D], name: <d>),
     if s == 0 {
       nbn((0.5, 0), box(
@@ -4738,7 +5158,7 @@ Laufzeit: $O(n + m)$
   )
 }
 
-#exbox(grid(
+#exbox(breakable: true, grid(
   columns: (1fr, 1fr, 1fr, 1fr), align: center, ..add-num(
     range(10).map(
       topodiag,
@@ -4769,7 +5189,7 @@ Laufzeit: $O(n + m)$
   edge(<d>, <f>, label: $5$),
 )
 
-#let sptdiag = (es, ws, cs) => {
+#let sptdiag = (es, ws, cs, hack: false) => {
   let nbn = nbn.with(height: 1em)
   let ns = (
     ((2, 0), [A], <a>),
@@ -4781,6 +5201,13 @@ Laufzeit: $O(n + m)$
   )
   diagram(
     spacing: (1em, 2em),
+    ..cs.map(xs => node(
+      enclose: (ns.at(xs).at(0),),
+      stroke: none,
+      fill: colors-l.purple.lighten(50%),
+      corner-radius: .25em,
+      inset: .5em,
+    )),
     ..ns
       .zip(ws)
       .enumerate()
@@ -4802,12 +5229,12 @@ Laufzeit: $O(n + m)$
 
     ..(
       (<a>, <b>, $8$),
-      (<a>, <c>, $2$),
+      (<a>, <c>, if hack { $6$ } else { $2$ }),
       (<a>, <d>, $4$),
       (<c>, <b>, $7$),
       (<c>, <d>, $1$),
-      (<c>, <e>, $3$),
-      (<c>, <f>, $9$),
+      (<c>, <e>, if hack { $0$ } else { $3$ }),
+      (<c>, <f>, if hack { $-8$ } else { $9$ }),
       (<b>, <e>, $2$),
       (<d>, <f>, $5$),
     )
@@ -4820,6 +5247,18 @@ Laufzeit: $O(n + m)$
           (paint: colors.fg, dash: "dashed")
         },
       )),
+    ..(
+      if hack {
+        (
+          nbn((7.5, -.5), box(width: 14em, height: 4em, fill: colors.bg, [
+            C's reale Distanz ist $9 - 8 = 1$ (da $d(F) = 9$),
+            aber es ist schon in der
+            Wolke mit $d(C)=5$
+          ])),
+          edge((6, -.5), "-|>", <c>, bend: 10deg),
+        )
+      }
+    ),
   )
 }
 
@@ -4894,7 +5333,68 @@ Bei jedem Schritt:
 
 === Kanten Relaxation
 
-#todo[W14A S6..9]
+Schauen wir eine Kante $e = (u,z)$ an, so dass
+$u$ der soeben der Wolke hinzugefügte Vertex ist und
+$z$ nicht in der Wolke ist.
+
+Die Relaxation einer Kante $e$ aktualisiert die Distanz $d(z)$ wie folgt:
+$d(z) <- min(d(z), d(u) + "weight"(e))$
+
+#align(center, grid(
+  columns: (1fr, auto, 1fr),
+  align: horizon,
+  diagram(
+    spacing: (3em, 2em),
+
+    (<s>, <u>, <x>).map(x => node(
+      enclose: (x,),
+      stroke: none,
+      fill: colors-l.purple.lighten(50%),
+      corner-radius: .25em,
+      inset: 1.6em,
+    )),
+
+    nbn((1.5, -1.5), box(width: 5em, $tr(d(U) = 50)$)),
+    nbn((2.5, -.78), box(width: 5em, $tr(d(Z) = 75)$)),
+    pbn((0, 0), [S], name: <s>),
+    edge(<s>, <x>, stroke: colors.red),
+    edge(<s>, <u>, stroke: colors.red),
+    pbn((1, -.5), [U], name: <u>),
+    edge(<u>, <z>, label: $ e\ 10 $, label-fill: white.transparentize(100%)),
+    pbn((1, .5), [ ], name: <x>),
+    edge(<x>, <z>, stroke: colors.red),
+    bnode((2, 0), [Z], name: <z>),
+  ),
+  text(1.5em, $->$),
+  diagram(
+    spacing: (3em, 2em),
+
+    (<s>, <u>, <x>).map(x => node(
+      enclose: (x,),
+      stroke: none,
+      fill: colors-l.purple.lighten(50%),
+      corner-radius: .25em,
+      inset: 1.6em,
+    )),
+
+    nbn((1.5, -1.5), box(width: 5em, $tr(d(U) = 50)$)),
+    nbn((2.5, -.78), box(width: 5em, $tr(d(Z) = 60)$)),
+    pbn((0, 0), [S], name: <s>),
+    edge(<s>, <x>, stroke: colors.red),
+    edge(<s>, <u>, stroke: colors.red),
+    pbn((1, -.5), [U], name: <u>),
+    edge(
+      <u>,
+      <z>,
+      label: $ tr(e\ 10) $,
+      stroke: colors.red,
+      label-fill: white.transparentize(100%),
+    ),
+    pbn((1, .5), [ ], name: <x>),
+    edge(<x>, <z>, stroke: (dash: "dashed")),
+    bnode((2, 0), [Z], name: <z>),
+  ),
+))
 
 #let edges = (
   (1, 1, 1, 0, 0, 0, 0, 0, 0),
@@ -4906,9 +5406,9 @@ Bei jedem Schritt:
 )
 #let weights = (
   (0, 8, 2, 4, $oo$, $oo$),
-  (0, 8, 2, 3, 5, 11),
-  (0, 8, 2, 3, 5, 8),
-  (0, 7, 2, 3, 5, 8),
+  (0, 8, 2, $cancel(4)tr(3)$, $cancel(oo)tr(5)$, $cancel(oo)tr(11)$),
+  (0, 8, 2, 3, 5, $cancel(11)tr(8)$),
+  (0, $cancel(8)tr(7)$, 2, 3, 5, 8),
   (0, 7, 2, 3, 5, 8),
   (0, 7, 2, 3, 5, 8),
 )
@@ -4920,7 +5420,8 @@ Bei jedem Schritt:
   (0, 2, 3, 4, 1),
   (0, 2, 3, 4, 1, 5),
 )
-#exbox(grid(columns: (1fr, 1fr, 1fr), align: center + horizon, ..add-num(
+#exbox(breakable: true, grid(columns: (1fr, 1fr, 1fr), align: center
+    + horizon, ..add-num(
     edges.zip(weights, clouds).map(x => sptdiag(..x)),
   )))
 
@@ -4940,6 +5441,7 @@ Wir speichern zwei Eigenschaften mit jedem Vertex:
 - Distanz $d(v)$
 - Locator der Priority Queue
 
+#todo[W14A S9 adapt code to reflect pseudocode]
 ```java
 // ...
 Map<Vertex<V>, Integer> distances;
@@ -4947,6 +5449,8 @@ Map<Vertex<V>, Entry<Integer, Vertex<V>>> locators;
 Map<Vertex<V>, Edge<Integer>> parents;
 AdaptablePriorityQueue<Integer, Vertex<V>> apq;
 // ...
+```
+```java
 void distances(Graph<V> graph, Vertex<V> s) {
   apq = getAdaptablePriorityQueue(graph);
   for (Vertex<V> v : graph.vertices()) {
@@ -4995,16 +5499,44 @@ Mit jedem Vertex speichern wir ein drittes Label:
 Die Eltern-Kante im kürzesten Weg.
 Im Relaxations-Schritt aktualisieren wir dieses Label.
 
-#todo[W14A S11 code]
+
+```java
+// ...
+void shortestPathTree(Graph<V> graph, Vertex<V> s) {
+  // ...
+  for (Vertex<V> v : graph.vertices()) {
+    // ...
+    parents.put(v, null);
+    // ...
+    for (Edge<Integer> e : graph.incidentEdges(u)) {
+      Vertex<V> z = graph.opposite(u, e);
+      int r = distances.get(u) + e.getElement();
+      if (r >= distances.get(z)) continue;
+      distances.put(z, r);
+      parents.put(z, e);
+      apq.replaceKey(locators.get(z), r);
+    }
+  }
+}
+```
 
 === Wieso es für Gewichte kleiner $0$ nicht funktioniert
 
-Dijkstra's Algorithmus basiert auf der Greedy Methode.
-Wenn ein Vertex mit einer Kante mit einem Gewicht $< 0$ später
-der Wolke hinzugefügt wird, bringt dies die Distanzen für die
-Vertizes durcheinander.
-
-#todo[W14A S12]
+#grid(
+  columns: (4fr, 5fr),
+  [
+    Dijkstra's Algorithmus basiert auf der Greedy Methode.
+    Wenn ein Vertex mit einer Kante mit einem Gewicht $< 0$ später
+    der Wolke hinzugefügt wird, bringt dies die Distanzen für die
+    Vertizes durcheinander.
+  ],
+  align(left, pad(top: .5em, sptdiag(
+    (2, 2, 1, 2, 1, 1, 2, 1, 1),
+    (0, 7, 5, 4, 5, 9),
+    (0, 2, 3, 4, 1),
+    hack: true,
+  ))),
+)
 
 == Bellman-Ford Algorithmus
 
@@ -5018,15 +5550,13 @@ Laufzeit: $O(n dot m)$
 
 ```java
 void distances(Graph<V> graph, Vertex<V> s) {
-  apq = getAdaptablePriorityQueue(graph);
   for (Vertex<V> v : graph.vertices()) {
     if (v == s) distances.put(v, 0);
     else distances.put(v, Integer.MAX_VALUE);
   }
-  // TODO:
-  while (!apq.isEmpty()) {
-    Vertex<V> u = apq.removeMin().getValue();
-    for (Edge<Integer> e : graph.incidentEdges(u)) {
+  for (int i = 1; i < graph.vertices().size(); i++) {
+    for (Edge<Integer> e : graph.edges()) {
+      Vertex<V> u = graph.origin(e);
       Vertex<V> z = graph.opposite(u, e);
       int r = distances.get(u) + e.getElement();
       if (r < distances.get(z)) distances.put(z, r);
@@ -5035,11 +5565,10 @@ void distances(Graph<V> graph, Vertex<V> s) {
 }
 ```
 
-#todo[W14A S13 code]
+#todo[W14A S13 code is kinda wrong (no $oo$ checks, no second pass, no changed
+  check)]
 
-#todo[W14A S14]
-
-#let sptdiag2 = (e, ns) => diagram(
+#let sptdiag2 = (f, t, e, ns, hack: false) => diagram(
   spacing: (1em, 2em),
 
   ..(
@@ -5051,7 +5580,14 @@ void distances(Graph<V> graph, Vertex<V> s) {
     ((3, 2), <f>),
   )
     .zip(ns)
-    .map((((p, n), l)) => bnode(p, l, name: n)),
+    .enumerate()
+    .map(((i, ((p, n), l))) => (
+      if f == i { pbn } else if t == i { rbn } else { bnode }
+    )(
+      p,
+      l,
+      name: n,
+    )),
 
   ..(
     (<a>, <b>, $8$),
@@ -5061,57 +5597,104 @@ void distances(Graph<V> graph, Vertex<V> s) {
     (<c>, <d>, $1$),
     (<c>, <e>, $3$),
     (<f>, <c>, $9$),
-    (<b>, <e>, $-2$),
+    (<b>, <e>, if hack { $-5$ } else { $-2$ }),
     (<d>, <f>, $5$),
   )
     .enumerate()
     .map(((i, (f, t, l))) => edge(
       f,
       t,
-      "-|>",
+      if hack and i == 6 { "<|-" } else { "-|>" },
       label: if i == e { tr[#l] } else [#l],
       stroke: if i == e { colors.red } else { colors.fg },
     )),
 )
-#let ns = (
-  (-1, ($0$, $oo$, $oo$, $oo$, $oo$, $oo$)),
-  (0, ($0$, $8$, $oo$, $oo$, $oo$, $oo$)),
-  (1, ($0$, $8$, $-2$, $oo$, $oo$, $oo$)),
-  (2, ($0$, $8$, $-2$, $4$, $oo$, $oo$)),
-  (7, ($0$, $8$, $-2$, $4$, $6$, $oo$)),
-  (3, ($0$, $5$, $-2$, $4$, $6$, $oo$)),
-  (5, ($0$, $5$, $-2$, $4$, $1$, $oo$)),
-  (4, ($0$, $5$, $-2$, $-1$, $1$, $oo$)),
 
-  (8, ($0$, $5$, $-2$, $-1$, $1$, $4$)),
-  (6, ($0$, $5$, $-2$, $-1$, $1$, $4$)),
+#let ns1 = (
+  (0, 1, 0, ($0$, $8$, $oo$, $oo$, $oo$, $oo$)),
+  (0, 2, 1, ($0$, $8$, $-2$, $oo$, $oo$, $oo$)),
+  (0, 3, 2, ($0$, $8$, $-2$, $4$, $oo$, $oo$)),
+  (1, 4, 7, ($0$, $8$, $-2$, $4$, $6$, $oo$)),
+  (2, 1, 3, ($0$, $5$, $-2$, $4$, $6$, $oo$)),
+  (2, 4, 5, ($0$, $5$, $-2$, $4$, $1$, $oo$)),
 
-  // (6,($0$, $5$, $-2$, $4$, $1$, $oo$),),
-  //
-  //
-  // (8,($0$, $5$, $-2$, $4$, $1$, $9$),),
-  // (4,($0$, $5$, $-2$, $-1$, $1$, $9$),),
-  // (8,($0$, $5$, $-2$, $-1$, $1$, $4$),),
+  (5, -1, 6, ($0$, $5$, $-2$, $4$, $1$, $oo$)),
+  (3, 5, 8, ($0$, $5$, $-2$, $4$, $1$, $9$)),
+  (2, 3, 4, ($0$, $5$, $-2$, $-1$, $1$, $9$)),
 )
-#todo[check #exbox(grid(
-    columns: (1fr, 1fr, 1fr), align: center + horizon,
-    ..add-num(ns.map(x => sptdiag2(..x)))
-  ))]
+#let ns2 = (
+  (3, 5, 8, ($0$, $5$, $-2$, $-1$, $1$, $4$)),
+)
+#exbox(breakable: true, grid(
+  columns: (1fr, 1fr, 1fr),
+  align: center + horizon,
+  grid.cell(colspan: 3, sptdiag2(-1, -1, -1, (
+    $0$,
+    $oo$,
+    $oo$,
+    $oo$,
+    $oo$,
+    $oo$,
+  ))),
+  grid.hline(),
+  grid.cell(colspan: 3, text(1.5em, $ ""\ i = 1 $)),
+  ..add-num(ns1.map(x => sptdiag2(..x))),
+  grid.hline(),
+  grid.cell(colspan: 3, text(1.5em, $ ""\ i = 2 $)),
+  ..add-num(ns2.map(x => sptdiag2(..x))),
+))
 
 == DAG-basierter Algorithmus
 
-Funktioniert auch mit negativ-gewichteten Kanten,
-benutzt eine topologische Reihenfolge.
-Benutzt keine ausgefallenen Datenstrukturen und
-ist viel schneller als Dijkstra's Algorithmus.
+Funktioniert auch mit negativ-gewichteten Kanten, benutzt eine topologische Reihenfolge.
+Benutzt keine ausgefallenen Datenstrukturen und ist viel schneller als Dijkstra's Algorithmus.
 
 Laufzeit: $O(n+m)$
 
-#todo[W14A S15 code]
+```java
+void distances(Graph<V> graph, Vertex<V> s) {
+  for (Vertex<V> v : graph.vertices()) {
+    if (v == s) distances.put(v, 0);
+    else distances.put(v, Integer.MAX_VALUE);
+  }
+  for (Vertex<V> u : topologicalSort(graph.vertices())) {
+    for (Edge<Integer> e : graph.outEdges(u)) {
+      Vertex<V> z = graph.opposite(u, e);
+      int r = distances.get(u) + e.getElement();
+      if (r < distances.get(z)) distances.put(z, r);
+    }
+  }
+}
+```
 
-#todo[W14A S16]
+#let nsd = (
+  (0, 1, 0, ($0$, $8$, $oo$, $oo$, $oo$, $oo$)),
+  (0, 2, 1, ($0$, $8$, $-2$, $oo$, $oo$, $oo$)),
+  (0, 3, 2, ($0$, $8$, $-2$, $4$, $oo$, $oo$)),
 
+  (2, 1, 3, ($0$, $5$, $-2$, $4$, $oo$, $oo$)),
+  (2, 4, 5, ($0$, $5$, $-2$, $4$, $1$, $oo$)),
+  (2, 5, 6, ($0$, $5$, $-2$, $4$, $1$, $7$)),
+  (2, 3, 4, ($0$, $5$, $-2$, $-1$, $1$, $7$)),
 
+  (1, 4, 7, ($0$, $5$, $-2$, $-1$, $0$, $7$)),
+
+  (3, 5, 8, ($0$, $5$, $-2$, $-1$, $0$, $4$)),
+)
+
+#exbox(grid(
+  columns: (1fr, 1fr, 1fr),
+  align: center + horizon,
+  grid.cell(colspan: 3, sptdiag2(none, -1, -1, (
+    $0$,
+    $oo$,
+    $oo$,
+    $oo$,
+    $oo$,
+    $oo$,
+  ))),
+  ..add-num(nsd.map(x => sptdiag2(..x, hack: true))),
+))
 
 #todo[ab hier nicht prüfungsrelevant]
 
@@ -5119,9 +5702,33 @@ Laufzeit: $O(n+m)$
 
 / Aufspannender Subgraph: Subgraph eines Graphen $G$ beinhaltend alle Vertizes von $G$
 / Aufspannender Baum: Aufspannender Subgraph, der selbst ein (freier) Baum ist
-/ Minimal Aufspannender Baum (MST): Aufspannender Baum eines gewichteten Graphen mit minimalem totalen Kantengewicht
+/ Minimal Aufspannender Baum (MST): Aufspannender Baum eines gewichteten Graphen
+  mit minimalem totalen Kantengewicht \
+  #{
+    let redge = (f, t, l) => edge(f, t, label: tr[#l], stroke: colors.red)
+    let bedge = (f, t, l) => edge(f, t, label: [#l], stroke: (dash: "dashed"))
+    diagram(
+      spacing: 3em,
+      bnode((1, 0), [A], name: <a>),
+      bnode((2, 0), [B], name: <b>),
+      bnode((0, 1), [C], name: <c>),
+      bnode((1, 1), [D], name: <d>),
+      bnode((2, 1), [E], name: <e>),
+      bnode((0, 2), [F], name: <f>),
+      bnode((2, 2), [G], name: <g>),
 
-#todo[W14B S2 diagram]
+      bedge(<a>, <b>, [10]),
+      redge(<a>, <c>, [1]),
+      redge(<a>, <d>, [6]),
+      redge(<b>, <e>, [7]),
+      bedge(<c>, <d>, [9]),
+      redge(<c>, <f>, [4]),
+      redge(<d>, <e>, [3]),
+      bedge(<d>, <f>, [8]),
+      bedge(<d>, <g>, [5]),
+      redge(<e>, <g>, [2]),
+    )
+  }
 
 == Eigenschaften
 
@@ -5133,10 +5740,8 @@ $e$ sei eine Kante von $G$, welche nicht in $T$ ist und $C$ sei die Schlaufe, di
 durch $e$ mit $T$ entsteht.
 
 / Behauptung: Für jede Kante $f$ von $C$: $"weight"(f) <= "weight"(e)$
-/ Beweis: #todo[
-    Wenn $"weight"(f) > "weight"(e)$ können wir einen besseren aufspannenden
-    Baum erreichen indem wir $e$ mit $f$ ersetzen.
-  ]
+/ Beweis: Wenn $"weight"(f) > "weight"(e)$ können wir einen besseren aufspannenden
+  Baum erreichen indem wir $e$ mit $f$ ersetzen.
 
 #todo[W14B S3 diagram]
 

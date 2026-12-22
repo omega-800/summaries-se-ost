@@ -193,6 +193,7 @@
   i-server,
   i-cloud,
   i-key,
+  i-cert,
 ) = (
   i.pairs().map(((k, v)) => ("i-" + k, v)).to-dict()
 )
@@ -208,6 +209,7 @@
   firewall,
   lock,
   mobile,
+  cert,
 ) = to-fletcher-shapes(i)
 #let cloud-c = cloud
 #let cloud = cloud.with(override-color: true)
