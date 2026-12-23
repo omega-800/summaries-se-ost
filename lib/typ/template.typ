@@ -366,7 +366,6 @@
   // FIXME: table-header
   show table.cell.where(y: 0): emph
 
-  show list: set list(marker: "–", body-indent: 0.45em)
   show emph: set text(fill: code-f.fill, weight: code-f.weight)
 
   // FIXME: stretching arrows doesn't work
@@ -375,7 +374,6 @@
   show math.equation: set block(breakable: true)
   set math.equation(numbering: "(1)")
 
-  show math.equation.where(block: false): set math.frac(style: "skewed")
   show math.equation: it => {
     if it.block and not it.has("label") [
       #counter(math.equation).update(v => if v > 0 { v - 1 } else { 0 })
@@ -561,6 +559,7 @@
   show raw: set text(..raw-text)
   show lq.selector(lq.tick-label): set text(size: raw-text.size - 4pt)
   show lq.selector(lq.legend): set grid(gutter: .25em)
+  show math.equation.where(block: false): set math.frac(style: "skewed")
 
   set heading(
     numbering: "1.1.1.1.1.1.",
@@ -647,6 +646,9 @@
   let (font, code-f, math-f) = i18n-fonts(language: language, fsize: fsize)
   set page(margin: (x: 0.3cm, y: 0.5cm)) if not "x-target" in sys.inputs
 
+  // TODO: check if broke something
+  show math.equation.where(block: false): set math.frac(style: "horizontal")
+
   is-cs.update(true)
 
   show table.cell: set text(size: fsize - 1pt)
@@ -663,8 +665,9 @@
   show lq.selector(lq.legend): set grid(gutter: 0pt)
 
   set terms(separator: [: ], hanging-indent: 1em, tight: true, spacing: .5em)
-  set enum(tight: true, spacing: .5em)
-  set list(tight: true, spacing: .5em)
+
+  set enum(tight: true, spacing: .5em, body-indent: 0.25em)
+  set list(tight: true, spacing: .5em, body-indent: 0.25em)
 
   show heading: hd => {
     if hd.level > 3 {

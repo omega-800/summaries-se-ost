@@ -223,8 +223,9 @@
     stroke: colors.black,
     inset: .5em,
     gutter: 0pt,
-    ..b.pos().map(x => grid.cell(fill: colors.comment, text(size: 1.25em, x)))
-    , ..extra
+    ..b.pos().map(x => grid.cell(fill: colors.comment, text(size: 1.25em, x))),
+    ..b.named(),
+    ..extra
   )
 }
 

@@ -10,6 +10,8 @@
   exbox,
 ) = tanki-utils(gen-id(info.module))
 
+#let exbox = exbox.with(breakable: false)
+
 = Prozessor
 
 Der Prozessor und Speicher sind getrennt und sind durch einen Speicherbus
@@ -438,6 +440,8 @@ Special Purpose Registers (SPRs)
 / IDTR: Enthält die Adresse der IDT - verwendent für VM
 / TR: Enthält die Adresse des TSS - verwendet für Task Switching
 
+#pagebreak()
+
 === Übersicht
 
 #let byteblock(n) = grid.with(
@@ -545,7 +549,7 @@ Kopiert in das Ziel von der Quelle. Nach Ausführung der Operation enthalten
 Quelle und Ziel den gleichen Wert.
 
 In ein _Register_ kann man kopieren:
-#table(
+#block(breakable: false, table(
   columns: 3,
   table-header([Woher], [Befehl], [Auswirkung]),
   [Von einem anderen Register],
@@ -560,7 +564,7 @@ In ein _Register_ kann man kopieren:
   [ ```asm mov rax, [0x8000]``` ],
 
   [Setze Inhalt von `rax` gleich Inhalt von `8000h ... 8007h`],
-)
+))
 
 In den _Speicher_ kann man kopieren:
 #table(
@@ -739,7 +743,15 @@ Es gibt 5 Klassen von Tokens:
   ```
   Der Präprozessor ist greedy, d.h. er versucht immer das grösstmögliche Token
   zu bilden.
-/ Sonstige: #todo[?]
+/ Sonstige: \
+  #align(center)[Dinosaurs are my best friends \
+    Through thick and thin, till the very end \
+    People tell me, do not prеtend \
+    Stop living in your made up world again \
+    But the dinosaurs, thеy're real to me \
+    They bring me up and make me happy \
+    I wish the whole world could see \
+    The dinosaurs are a part of me]
 
 === Präprozessor-Direktiven
 
@@ -864,13 +876,13 @@ auch nicht wenn die Definition exakt gleich ist.
   ],
 )
 
-#table(
+#block(breakable: false, table(
   columns: (1fr, 1fr, 1fr, 1fr),
   [Bez. in Obj.-Datei], [Deklaration in Asm], [Bez. in C], [Deklaration in C],
   [lokal], [–], [global, internal Linkage], [static],
   [global], [global], [global, external Linkage], [–],
   [–], [extern], [extern], [extern],
-)
+))
 
 ==== Quirks
 
@@ -1118,6 +1130,14 @@ $
 $c$ ist das Carry-Flag, das z.B. bei einer vorhergehenden Addition gesetzt
 wurde.
 
+==== Weitere Operationen ohne Unterscheidung
+
+Folgende Operationen sind für Signed und Unsigned gleich:
+- Bitweise Operationen ohne Interpretation als Gesamtzahl: ```asm and, or, xor, not```
+- Aufgrund der Definition des Zweierkomplements: ```asm add, adc, sub, sbb, inc, dec```
+- ```asm shl```, wegen $2 dot N(b) = 2(2^n −b) = 2^(n+1) −2b =>$
+  Zweierkomplement von $2b$ als $n + 1$-Bit-Zahl
+
 === C
 
 $
@@ -1219,14 +1239,46 @@ Multiplikation oder Umstellen der Formel ersetzt werden.
 
 === Optimierungen
 
-#todo[W6 S15,16]
+Der Compiler darf immer andere Instruktionen verwenden, solange diese funktional
+äquivalent sind.
+
+==== Multiplikation
+
+Für zwei negative $n$-Bit-Zahlen $N(a)$ und $N(b)$, die das Zweierkomplement von
+$a$ und $b$ sind, gilt:
+$
+  N(a) dot N(b) = & (2^n −a)(2^n −b) \
+                = & 2^(2n) −2^n (a + b) + a dot b \
+                = & underbrace(2^n (2^n −a −b), "Zahl mit" n "Nullen") +a dot b \
+$
+
+Beschränkt man sich auf $n$-Bit, dann ist
+$
+  N(a) dot N(b) = a dot b
+$
+
+#exbox([
+  ```c
+  unsigned int ux = 4u;
+  unsigned int uy = 7u;
+
+  ux = ux * uy;
+  ```
+  wird zu
+  ```asm
+  mov edx, [uy]
+  mov eax, [ux]
+  imul eax, edx   ; und nicht mul!
+  mov [ux], eax
+  ```
+])
 
 ==== Division
 
 Der GCC ersetzt automatisch die Division durch Zweierpotenzen durch die richtige
 Shiftoperation:
 
-#grid(
+#block(breakable: false, grid(
   columns: (1fr, 1fr),
   ```c
   unsigned ux;
@@ -1248,7 +1300,7 @@ Shiftoperation:
   sar eax, 2
   mov [sx], eax
   ```,
-)
+))
 
 #exbox(title: "Division durch unsigned konstante", [
   ```c
@@ -1267,8 +1319,6 @@ Shiftoperation:
 ])
 
 = Kontrollfluss
-
-#todo[W6 S9..12 bit interpretation / encoding comparison]
 
 == Flags
 
@@ -1371,7 +1421,7 @@ Die Differenz $a − b$ zeigt an, ob $a$ kleiner, grösser oder gleich $b$ ist:
   $"ZF" = 0 and "OF" = 0$,
 )
 
-#table(
+#block(breakable: false, table(
   columns: (1fr, 2fr, 2fr, 1fr, 2fr, 2fr),
   [CC], [Name], [Flags], [CC], [Name], [Flags],
   `A`, [Above], $"CF" = 0 and "ZF" = 0$, `AE`, [Above or Equal], $"CF" = 0$,
@@ -1392,7 +1442,7 @@ Die Differenz $a − b$ zeigt an, ob $a$ kleiner, grösser oder gleich $b$ ist:
 
   `PE`, [Parity Even], $"PF" = 1$, `PO`, [Parity Odd], $"PF" = 0$,
   `E`, [Equal], $"ZF" = 1$,
-)
+))
 
 == jmp
 
@@ -1793,7 +1843,7 @@ mov rsp, rbp      ; rsp <- rbp, only if rsp changed
 pop rbp           ; restore caller's frame pointer
 ```
 
-#exbox[```asm
+#exbox(breakable: true)[```asm
 f:
   push [x]
   call g
@@ -2122,7 +2172,6 @@ typedef struct {
   int x;
   int y;
 } Point;
-
 Point t;
 ```
 Der Zugriff erfolgt über die Variable strukturierte globale Variable ```c t```:
@@ -2169,7 +2218,6 @@ Der Typ kann auch ohne Variable definiert werden.
     int x;
     int y;
   } t;
-
   struct T u;
   ```,
   $<=>$,
@@ -2178,7 +2226,6 @@ Der Typ kann auch ohne Variable definiert werden.
     int x;
     int y;
   };
-
   struct T t, u;
   ```,
 )
@@ -2382,7 +2429,7 @@ Zugriff auf den Speicher geschieht über den _Speichercontroller_
 Kommunikation zwischen Speichercontroller und Prozessor geschieht über den
 _Speicherbus_.
 #{
-  let node = node.with(width: 10em, height: 4em)
+  let node = node.with(width: 10em, height: 4em, inset: 0pt)
   align(center, diagram(
     spacing: (2em, 1.5em),
     node((1, 1.5), [Speicherbus], stroke: none),
@@ -4053,7 +4100,7 @@ keinen Zugriff aufs Mapping haben.
 + MMU signalisiert Fault-Interrupt
 + CPU ruft OS-Interrupt-Handler auf
 + OS übernimmt
-+ Vorbereitung:
+- Vorbereitung:
   + OS stellt Mappingtabelle pro Prozess bereit
   + OS hat sich auf Fault-Interrupt registriert
   + MMU kann Fault-Interrupt triggern
@@ -4433,8 +4480,6 @@ Der Lookup ist zweistufig:
 + Weiter wie bei Single-Level Page-Table, aber mit Page Table Index statt
   Page Number.
 
-#todo[W11 S39,40 diagram]
-
 #exbox[
   - Prozess greift auf virtuelle Adresse 87654321#sub[h] zu
   - MMU ermittelt Directory = 21D#sub[h]
@@ -4444,6 +4489,83 @@ Der Lookup ist zweistufig:
   - MMU schaut in der SLPT an Index 254#sub[h]
   - Page Frame Number dort ist ABCD0#sub[h]
   - MMU bestimmt reale Adresse ABCD0321#sub[h]
+
+  #{
+    let node = node.with(width: 12.1em)
+    let mnode = node.with(corner-radius: 1em)
+    let xnode = node.with(stroke: none)
+    align(center, diagram(
+      spacing: 0pt,
+      xnode((-.75, 3), width: 4em, tp[Index]),
+      xnode((-.75, 11), width: 4em, tp[Index]),
+
+      mnode(enclose: ((1.5, -1), (1.5, 4), (1, 3), (2, 3))),
+
+      xnode((1.5, -1), [Page Directory]),
+
+      xnode((1.5, 0), $dots.v$),
+      mnode((1, 1), [#tp[FrameNr Table0:] 34]),
+      mnode((2, 1), [StatusBits Table 21C]),
+      mnode((1, 2), [#tp[FrameNr Table1:] 2], fill: colors-l.purple, name: <t>),
+      mnode((2, 2), [StatusBits Table 21D]),
+      mnode((1, 3), [#tp[FrameNr Table2:] 47D]),
+      mnode((2, 3), [StatusBits Table 21E]),
+      xnode((1.5, 4), $dots.v$),
+
+      xnode((0, 0), width: 4em, $dots.v$),
+      xnode((0, 1), width: 4em, [21C]),
+      xnode((0, 2), width: 4em, [21D]),
+      xnode((0, 3), width: 4em, [21E]),
+      xnode((0, 4), width: 4em, $dots.v$),
+
+      xnode((1, 5), width: 4em, height: 3em, []),
+      mnode(enclose: ((1.5, 7), (1.5, 12), (1, 10), (2, 10)), name: <pt>),
+
+      xnode((1.5, 7), [Page Table 21D]),
+
+      xnode((1.5, 8), $dots.v$),
+      mnode((1, 9), [#tp[FrameNr Page0:] EF452]),
+      mnode((2, 9), [StatusBits Page 21D.253]),
+      mnode((1, 10), [#tp[FrameNr Page1:] ABCD0], fill: colors-l.purple),
+      mnode((2, 10), [StatusBits Page 21D.254]),
+      mnode((1, 11), [#tp[FrameNr Page2:] ABDDD]),
+      mnode((2, 11), [StatusBits Page 21D.255]),
+      xnode((1.5, 12), $dots.v$),
+
+      xnode((0, 8), width: 4em, $dots.v$),
+      xnode((0, 9), width: 4em, [253]),
+      xnode((0, 10), width: 4em, [254]),
+      xnode((0, 11), width: 4em, [255]),
+      xnode((0, 12), width: 4em, $dots.v$),
+
+      xnode((5, -2), width: 8em, tp[Page Number]),
+      mnode((5, -1), width: 8em, [87654]),
+      edge((4.6, -1), (4.6, 1), "-|>"),
+      edge((5.4, -1), (5.4, 1), "-|>"),
+      mnode((4.6, 1), width: 4em, [21D]),
+      xnode((4.6, 2.5), height: 1em, width: 6em, tp[Directory Index]),
+      mnode((5.4, 1), width: 4em, [254]),
+      xnode((5.4, 2.5), height: 1em, width: 6em, tp[Table\ Index]),
+
+      edge((4.6, 1), (4, 1), (4, -2), (-1, -2), (-1, 2), (0, 2), "--|>"),
+      edge(
+        (5.4, 1),
+        (6, 1),
+        (6, 5),
+        (4, 5),
+        (-1, 5),
+        (-1, 10),
+        (0, 10),
+        "--|>",
+      ),
+
+      edge(<t>, <pt>, "--|>"),
+
+      edge(<pt>, (5, 9.5), (5, 11), "-|>"),
+      mnode((5, 11), width: 8em, [ABCD0], fill: colors-l.purple),
+      xnode((5, 12), width: 8em, tp[Frame Number]),
+    ))
+  }
 ]
 
 Status-Bit "Used" gibt an, ob virtuelle Seite überhaupt benutzt wird.
@@ -4452,10 +4574,9 @@ Vorteil: Nur benötigte Page-Tables existieren
 - Wenn Page $P$ nicht verwendet, wird Used-Bit in Index $P$ von Page-Table $T =
   0$ gesetzt
 - Wenn alle Used-Bits an allen Indizes von $T$ auf $0$ gesetzt sind, dann muss
-  $T$ nicht alloziert werden
-  #todo[und es wird Used-Bit $= 0$ an Index $T$ im Directory gesetzt]
+  $T$ nicht alloziert werden und es wird Used-Bit $= 0$ an Index $T$ im Directory gesetzt
 
-#todo[W11 S41 diagram]
+// #todo[W11 S41 diagram]
 
 #exbox(title: "Speicherbedarf", [
   - Directory Index = 10 Bit
@@ -4494,7 +4615,7 @@ Es gibt nur eine Tabelle für alle Prozesse, der Nachteil dabei ist, dass die Su
 Schlimmstenfalls muss jeder Eintrag überprüft werden. Für reine HW-Implementierung ist
 die Tabelle zu gross und so nicht praktikabel.
 
-#todo[W11 S45 diagram]
+// #todo[W11 S45 diagram]
 
 === Hashed
 
@@ -4510,9 +4631,7 @@ Aber sie findet Verwendung in TLBs, da Performance praktikabel genug ist und
 Hash-Kollisionen im Mittel nicht so gravierend sind (wenn eine Seite oft benutzt
 wird, ist sie ohnehin im TLB).
 
-#todo[W11 S46 diagram]
-
-#todo[W11 S47]
+// #todo[W11 S46 diagram]
 
 = Virtueller Speicher (Software)
 
@@ -4629,7 +4748,7 @@ Problem: Häufiges Pagen.
 Wenn der Hauptspeicher viel zu klein ist oder es zu viele Prozesse gibt,
 ist das System immer mehr und mehr mit dem Pagen beschäftigt.
 
-#todo[W12 S14 diagrams]
+// #todo[W12 S14 diagrams]
 
 Das Dreschen kann vermindert werden durch:
 - mehr Hauptspeicher
@@ -4676,7 +4795,7 @@ Nachbarn. Pages werden in Clustern geladen (z.B. 4 oder 8 Pages).
 / Nachteil: Möglicherweise nicht benötigte Pages werden mit geladen
 In der Praxis überwiegen die Vorteile.
 
-#todo[W12 S21 diagram]
+// #todo[W12 S21 diagram]
 
 == Entladestrategien
 
@@ -4706,7 +4825,29 @@ Modifizierte Pages werden frühzeitig in den sekundären Speicher geschrieben.
   und neue Page kann sofort geladen werden
 / Nachteil: Mehr Aufwand. Pages können nach dem Schreiben noch mal verändert werden, dann war das Schreiben vergebens
 
-#exbox(todo[W12 S25])
+#exbox(title: "Precleaning Page buffering", grid(columns: 2)[
+  Zwei Listen:
+  - Liste mit Page Numbers der unveränderten Pages (U)
+  - Liste mit Page Numbers der veränderten Pages (M)
+  MMU setzt D Bit beim Schreiben auf die Page,
+  OS läuft periodisch im Hintergrund:
+  - "Verschiebt" Pages mit Dirty Bit von U nach M
+  - Schreibt Pages von M in sekundären Speicher und "verschiebt" sie von M nach
+    U $=>$ löscht D Bit
+][
+  #let node = node.with(width: 6em, height: 3em)
+  #diagram(
+    node((1, 0), shape: fletcher.shapes.pill, [Secondary Storage]),
+    edge("<|-"),
+    node((1, 1), [OS]),
+    edge("-|>", corner: left),
+    node((0.25, 2), shape: fletcher.shapes.pill, [Unmodified Pages]),
+    edge("-|>", corner: left),
+    node((1, 3), [Prozess/MMU]),
+    edge("-|>", corner: left),
+    node((1.75, 2), shape: fletcher.shapes.pill, [Modified Pages]),
+    edge((1, 1), "-|>", corner: left),
+  )])
 
 == Verdrängungsstrategien
 
@@ -4913,8 +5054,6 @@ Sehr nah am Optimum, Erfordert abebr grossen Aufwand in HW:
 - Zeit muss bei jedem Zugriff gemessen und notiert werden
 Viele MMUs sind dazu nicht in der Lage.
 
-#todo[W12 S35]
-
 #exbox(vtbl(
   (tr[1], tg[2], tr[5], tr[3], tg[2], tr[7], tg[2]),
   (tr[1], tg[2], tr[5], tr[3], tg[2], tr[7], tg[2]),
@@ -4995,8 +5134,6 @@ Tradeoff über Länge der Intervalle
   args.pos().join()
 })))
 
-#todo[check all diagrams]
-
 #vscvs((0, 1, 2, 2, 3))
 
 Problem: Alte Pages können lange bleiben
@@ -5068,9 +5205,9 @@ Statt Timer-Interrupt: Iteriere über Clock im Fault-Interrupt
   - Wenn now - t >= T: Page nicht im Working Set und wird entfernt
 - Wenn keine Page gefunden wird: Entferne älteste Page (bevorzuge saubere Page)
 
-#todo[W12 S46]
-
-#exbox(todo[W12 S47])
+// #exbox(todo[W12 S46])
+//
+// #todo[W12 S47]
 
 = Ein- und Ausgabe
 
@@ -5133,17 +5270,13 @@ Beispiele von lesbaren Registern:
   ))
 }
 
-#todo[Geräte haben eine Schnittstelle.
-  Direktes Verdrahten aller Register an
-  die CPU wäre zu aufwendig und
-  unflexibel.
-
-  Schnittstelle: Adresse und Daten
-  - Gerät hat Adress-Pins und Daten-Pins
-  - System hat Adress- und Datenbus
-  - CPU legt Adresse des Registers auf Bus
-  - Vergleiche Lösung beim Speicher
-]
+Direktes Verdrahten aller Register an die CPU wäre zu aufwendig und
+unflexibel. Geräte haben deswegen eine Schnittstelle für die Verwaltung von
+Adressen und Daten:
+- Gerät hat Adress-Pins und Daten-Pins
+- System hat Adress- und Datenbus
+- CPU legt Adresse des Registers auf Bus
+- Vergleiche Lösung beim Speicher
 
 === Memory-mapped I/O
 
@@ -5184,7 +5317,7 @@ CPU-Instruktionen für Geräte sind die gleichen wie die des Speicherzugriffs.
 / Nachteil: Speicherbeschränkung
   - Adressraum des Speichers kann nicht für Speicher ausgenutzt werden
 
-#todo[W13 S15 diagram]
+// #todo[W13 S15 diagram]
 
 === Port-mapped I/O
 
@@ -5213,14 +5346,14 @@ haben ihre eigene Instruktionen.
     nbn((1, -.5), [Address]),
     cnode((1, -0.2), name: <a>),
     cnode((1, 0.2), name: <d>),
-    nbn((1, .5), [Data]),
+    nbn((1, .4), [Data]),
     node((2.2, -0.2), width: 5em, fill: colors.bg),
     node((2.1, -0.1), width: 5em, fill: colors.bg),
     node((2, 0), width: 5em, [Device\ Interface], fill: colors.bg),
 
     nbn((1, .8), [Memory Bus]),
     node(
-      enclose: (<a2>, <d2>, (1, 1), (1, 2)),
+      enclose: (<a2>, <d2>, (1, 1.1), (1, 1.9)),
       shape: fletcher.shapes.pill,
       inset: 0pt,
     ),
@@ -5228,10 +5361,10 @@ haben ihre eigene Instruktionen.
     edge((0, 1.7), <d2>, "<|-|>"),
     edge(<a2>, (2, 1.3), "-|>"),
     edge(<d2>, (2, 1.7), "<|-|>"),
-    nbn((1, 1), [Address]),
+    nbn((1, 1.1), [Address]),
     cnode((1, 1.3), name: <a2>),
     cnode((1, 1.7), name: <d2>),
-    nbn((1, 2), [Data]),
+    nbn((1, 1.9), [Data]),
     node((2, 1.5), width: 5em, [Memory], fill: colors.bg),
   ))
 }
@@ -5256,17 +5389,16 @@ Diese Methode verbindet die Vorteile beider Verfahren:
 - Speicher kann gesamten Adressraum verwenden
 - Einfaches Systemdesign (nur ein Bus)
 
-#todo[W13 S18 diagram]
-
 #{
   let nbn = node.with(stroke: none)
   let node = node.with(height: 8em)
   align(center, diagram(
-    nbn((1, -.9), [Memory Bus]),
+    spacing: (1em, 3em),
+    nbn((1, -1), [Memory Bus]),
     node(
       enclose: (<a>, <d>, (1, -.7), (1, .7)),
       shape: fletcher.shapes.pill,
-      inset: 0pt,
+      inset: 3pt,
     ),
     edge((0, -.4), <s>, "-|>"),
     edge((0, 0), <a>, "-|>"),
@@ -5275,11 +5407,12 @@ Diese Methode verbindet die Vorteile beider Verfahren:
     edge(<a>, (2, 0), "-|>"),
     edge(<d>, (2, .4), "<|-|>"),
     node((0, 0), [CPU]),
-    nbn((1, -.7), [Selector Bit]),
+    nbn((1, -.7), [], height: 2em, width: 6em),
+    nbn((1, -.6), [Selector Bit]),
     cnode((1, -0.4), name: <s>),
-    nbn((1, -.3), [Address]),
+    nbn((1, -.2), [Address]),
     cnode((1, 0), name: <a>),
-    nbn((1, .1), [Data]),
+    nbn((1, .2), [Data]),
     cnode((1, 0.4), name: <d>),
     node((2.2, -0.2), width: 5em, fill: colors.bg),
     node((2.1, -0.1), width: 5em, fill: colors.bg),
@@ -5291,7 +5424,7 @@ Diese Methode verbindet die Vorteile beider Verfahren:
 
 == Kommunikationsmechanismen
 
-#todo[W13 S20 diagram]
+// #todo[W13 S20 diagram]
 
 Gerät und CPU tauschen Daten wie folgt aus:
 - Grundsätzlich von der CPU gesteuert
@@ -5325,6 +5458,7 @@ Gilt gewöhnlich als unprofessionell, bei sehr schnellen Geräten unumgänglich.
   )
   let decide = decide.with(height: 3em, width: 4em)
   let nbn = node.with(stroke: none)
+  set par(justify: false)
   align(center, diagram(
     spacing: (4em, 1em),
     nbn((-.75, 0), rotate(-90deg, reflow: true)[CPU]),
@@ -5361,6 +5495,7 @@ Häufig in Echtzeitsystemen anzutreffen, da ohnehin zeitgesteuert.
   )
   let decide = decide.with(height: 3em, width: 4em)
   let nbn = node.with(stroke: none)
+  set par(justify: false)
   align(center, diagram(
     spacing: (4em, 1em),
     nbn((-1.5, 0), rotate(-90deg, reflow: true)[CPU]),
@@ -5393,8 +5528,6 @@ Idee: Gerät unterbricht Software, sobald bereit
 + Interrupt-Handler kommuniziert mit Gerät
 + CPU fährt mit P fort, wenn Interrupt-Handler fertig
 
-#todo[W13 S28 diagram]
-
 #{
   let (start, end, decide, desc, next, yes, no) = fletcher-state-diag-elems(
     height: 4em,
@@ -5402,6 +5535,7 @@ Idee: Gerät unterbricht Software, sobald bereit
   )
   let decide = decide.with(height: 3em, width: 4em)
   let nbn = node.with(stroke: none)
+  set par(justify: false)
   align(center, diagram(
     spacing: (2em, 1em),
     nbn((-.8, 0), rotate(-90deg, reflow: true)[CPU]),
@@ -5426,14 +5560,48 @@ Der _Interrupt Controller (IC)_
 ist verbunden mit jedem Gerät, das einen Interrupt senden will, sowie
 mit dem Interrupt Pin der CPU. Er gibt der CPU die Interrupt-Nummer an.
 
+#{
+  let nbn = node.with(stroke: none)
+  let node = node.with(height: 8em)
+  align(center, diagram(
+    node(
+      (0, 2),
+      [Interrupt Vector\ Table],
+      height: 4em,
+      width: 8em,
+      shape: fletcher.shapes.pill,
+    ),
+    edge((0, 2), (0, 0), "<|-", bend: 20deg, shift: (0, -1)),
+    edge((0, 2), (0, 0), "-|>", bend: -20deg, shift: (0, 1)),
+    edge((0, -.4), (1, -.4), "<|-"),
+    edge((0, .4), (1, .4), "<|-"),
+    edge((1, -.4), (2, -.4), "<|-"),
+    edge((1, .4), (2, .4), "<|-"),
+    node((0, 0), [CPU], width: 8em),
+    nbn((1, -.7), [Interrupt Pin]),
+    cnode((1, -0.4)),
+    nbn((1, .1), [Interrupt Number]),
+    cnode((1, 0.4)),
+    edge((2, -.6), (3, -.6), "<|-"),
+    edge((2, .6), (3, .6), "<|-"),
+    edge((3, -.6), (4, -.6), "<|-"),
+    edge((3, .6), (4, .6), "<|-"),
+    node((2, 0), [Interrupt Controller]),
+    cnode((3, -0.6)),
+    node((3, 0), stroke: none, $dots.v$),
+    cnode((3, 0.6)),
+    node((4, -.6), [Device 1], height: 2em),
+    node((4, 0), stroke: none, $dots.v$),
+    node((4, .6), [Device $n$], height: 2em),
+  ))
+}
+
 Die CPU beinhaltet eine _Interrupt-Vektor-Tabelle_,
 eine Tabelle von Pointern (=Interrupt-Vektoren) auf Funktionen
 (=Interrupt-Service-Routinen).
 Bei einem Interrupt übergibt der IC die Interrupt-Nummer an die CPU,
 welche den Index in der Tabelle repräsentiert.
 CPU ruft dann die entsprechende Funktion auf.
-
-#todo[W13 S30 diagram]
 
 #{
   let (start, end, decide, desc, next, yes, no) = fletcher-state-diag-elems(
@@ -5444,6 +5612,7 @@ CPU ruft dann die entsprechende Funktion auf.
   let nbn = node.with(stroke: none)
   let yes = yes.with(label: tg[YES])
   let no = no.with(label: tr[NO])
+  set par(justify: false)
   align(center, diagram(
     spacing: (6em, 3em),
     desc((0, 0), [Execute intruction at IP]),
@@ -5523,7 +5692,21 @@ Wichtig für Beschleunigung von virtuellen Maschinen
 - $=>$ Geräte-DMA wird in Speicherbereich des Gast-OS umgeleitet
 - $=>$ Gast-OS muss nichts von Virtualisierung wissen
 
-#todo[W13 S35 diagram]
+#{
+  let node = node.with(width: 8em)
+  align(center, diagram(
+    spacing: (8em, 1em),
+    node((0, -.5), [CPU]),
+    edge("-|>", label: [Virtual\ Address]),
+    node((1, -.5), [MMU]),
+    edge((2, -.5), "-|>", label: [Real\ Address]),
+    node((2, 0), [Main Memory], height: 6em),
+    node((0, .5), [Device]),
+    edge("-|>", label: [Device\ Address]),
+    node((1, .5), [IOMMU]),
+    edge((2, .5), "-|>", label: [Real\ Address]),
+  ))
+}
 
 ==== Betriebsarten
 
@@ -5565,7 +5748,7 @@ Probleme:
 / Multiprogrammierung: Wie können mehrere Prozesse auf die
   gleiche Hardware zugreifen (z.B. Netzwerk)?
 
-#todo[W13 S37 diagram]
+// #todo[W13 S37 diagram]
 
 === Treiber im Kern
 
@@ -5576,7 +5759,7 @@ Betriebssystem verwaltet Hardware
 - Für standardisierte HW bietet OS Standardtreiber (z.B. Festplatten, Netzwerk)
 - Separat ins OS integrierbar
 
-#todo[W13 S38 diagram]
+// #todo[W13 S38 diagram]
 
 #todo[W13 S39,40]
 
@@ -5592,4 +5775,4 @@ Stossen entsprechende Treiber-Prozesse an.
 / Vorteil: Stabilität
 / Nachteil: Performance (vielleicht)
 
-#todo[W13 S41 diagram]
+// #todo[W13 S41 diagram]
