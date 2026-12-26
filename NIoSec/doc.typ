@@ -5546,13 +5546,12 @@ Thousands of relays (NSA sus), millions of daily users.
 
 #table(
   columns: 3,
-  [],
-  [1st generation\
-    Alice picks k1–k3 and sends them in one onion],
-  [2nd generation \
-    Alice runs one DH handshake per hop, extending the
-    circuit step by step
-  ],
+  [], [1st generation], [2nd generation],
+
+  [Request],
+  [Alice picks k1–k3 and sends them in one onion],
+  [Alice runs one DH handshake per hop, extending the
+    circuit step by step],
 
   [Who makes the keys?],
   [Alice alone – keys travel inside the onion],

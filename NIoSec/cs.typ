@@ -280,13 +280,99 @@ Avoids the need to trust intermediate NS and resolvers
   to parent zone. Check child pub KSK by hashing it and
   comparing to DS record from parent
   $->$ Chain of trust
-/ Denial of existence: Authenticate non-existent domain resp.
-  / NSEC: Next Owner Name: #tr[allows enumerating zone data]
-  / NSEC3: NSEC in hashed order: #tg[prevents enumerating]
 / DANE: DNS-Based Auth of Named Entities. Browser checks TLSA
   record for public fingerprint of a cert that user marked as safe.
   Allows X.509 certs to be bound to DNS names using DNSSEC
   to auth TLS client and server without CA
+/ DNS Public Key (DNSKEY): Signs RRsets of a zone
+  #{
+    show raw: set text(.75em)
+    show "256": highlight.with(fill: colors-l.darkblue)
+    show "257": highlight.with(fill: colors-l.purple)
+    show "13": highlight.with(fill: colors-l.green)
+    ```
+    switch.ch.		23248	IN	DNSKEY	256 3 13
+                  vreNQh37pLNpR2wlV+yrsLcpbM7qYQ==
+    switch.ch.		23248	IN	DNSKEY	257 3 13
+                  +8h0j8+TPmfwGD2CLvqnMQCsjyvmwQ==
+    ```
+  }
+
+  #table(
+    columns: 2,
+    [Flags field], [Algorithm field],
+    [
+      - #highlight(fill: colors-l.darkblue)[256] $->$ ZSK
+      - #highlight(fill: colors-l.purple)[257] $->$ KSK with secure
+        entry point (SEP) flag set
+    ],
+    [
+      - 5 $->$ SHA-1 + RSA
+      - 8 $->$ SHA-256 + RSA
+      - 10 $->$ SHA-512 + RSA
+      - #highlight(fill: colors-l.green)[13] $->$ SHA-256 + ECDSA
+      - 14 $->$ SHA-384 + ECDSA
+    ],
+  )
+/ Resource Record Signature (RRSIG): RRset signature
+  #{
+    show raw: set text(.75em)
+    show "20261107122148": highlight.with(fill: colors-l.green)
+    show "20260922112148": highlight.with(fill: colors-l.green)
+    show "26104": highlight.with(fill: colors-l.darkblue)
+    ```
+    switch.ch.		22738	IN	RRSIG	DNSKEY 13 2 86400
+                  20261107122148 20260922112148 26104 switch.ch.
+                  EaV/x682PtXs8eIih9nNxTqXNjnRwY1U6Cv2s+T8NWkQ==
+    ```
+  }
+  #table(
+    columns: 2,
+    highlight(fill: colors-l.green)[Sig Expiration and Inception],
+    highlight(fill: colors-l.darkblue)[Key Tag Field],
+
+    [Sig is not valid before Inception/after Expiration date],
+    [Contains the key tag of the key which signed the RRset],
+  )
+/ Denial of existence: Authenticate non-existent domain resp.
+/ Next Owner Name (NSEC): #tr[Allows enumerating zone data]
+  #[
+    #show raw: set text(.75em)
+    #show "nsec3.switch.ch": highlight.with(fill: colors-l.green)
+    #show "25876": highlight.with(fill: colors-l.darkblue)
+    #show "ns2.switch.ch": highlight.with(fill: colors-l.darkblue)
+    ```
+    ns2.switch.ch. 179 IN NSEC  nsec3.switch.ch.
+                   A PTR AAAA RRSIG NSEC
+    ns2.switch.ch. 179 IN RRSIG NSEC 13 3 180
+                   20161112201311 20161021040550 25876 switch.ch.
+                   2KONRTGz6/24+v0qB0PMrKsaQVtK26LorRcIByLrglzQ==
+    ```
+
+    No name between ns2.switch.ch. and nsec3.switch.ch.
+  ]
+/ NSEC in Hashed Order (NSEC3):
+  #tg[Prevents enumeration]
+  #[
+    #show raw: set text(.75em)
+    #show "h9p7u7tr2u91d0v0ljs9l1gidnp90u3h.org": highlight.with(
+      fill: colors-l.darkblue,
+    )
+    #show "h9rsfb7fpf2l8hg35cmpc765tdk23rp6": highlight.with(
+      fill: colors-l.green,
+    )
+    #show "???.org": highlight.with(fill: colors-l.green)
+    ```
+    h9p7u7tr2u91d0v0ljs9l1gidnp90u3h.org. 691 IN NSEC3
+                   1 1 1 d399eaab
+    h9rsfb7fpf2l8hg35cmpc765tdk23rp6
+                   NS SOA RRSIG DNSKEY NSEC3PARAM ; flags: optout
+    h9p7u7tr2u91d0v0ljs9l1gidnp90u3h.org. 691 IN RRSIG NSEC3 7 2
+                   86400 20091202211702 20091118201702 5273 org.
+                   5ar5ar5arJ1oldDAHcnxgLqdAMW6wnK1FNrslfJblJlmU=
+    ```
+    No name between #highlight(fill: colors-l.darkblue, [org]). and ???.org.
+  ]
 
 #todo[summary S27,28 diagram?]
 #todo[summary S30..32]
@@ -556,7 +642,150 @@ Analysis of system's vulns from the POV of an attacker
 / Trust no one: Establish root of trust, verify everything back to it
 / Secure the weakest link: Attackers have finite resources too -- they go for the weakest link.
 
-#todo[summary S57..]
+#todo[summary S57..72]
+
+= Privacy
+
+/ Hard Privacy: Subject provides as little data as possible
+/ Soft Privacy: Trusted controller responsible for protection
+
+== Soft Privacy
+
+/ Privacy policy statement: Describes the intended use of the data – the policy the company (claims it) will adhere to.
+/ P3P: Privacy Preferences Project is an obsolete protocol allowing websites to declare their intended use of information they collect about web browser users.
+  - Standardized XML-based format for privacy policies
+  - Enables tool support, e.g., deciding whether to accept a cookie
+  - E-P3P: enforces the policy by attaching it to the data within an enterprise
+/ Issues: Policies can be ambiguous, No definition of how a policy should be interpreted and
+  no enforcement
+/ Alternatives to P3P: Global Privacy Control (GPC) – legally binding in about 12 US states; private browsing
+/ Do Not Track: voluntary and mostly ignored – removed from Safari (2019) and Firefox 135 (2025)
+
+#todo[summary S74]
+
+= Anonymity
+
+Being not identifiable within a set of subjects (anonymity set).
+
+/ Unlinkability of action and identity: For example, a sender and their email are no more related after observing the communication than they were before
+/ Unobservability: Any item of interest (message, event, action) is indistinguishable from any other item of interest
+
+== Mixers
+
+Adversary knows all senders and all receivers, but cannot link a sent
+message with a received message.
+
+/ High-Latency Anonymizers: Cascade of mixes, Large message re-sorting buffers
+
+#todo[summary S76..]
+
+== Tor
+
+- Anonymizes bidirectional TCP streams over the Internet
+- Perfect forward secrecy thanks to Diffie-Hellman key exchanges
+- Trusted directory authorities list the current onion routers
+- Exit policies define the hosts and ports an exit node will connect to
+- Leaky-pipe circuit topology and in-band signaling: traffic can leave at any intermediate node
+- Rendezvous points allow for hidden (onion) services
+
+=== 1st vs 2nd Generation
+
+#table(
+  columns: 3,
+  [], [1st generation], [2nd generation],
+
+  [Request],
+  [Alice picks k1–k3 and sends them in one onion],
+  [Alice runs one DH handshake per hop, extending the
+    circuit step by step],
+
+  [Who makes\ the keys?],
+  [Alice alone – keys travel inside the onion],
+  [Alice and each relay together (DH) – keys are never sent],
+
+  [Relay’s long-\ term key],
+  [encrypts the circuit keys],
+  [only authenticates the relay],
+
+  [Relay key\ stolen later],
+  [✗recorded traffic can be decrypted],
+  [✓old traffic stays safe: forward secrecy],
+
+  [Replay\ protection],
+  [relays must store every onion],
+  [not needed – fresh keys every time],
+
+  [Setup cost], [one pass, no replies], [one round trip per hop],
+)
+
+=== Who knows what
+
+#let cbx = (c, ..args) => box(
+  radius: .1em,
+  width: 100% - .5em,
+  height: 100% - .5em,
+  stroke: c + .3em,
+  fill: colors.comment,
+  ..args,
+)
+
+#{
+  let node = node.with(width: 6em, height: 3em, inset: 0pt, stroke: none)
+  align(center, diagram(
+    spacing: (0pt, 1em),
+    node((1, 0), width: 4em, cbx(colors.darkblue, cbx(colors.orange, cbx(
+      colors.purple,
+    )))),
+    node((3, 0), width: 4em, cbx(colors.orange, cbx(colors.purple))),
+    node((5, 0), width: 4em, cbx(colors.purple)),
+    node((7, 0), width: 4em, cbx(white.transparentize(100%))),
+    node((0, 1), fill: colors-l.black, [*You*\ Tor Browser]),
+    edge("-|>"),
+    node((2, 1), fill: colors-l.darkblue, [*Guard*\ removes $K_1$]),
+    edge("-|>"),
+    node((4, 1), fill: colors-l.orange, [*Middle*\ removes $K_2$]),
+    edge("-|>"),
+    node((6, 1), fill: colors-l.purple, [*Exit*\ removes $K_3$]),
+    edge("-|>"),
+    node((8, 1), fill: colors-l.comment, [*Website*]),
+  ))
+  grid(
+    columns: range(5).map(_ => 1fr),
+    gutter: 0pt,
+    [
+      *Your ISP*
+      - #tr[you use Tor]
+      - #tr[your guard]
+      - #tg[what you do]
+    ],
+    [
+      *Guard*
+      - #tr[your IP address]
+      - #tg[destination]
+      - #tg[content]
+    ],
+    [
+      *Middle*
+      - #tr[guard]
+      - #tr[exit]
+      - #tg[you]
+      - #tg[destination]
+    ],
+    [
+      *Exit*
+      - #tr[destination]
+      - #tr[content (if no TLS)]
+      - #tg[your IP addresss]
+    ],
+    [
+      *Website*
+      - #tr[exit's IP address]
+      - #tg[your IP (unless browser leaks it)]
+    ],
+  )
+}
+
+#tr[red] = is known to, #tg[green] = hidden
 
 #pagebreak()
 
@@ -597,10 +826,22 @@ Analysis of system's vulns from the POV of an attacker
   - In WPA2-Enterprise, where does the PMK come from, and which component from \#6 NAC delivers it to the access point?
 
   == 12
-  ...
-
+  - Is it better to have a small or large anonymity set? Explain.
+    - Large. The anonymity set contains all parties that
+      could have done a certain action (e.g., sending a
+      message).
+  - A message is sent through a cascade of three mixes.
+    The attacker controls the first and the last mix, but not
+    the middle one.
+    Q) Can the attacker link sender and recipient?
+    Explain.
   == 13
-  ...
+  - We have seen that TLS is a great protocol to establish secure
+    communication channels.
+    Q: Why is it a bad idea to use TLS for secure messaging?
+    - TLS requires all involved parties to be online at the same time. \
+      Also: TLS is two-party (no efficient groups) and, client–server,
+      ends at the server – in-transit, not end-to-end encryption.
 
   == 14
   - Can MACsec help against wiretapping? Justify your answer. (2 pts)
