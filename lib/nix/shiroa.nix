@@ -1,12 +1,12 @@
 {
   fetchurl,
-  mkDerivation,
+  stdenv,
 }:
 let
   version = "0.4.0-rc2"; # UwU <3
   pname = "shiroa";
 in
-mkDerivation {
+stdenv.mkDerivation {
   inherit version pname;
   src = fetchurl {
     url = "https://github.com/Myriad-Dreamin/${pname}/releases/download/v${version}/shiroa-x86_64-unknown-linux-gnu.tar.gz";

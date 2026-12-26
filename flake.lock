@@ -122,8 +122,7 @@
         "pre-commit-hooks": "pre-commit-hooks",
         "pt3d": "pt3d",
         "tanki": "tanki",
-        "treefmt-nix": "treefmt-nix",
-        "typix": "typix"
+        "treefmt-nix": "treefmt-nix"
       }
     },
     "rust-overlay": {
@@ -185,26 +184,6 @@
       "original": {
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "type": "github"
-      }
-    },
-    "typix": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1790084353,
-        "narHash": "sha256-67nG+RUuzCIm57BMu7TXAavjGxwRwWsnZuUF4Wq93MQ=",
-        "owner": "loqusion",
-        "repo": "typix",
-        "rev": "0f2673329b4582c8024b3455f70b50a3c9fc30d2",
-        "type": "github"
-      },
-      "original": {
-        "owner": "loqusion",
-        "repo": "typix",
         "type": "github"
       }
     }

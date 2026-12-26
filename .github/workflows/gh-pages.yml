@@ -27,7 +27,7 @@ jobs:
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - uses: DeterminateSystems/nix-installer-action@v23
       - name: build
-        run: nix run '.#build-web'
+        run: nix run '.#typ' -- web all compile
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

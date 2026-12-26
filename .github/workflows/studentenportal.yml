@@ -16,8 +16,6 @@ jobs:
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - uses: DeterminateSystems/nix-installer-action@v23
       - name: build pdfs
-        run: nix run '.#compile-all'
-      - name: build anki decks
-        run: nix run '.#genanki'
+        run: nix run '.#typ' -- all all compile
       - name: publish
         run: nix run '.#studentenportal' -- -enp '${{ secrets.STUDENTENPORTAL }}'

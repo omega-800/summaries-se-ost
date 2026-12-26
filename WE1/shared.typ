@@ -31,6 +31,13 @@ it looks.
 </html>
 ```)
 
+The required elements for a valid HTML Document are:
+- ```html <!DOCTYPE html>```
+- ```html <html>```
+- ```html <head>```
+- ```html <title>```
+- ```html <body>```
+
 == Content categories
 
 Most HTML elements are a member of one or more content categories. The content
@@ -74,53 +81,66 @@ what each element can take as descendants.
     )[Interactive]),
   ))
 }
+
 / Metadata: Elements belonging to the metadata content category modify the
   presentation or the behavior of the rest of the document, set up links to
-  other documents, or convey other out-of-band information.
+  other documents, or convey other out-of-band information. \
+  E.g. ```html <base>``` ```html <meta>``` ```html <title>``` ```html <link>``` ```html <script>``` ```html <style>```
 / Flow: Flow content is a broad category that encompasses most elements that can
-  go inside the `<body>` element, including heading elements, sectioning
+  go inside the ```html <body>``` element, including heading elements, sectioning
   elements, phrasing elements, embedding elements, interactive elements, and
-  form-related elements.
+  form-related elements. \
+  E.g. ```html <a>``` ```html <article>``` ```html <aside>``` ```html <br>``` ```html <button>``` ```html <div>``` ```html <p>```
 / Sectioning: Creates a section in the current outline defining the scope of
-  `<header>` and `<footer>` elements.
-/ Heading: Defines the title of a section.
+  ```html <header>``` and ```html <footer>``` elements. \
+  E.g. ```html <article>``` ```html <aside>``` ```html <nav>``` ```html <section>```
+/ Heading: Defines the title of a section. \
+  E.g. ```html <h1>``` ```html <h2>``` ```html <h6>``` ```html <hgroup>```
 / Phrasing: Refers to the text and the markup within a document. Sequences of
-  phrasing content make up paragraphs.
+  phrasing content make up paragraphs. \
+  E.g. ```html <b>``` ```html <br>``` ```html <button>``` ```html <sub>```
 / Embedded: Imports another resource or inserts content from another markup
-  language or namespace into the document.
+  language or namespace into the document. \
+  E.g. ```html <a>``` ```html <area>``` ```html <del>``` ```html <ins>```
 / Interactive: Includes elements that are specifically designed for user
-  interaction.
+  interaction. \
+  E.g. ```html <button>``` ```html <iframe>``` ```html <label>``` ```html <select>``` ```html <textarea>```
+
+#todo[palpable content]
 
 == Semantic elements
 
-#{
+#context {
   let (start, end, decide, desc, next, yes, no) = fletcher-state-diag-elems(
     height: 3em,
-    width: 8em,
+    width: if is-cs.get() { 5em } else { 8em },
   )
-  let decide = decide.with(height: 4em)
+  set par(justify: false)
+  let decide = if is-cs.get() {
+    (p, t) => decide(p, box(width: 7em, t), width: 7em, height: 4em)
+  } else { decide.with(height: 4em) }
   align(center, diagram(
-    spacing: (5em, 4em),
+    spacing: if is-cs.get() { (3.5em, 3em) } else { (5em, 4em) },
     start((1, 0), [Start]),
     next(),
-    decide((1, 1), [Is it a major\ navigation block?]),
+    decide((1, 1), [Is it a major navigation block?]),
     yes((0, 1)),
     no(),
-    decide((1, 2), [Does it make\ sense on its\ own?]),
+    decide((1, 2), [Does it make sense alone?]),
     yes((0, 2)),
     no(),
     decide((1, 3), box(
       width: 10em,
-    )[Is it required to\ understand the\ curr. content?]),
+    )[#cs-doc[Required][Is it required] to understand the curr. content?]),
     yes((0, 3)),
     no(bend: -20deg),
-    decide((2, 3), [Could you\ move it to an\ appendix?]),
+    decide((2, 3), [Could you move it to an appendix?]),
     yes((3, 3)),
     no(),
-    decide((2, 2), [Is it logical to\ add a heading?]),
+    decide((2, 2), [Is it logical to add a heading?]),
     yes((3, 2)),
     no(),
-    decide((2, 1), [Does it have\ any semantics?]),
+    decide((2, 1), [Does it have semantics?]),
     yes((3, 1)),
     no((2, 0)),
 
@@ -129,16 +149,18 @@ what each element can take as descendants.
     end((0, 3), [`<aside>`]),
     end((3, 3), [`<figure>`]),
     end((3, 2), [`<section>`]),
-    end((3, 1), [Appropriate\ element]),
+    end((3, 1), [#cs-doc[Appropr.][Appropriate] element]),
     end((2, 0), [`<div>`]),
   ))
 }
 
 === Webpage structure
 
-#block(breakable: false, grid(
+#context block(breakable: false, grid(
   columns: (3fr, 1fr),
-  rows: (4em, 3em, 8em, 3em),
+  rows: if is-cs.get() { { (2em, 1.5em, 3em, 1.5em) } } else {
+    (4em, 3em, 8em, 3em)
+  },
   align: center + horizon,
   gutter: 0pt,
   inset: 1em,
@@ -192,8 +214,6 @@ nested elements or text nodes). Void elements only have a start tag; end tags
 must not be specified for void elements.
 
 ```html <area> <base> <br> <col> <embed> <hr> <img> <input> <link> <meta> <param> <source> <track> <wbr>```
-
-#todo[https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements]
 
 = Cascading Style Sheets (CSS)
 
@@ -283,46 +303,55 @@ documents.
 
 == Box-Model
 
-#let outpad(name, color, body) = {
-  block(fill: color, inset: 1em, align(center + horizon, {
-    raw(lang: "css", name + "-top")
-    stack(
-      dir: ltr,
-      spacing: 1em,
-      rotate(-90deg, reflow: true, raw(lang: "css", name + "-left")),
-      body,
-      rotate(-90deg, reflow: true, raw(lang: "css", name + "-right")),
-    )
-    raw(lang: "css", name + "-bottom")
-  }))
-}
+#context [
+  #let sp = if is-cs.get() { .5em } else { 1em }
+  #let outpad(name, color, body) = {
+    block(fill: color, inset: sp, align(center + horizon, {
+      raw(lang: "css", name + "-top")
+      if is-cs.get() { v(-1em) }
+      stack(
+        dir: ltr,
+        spacing: sp,
+        rotate(-90deg, reflow: true, raw(lang: "css", name + "-left")),
+        body,
+        rotate(-90deg, reflow: true, raw(lang: "css", name + "-right")),
+      )
+      if is-cs.get() { v(-1em) }
+      raw(lang: "css", name + "-bottom")
+    }))
+  }
 
-#align(center, block(breakable: false, outpad("margin", colors-l.orange, outpad(
-  "border",
-  colors-l.black,
-  outpad(
-    "padding",
-    colors-l.purple,
-    {
-      show math.equation: set text(font: "new computer modern math")
-      block(fill: colors-l.darkblue, inset: 1em, grid(
-        columns: (4em, 4em),
-        rows: (4em, 4em),
-        grid.cell(
-          colspan: 2,
-          $ stretch(size: #11em, <->)^#{ ```css width``` } $,
-        ),
-        place(dx: 1.5em, dy: -2.5em, rotate(
-          -90deg,
-          reflow: true,
-          $ stretch(size: #11em, <->)^#{ ```css height``` } $,
-        )),
+  #align(center, block(breakable: false, outpad(
+    "margin",
+    colors-l.orange,
+    outpad(
+      "border",
+      colors-l.black,
+      outpad(
+        "padding",
+        colors-l.purple,
+        {
+          show math.equation: set text(font: "new computer modern math")
+          block(fill: colors-l.darkblue, inset: sp, grid(
+            columns: (sp * 4, sp * 4),
+            rows: (sp * 4, sp * 4),
+            grid.cell(
+              colspan: 2,
+              $ stretch(size: #(sp * 11), <->)^#{ ```css width``` } $,
+            ),
+            place(dx: sp * 1.5, dy: -sp * 2.5, rotate(
+              -90deg,
+              reflow: true,
+              $ stretch(size: #(sp * 11), <->)^#{ ```css height``` } $,
+            )),
 
-        [Content],
-      ))
-    },
-  ),
-))))
+            [Content],
+          ))
+        },
+      ),
+    ),
+  )))
+]
 
 == Display
 
@@ -340,15 +369,16 @@ documents.
 ```css visibility: hidden; ``` Element isn't visible but does use space
 
 === Flexbox
+#todo[]
 
 #link("flexbox.help")
 
 = JavaScript (JS)
 
-#link(
+#context no-cs[#link(
   "https://www.destroyallsoftware.com/talks/the-birth-and-death-of-javascript",
   "why did you do this to us, brendan eich",
-)
+)]
 
 == Atomic language constructs
 
@@ -408,7 +438,7 @@ The value of ```js this``` in JavaScript depends on how a function is invoked (r
 which is why the same function can have different ```js this```
 references in different objects. Arrow functions have no ```js this```.
 
-See @context.
+#context no-cs[See @context.]
 
 === The worst concept ever invented in cs history
 
@@ -469,7 +499,7 @@ same way as ```html defer```, being executed after the HTML.
 
 == The benefits of weak typing /s
 
-js devs be seething rn
+#context no-cs[js devs be seething rn]
 
 === Equality
 
@@ -915,7 +945,6 @@ clicks the child element.
 #grid(
   columns: 2,
   [
-
     Events have 3 stages
 
     + Capture-Phase
@@ -931,6 +960,10 @@ clicks the child element.
   ],
   context {
     let sz = if is-cs.get() { 1.5pt } else { 2pt }
+    let node = node.with(..(if is-cs.get() { (inset: .5em) }))
+    let l = if is-cs.get() { 1.75 } else { 2 }
+    let f = if is-cs.get() { .25 } else { 0 }
+    let s = if is-cs.get() { .2 } else { .5 }
     diagram(
       // node-stroke: none,
       node((1, 0), ```html document```),
@@ -945,23 +978,50 @@ clicks the child element.
       edge("-|>"),
       edge("-|>", shift: -.2, stroke: sz + colors.red),
       edge("<|-", shift: .2, stroke: sz + colors.green),
-      edge((0, 3), "-|>"),
-      node((2, 3), ```html <div>```),
+      edge((f, 3), "-|>"),
+      node((l, 3), ```html <div>```),
       edge("-|>"),
-      edge("-|>", shift: -.5, stroke: sz + colors.red),
-      edge("<|-", shift: .5, stroke: sz + colors.green),
-      node((2, 4), ```html <p>```, fill: colors-l.darkblue),
-      node((0, 3), ```html <div>```),
+      edge("-|>", shift: -s, stroke: sz + colors.red),
+      edge("<|-", shift: s, stroke: sz + colors.green),
+      node((l, 4), ```html <p>```, fill: colors-l.darkblue),
+      node((f, 3), ```html <div>```),
       edge("-|>"),
-      node((0, 4), ```html <p>```),
+      node((f, 4), ```html <p>```),
       node((1, 4), td[target\ phase (2)], stroke: none),
-      node((0, 1), tr[capture\ phase (1)], stroke: none),
-      node((2, 2), tg[bubbling\ phase (3)], stroke: none),
+      node((f - .05, 1), tr[capture\ phase (1)], stroke: none),
+      node((l, 1.8), tg[bubbling\ phase (3)], stroke: none),
     )
   },
 )
 
-#todo[`data-` attributes]
+== `data-*` attributes
+
+`data-*` attributes allow us to store extra information on standard, semantic HTML
+elements without other hacks such as non-standard attributes, or extra properties on DOM.
+
+#exbox[
+  ```html
+  <article id="electric-cars" data-columns="3" data-index-number="12314" data-parent="cars">
+    <!-- Electric car content -->
+  </article>
+  ```
+
+  ```js
+  const article = document.getElementById("electric-cars")
+  article.dataset.columns;      // "3"
+  article.dataset.indexNumber;  // "12314"
+  article.dataset.parent;       // "cars"
+  ```
+
+  ```css
+  article::before {
+    content: attr(data-parent);
+  }
+  article[data-columns="3"] {
+    width: 400px;
+  }
+  ```
+]
 
 = Clean Code
 
@@ -1019,8 +1079,8 @@ instead of being comma-separated.
 
 == MVC
 
-#{
-  let node = node.with(width: 10em)
+#context {
+  let node = node.with(width: 10em, ..(if is-cs.get() { (inset: .25em) }))
   align(center, diagram(
     node((2, 0), stroke: colors.darkblue, [*Controller*\ connection code]),
     edge(),
@@ -1201,8 +1261,8 @@ into the request body.
   [3xx], [Redirection], [301 Moved Permanently\ 304 Not Modified],
   [4xx],
   [Client Error],
-  [400 Bad Request\ 401 Unauthorized\ 403 Forbidden\ 404 Not Found\
-    418 I'm a teapot],
+  [400 Bad Request\ 401 Unauthorized\ 403 Forbidden#no-cs[\ 404 Not Found\ 418
+      I'm a teapot]],
 
   [5xx],
   [Server Error],
@@ -1221,25 +1281,33 @@ Client/Server. The Content-Type is declared in MIME-Type format
   [Type], [Description], [Examples],
   [text],
   [Represents any document that contains text and is theoretically human readable],
-  [text/plain\ text/html\ text/css\ text/typst],
+  [text/plain\ text/html#no-cs[\ text/css\ text/typst]],
 
   [image],
   [Represents any kind of images. Videos are not included, though animated images (like animated gif) are described with an image type.],
-  [image/gif\ image/png\ image/jpeg\ image/bmp\ image/webp],
+  [image/gif\ image/png#no-cs[\ image/jpeg\ image/bmp]\ image/webp],
 
   [audio],
   [Represents any kind of audio files],
-  [audio/midi\ audio/webm\ audio/ogg\ audio/wav],
+  [audio/midi\ audio/webm#no-cs[\ audio/ogg\ audio/wav]],
 
   [video], [Represents any kind of video files], [video/webm\ video/ogg],
   [application],
   [Represents any kind of binary data.],
-  [application/javascript\ application/octet-stream\ application/pkcs12\ application/json\ application/xml\ application/pdf],
+  [application/javascript\ #no-cs[application/octet-stream\ application/pkcs12\
+      application/json\ ]application/xml\ application/pdf],
 )
 
 === Host
 
-#todo[W9A S23..]
+```http
+Host: <host>:<port>
+```
+
+The HTTP Host request header specifies the host and port number of the server to which the request is being sent.
+If no port is included, the default port for the service requested is implied (e.g., 443 for an HTTPS URL, and 80 for an HTTP URL).
+
+A Host header field must be sent in all HTTP/1.1 request messages. A 400 Bad Request status code may be sent to any HTTP/1.1 request message that lacks or contains more than one Host header field.
 
 = Asynchronous JavaScript And XML (AJAX)
 
@@ -1299,6 +1367,25 @@ function must be marked ```js async```.
   ```,
 ))
 
+```js .catch()``` handles a rejection and returns a new promise; if its handler
+completes normally, the promise is fulfilled, so a following ```js .then()``` runs.
+If the catch handler throws or returns a rejected promise, the next ```js .then()```
+is skipped and the rejection continues down the chain.
+
+#exbox(
+  ```js
+  Promise.reject( '1')
+    .catch(err => console.log(err))
+    .then(() => {
+      console.log('2');
+      return Promise.reject('3');
+    })
+    .then(() => console.log('4'))
+    .catch(err => console.log(err));
+  // 1 2 3
+  ```,
+)
+
 == Fetch
 
 The Fetch API provides a JavaScript interface for making HTTP requests and processing the responses.
@@ -1326,6 +1413,11 @@ Response.arrayBuffer()
 Response.blob()
 Response.formData()
 Response.text()
+```
+
+Cookies aren't sent automatically:
+```js
+fetch('https://example.com', { credentials: 'include' })
 ```
 
 == Suspend State
@@ -1415,7 +1507,7 @@ sendBtn.addEventListener('click', e =>
       .then(res => /* ... */);
     ```,
   )
-- Paralellise using `Promise.all`/`Promise.allSettled` #vs(
+- Paralellise using ```js Promise.all```/```js Promise.allSettled``` #vs(
     ```js
     const user = await getUser();
     const orders = await getOrders();
@@ -1436,8 +1528,6 @@ sendBtn.addEventListener('click', e =>
     return user;
   }
   ```
-
-#todo[W12B S11..]
 
 = REpresentational State Transfer (REST)
 
@@ -1472,17 +1562,15 @@ GET /customers/12
 - Actions (like filtering/sorting) should be query-params and not part of the
   resource: `/orders?state=delayed&head=10`
 
-#todo[W10 S27]
-
 == HTTP-Verbs
 
 / `GET`: For acquiring resources. Oftentimes cached. The `accept` header
   controls output format
 / `POST`: Creates new resource
 / `PUT`: Overrides a resource (or creates it if it doesn't exist). Only for
-  complete resource objects. Idempotent  #todo[Headers: `content-type`]
-/ `DELETE`: Deletes a resource. #todo[Headers: `content-type`, `location`]
-/ `PATCH`: Partial update of a resource. #todo[Headers: `content-type`]
+  complete resource objects. Idempotent.
+/ `DELETE`: Deletes a resource.
+/ `PATCH`: Partial update of a resource.
 / `HEAD`: Like `GET` but without actually retrieving the resource. Is often used
   for caching
 / `OPTIONS`: Provides information on which methods are allowed
@@ -1627,6 +1715,27 @@ document.querySelector('form').addEventListener('submit', async e => {
 
 Input fields can be given validation attributes: required, min, max, pattern, ...
 
+#exbox(```html
+<form>
+  <label>
+    E-Mail:
+    <input type="email" id="email" name="email" />
+  </label>
+  <label>
+    Name:
+    <input type="text" pattern="[A-Z][a-z]+" required >
+  </label>
+  <label>
+    Teilnahmeart:
+    <select id="participation" name="participation" required>
+      <option value="">-- bitte wählen --</option>
+      <option value="onsite">Vor Ort</option>
+      <option value="online">Online</option>
+    </select>
+  </label>
+</form>
+```)
+
 === Customization
 
 The basic validation is not perfect
@@ -1763,12 +1872,20 @@ Runtime environment for JS. JavaScript outside the browser
   ```,
 )
 
-#todo[
-  / Event-driven, non-blocking: Enables single-threaded systems to handle multiple
-    requests. Useful for many small requests that can be delegated.
-]
+/ Event-driven, non-blocking: Enables single-threaded systems to handle multiple
+  requests. Useful for many small requests that can be delegated.
 
 == API
+
+=== Basic Server
+
+```js
+const server = http.createServer((req, res) => {
+    res.writeHead(200, {'Content-Type': 'text/plain'});
+    res.end('You requested ' + req.url);
+});
+server.listen(6969, "127.0.0.1", () => console.log(`Server running`));
+```
 
 === Sending files
 
@@ -1861,6 +1978,14 @@ ECMAScript solution -- same syntax as in the frontend
   ```),
 )
 
+=== Resolution order
+
+1. Core Module e.g. ```js import fs from 'fs';```
+2. Path e.g. ```js from './counter.mjs’;```
+  - File relative to current dir gets loaded
+3. Name ```js from 'counter';```
+  - `node_modules` are searched up until the "File-System-Root"
+
 === package.json
 
 - Contains the project information
@@ -1878,14 +2003,21 @@ ECMAScript solution -- same syntax as in the frontend
 - Belongs in the Git repo.
 - https://docs.npmjs.com/configuring-npm/package-lock-json.html
 
-=== Native modules
+#no-cs[
+  === Native modules
 
-The thing that makes Node.js almost usable: https://nodejs.org/api/addons.html
+  The thing that makes Node.js almost usable: https://nodejs.org/api/addons.html
+
+  === nvm
+
+  Webdev insanity.
+]
 
 == NPM
-
-The best and largest free virus or crypto miner registry. Supply chain? Never heard of
-her.
+#no-cs[
+  The best and largest free virus or crypto miner registry. Supply chain? Never heard of
+  her.
+]
 
 = Usability
 
@@ -1909,7 +2041,29 @@ her.
 
 == User-Centered Design
 
-#todo[W14 S9,15]
+#context {
+  if not is-cs.get() { set par(justify: false) }
+  let node = node.with(
+    width: if is-cs.get() { 9em } else { 12em },
+    height: if is-cs.get() { 5em } else { 4em },
+  )
+  align(center, diagram(
+    node((0, 0), [Planung des menschzentrierten Prozesses]),
+    edge("-|>"),
+    node((2, 0), [Verstehen und Festlegen des Nutzungskontexts]),
+    edge("-|>"),
+    node((2.75, 1), [Festlegen der Nutzungsanforderungen]),
+    edge("-|>"),
+    node((2, 2), [Erarbeiten von Lösungen zur Erfüllung der Anforderungen]),
+    edge("-|>"),
+    node((1.25, 1), [Evaluation der Lösungen anhand der Anforderungen]),
+    edge("-|>"),
+    edge((2, 0), "--|>", bend: 20deg),
+    edge((3, 1), "--|>", bend: 10deg),
+    edge((2, 2), "--|>", bend: 20deg),
+    node((0, 1), [Lösung erfüllt die Nutzungsanforderungen]),
+  ))
+}
 
 Key questions:
 - Who are the users?
@@ -1920,6 +2074,19 @@ Key questions:
 - What requirements arise from the environment?
 - How do I test my solution?
 
+=== Usability tests reveal problems early
+
+/ What: Mockup, prototype, or finished website
+/ How: Users perform typical tasks
+/ Observe: What do they click? Where do they run into problems? What’s missing?
+/ Follow up: Notes and interviews uncover the causes
+/ Goal: Learn and iterate
+/ Afterward: Fix problems and test again
+
+Key questions:
+- Can users use the website?
+- Do they achieve their goals effectively, efficiently, and satisfactorily?
+
 == Design Principles
 
 / Change blindness:
@@ -1928,11 +2095,34 @@ Key questions:
 / Reading patterns: Users scan headings and the beginnings of text in an F-pattern.
   Important information belongs at the top and along the left edge.
 
-=== Gestalt Laws
+=== Design Laws
 
-/ Law of similarity: Elements that look similar are interpreted as a group. #todo[W14 S27]
+#let gdots = (n, c) => range(n).map(_ => box(
+  fill: c,
+  stroke: 1pt,
+  radius: .5em,
+  height: .5em,
+  width: .5em,
+))
+/ Law of similarity: Elements that look similar are interpreted as a group.
+  #block(breakable: false, grid(
+    columns: 6,
+    gutter: .25em,
+    ..gdots(6, colors.white),
+    ..gdots(6, colors.black),
+    ..gdots(6, colors.white),
+    ..gdots(6, colors.black),
+    ..gdots(6, colors.white),
+    ..gdots(6, colors.black),
+  ))
 / Law of proximity: Elements that are spatially close together are interpreted by
-  our perception as a group. #todo[W14 S29]
+  our perception as a group. Elements that are close should represent the same
+  group, use spacing deliberately.
+  #block(breakable: false, grid(
+    columns: 4,
+    gutter: (.25em, 1em, .25em),
+    ..gdots(4 * 4, colors.white)
+  ))
 / Law of closure: Elements are perceived as complete, even when they are incomplete
 
 === Affordances

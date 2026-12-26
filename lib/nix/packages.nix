@@ -11,7 +11,7 @@ let
         install -m +x ${path} $out/bin/${name}
         wrapProgram $out/bin/${name} \
           --prefix PATH : ${pkgs.lib.makeBinPath deps} \
-          ${pkgs.lib.concatMapAttrsStringSep "\\ \n" (n: v: "--set ${n} ${v}") env}
+          ${pkgs.lib.concatMapAttrsStringSep " " (n: v: "--set ${n} \"${v}\"") env}
       '';
   wrap-n = name: wrap ../scripts/${name}.sh name;
   wrap-ne = name: wrap-e ../scripts/${name}.sh name;
@@ -36,34 +36,21 @@ in
       yq-go
     ]
   );
-  typ =
-    let
+  typ = wrap-ne "typ" (import ./env.nix self pkgs) (
+    with pkgs;
+    [
+      # TODO: shiroa,tanki-rs
+      # PATH="${pkgs.typst}/bin:$PATH";
+      shiroa
+      typst
+      tanki-rs
 
-      unpublished-typst-deps = import ./typst-deps-unpublished.nix self pkgs;
-
-      # TODO:
-      unstable_typstPackages = import ./typst-deps.nix;
-
-    in
-    wrap-ne "typ"
-      {
-        TYPST_FONT_PATHS = "${pkgs.lib.concatStringsSep ":" (import ./typst-fonts.nix pkgs)}";
-        TYPST_PACKAGE_PATH = unpublished-typst-deps;
-      }
-      (
-        with pkgs;
-        [
-          # TODO: wrap with env
-          shiroa
-          typst
-          tanki-rs
-
-          zathura
-          fd
-          feh
-          xdg-open
-        ]
-      );
+      zathura
+      fd
+      feh
+      xdg-utils
+    ]
+  );
   pmqm-merge = wrap ../../PmQm/script.sh "pmqm" (
     with pkgs;
     [

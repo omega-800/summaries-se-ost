@@ -20,13 +20,17 @@
 
 ## Development
 
-```sh
-nix run .#ModuleName        # work on summary
-nix run .#ModuleName-cs     # work on cheatsheet
-nix run .#ModuleName-apkg   # generate anki deck .apkg
+`nix run .#typ` is just \<./lib/scripts/typ.sh> wrapped with the required deps.
 
-nix run .#compile-all       # update all pdfs
-nix run .#genanki           # generate all anki decks
+```sh
+nix run .#typ -- ModuleName doc    # work on summary
+nix run .#typ -- ModuleName cs     # work on cheatsheet
+nix run .#typ -- ModuleName deck   # generate anki deck .apkg
+
+nix run .#typ -- all img compile   # update all images
+nix run .#typ -- all pdf compile   # update all pdfs
+nix run .#typ -- all deck compile  # generate all anki decks
+nix run .#typ -- web all compile   # generate website
 ```
 
 ## ~Stolen from~ Inspired by:

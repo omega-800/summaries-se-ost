@@ -602,11 +602,15 @@ hard math problems.
     text(size: 2em, { sym.plus }),
   )
   let edge = edge.with("-|>")
-  [Signals sent
+  [
+    Signals are encoded via a laser which passes through a polarized filter
+    (first box), creating a polarized proton (vertical or horizontal). The proton
+    then can either pass through the receiver's filter (second box) if it's of the
+    same polarization.
 
   ]
 
-  diagram(
+  align(center, diagram(
     ndn((-1, 1), [A]),
     ndn((9, 1), [B]),
     ndn((0, 0), [1]),
@@ -628,15 +632,14 @@ hard math problems.
     gh((6, 2)),
     edge(),
     ndn((8, 2), [0]),
-  )
+  ))
 
   [
-
-    Randomization of output when using wrong polarization
-
+    The output is randomized if e.g. the polarization is diagonal but the filter is
+    horizontal or vertical.
   ]
 
-  diagram(
+  align(center, diagram(
     pd((4, 0)),
     edge(),
     gh((6, 0)),
@@ -648,15 +651,13 @@ hard math problems.
     ph((10, 1)),
     edge(),
     ndn((12, 1), [0]),
-  )
+  ))
 
   [
-
-    Possible outcomes
-
+    Possible outcomes are
   ]
 
-  diagram(
+  align(center, diagram(
     ndn((0, 0), [b]),
     edge(),
     gh((2, 0)),
@@ -688,7 +689,7 @@ hard math problems.
     gv((6, 6)),
     edge(),
     ndn((8, 6), [?]),
-  )
+  ))
 }
 
 / No cloning theorem: One cannot duplicate photons. This prevents the idea of
@@ -3180,9 +3181,8 @@ attempts.
   ],
 )
 
-/ EDR: #todo[]
-/ NDR: #todo[]
-/ SIEM: #todo[]
+/ EDR: Endpoint Detection and Response
+/ NDR: Network Detection and Response
 Today: the HIDS lives on as EDR, the NIDS as NDR -- most organizations run both and correlate them in a SIEM.
 
 === Hybrid IDS
@@ -5224,6 +5224,110 @@ message with a received message.
   ))
 }
 
+=== Request
+
+#seqdiag({
+  import "@preview/cetz:0.3.4"
+  _par(
+    "u",
+    display-name: align(center)[User U],
+    shape: "custom",
+    custom-image: cetz.canvas(length: 2em, { i-monitor() }),
+  )
+  _par(
+    "a",
+    display-name: align(center)[Mix A],
+    shape: "custom",
+    custom-image: cetz.canvas(length: 2em, { i-server() }),
+  )
+  _par(
+    "e",
+    display-name: align(center)[Mix E],
+    shape: "custom",
+    custom-image: cetz.canvas(length: 2em, { i-server() }),
+  )
+  _par(
+    "c",
+    display-name: align(center)[Mix C],
+    shape: "custom",
+    custom-image: cetz.canvas(length: 2em, { i-server() }),
+  )
+  _par(
+    "s",
+    display-name: align(center)[Server S],
+    shape: "custom",
+    custom-image: cetz.canvas(length: 2em, { i-server() }),
+  )
+  let bxs = grid.with(stroke: 1pt, inset: .25em, gutter: 0pt, align: center)
+  let rgc = grid.cell.with(fill: colors-l.red)
+  let pgc = grid.cell.with(fill: colors-l.purple)
+  let ggc = grid.cell.with(fill: colors-l.green)
+  let dgc = grid.cell.with(fill: colors-l.darkblue)
+  let cgc = grid.cell.with(fill: colors-l.comment)
+  let rbx = box.with(fill: colors-l.red, width: 1.5em, height: 1.5em)
+  let dbx = box.with(fill: colors-l.darkblue, width: 1.5em, height: 1.5em)
+  let pbx = box.with(fill: colors-l.purple, width: 1.5em, height: 1.5em)
+  let grd = grid.with(columns: 2, align: horizon, gutter: .25em)
+
+  _seq("u", "u", comment: [
+    #grd(
+      [],
+      bxs(columns: (3em, 3em, 1em), ggc[Pad], ggc[Data], ggc[S]),
+      dbx($K_C$),
+      bxs(columns: (3em, 3em, 1em, 1em), dgc[Pad], dgc[Data], dgc[S], ggc[C]),
+      pbx($K_E$),
+      bxs(columns: (7em, 1em), pgc[Blob], pgc[C]),
+      rbx($K_A$),
+      bxs(columns: (8em, 1em, 1em), rgc[Blob], rgc[E], ggc[A]),
+    )
+  ])
+  _seq("u", "a")
+  _seq("a", "a", comment: [
+    Decrypt with #rbx($K_A$)
+    #grd(
+      columns: 1,
+      align: right,
+      bxs(columns: (8em, 1em), rgc[Blob], rgc[E]),
+      bxs(columns: (1em, 7em, 1em, 1em), cgc[J], pgc[Blob], pgc[C], ggc[E]),
+    )
+  ])
+  _seq("a", "e")
+  _seq("e", "e", comment: [
+    Decrypt with #pbx($K_E$)
+    #grd(
+      columns: 1,
+      align: right,
+      bxs(columns: (8em, 1em), pgc[Blob], pgc[C]),
+      bxs(
+        columns: (3em, 3em, 3em, 1em, 1em),
+        pgc[Junk],
+        dgc[Pad],
+        dgc[Data],
+        dgc[S],
+        ggc[C],
+      ),
+    )
+  ])
+  _seq("e", "c")
+  _seq("c", "c", comment: [
+    Decrypt with #dbx($K_C$)
+    #grd(
+      columns: 1,
+      align: right,
+      bxs(
+        columns: (1em, 3em, 3em, 3em, 1em),
+        ggc[P],
+        pgc[Junk],
+        dgc[Pad],
+        dgc[Data],
+        dgc[S],
+      ),
+      bxs(columns: (7em, 3em, 1em), pgc[Junk/Pad], ggc[Data], ggc[S]),
+    )
+  ])
+  _seq("c", "s")
+})
+
 #todo[W12 S35]
 
 === Onion Routing 1. Generation
@@ -5362,6 +5466,7 @@ Thousands of relays (NSA sus), millions of daily users.
 )))
 
 #{
+  set text(.9em)
   // let _seq = _seq.with(slant: 0)
   align(center, seqdiag({
     _par("a", color: colors-l.black, display-name: align(center, box(
@@ -5478,8 +5583,6 @@ Also new in Tor: many TCP streams per circuit · directory servers · integrity 
 - Leaky-pipe circuit topology and in-band signaling: traffic can leave at any intermediate node
 - Rendezvous points allow for hidden (onion) services
 - Today, roughly 8,000-10,000 relays are active worldwide
-
-#todo[W12 S46..51]
 
 === Who knows what
 
@@ -5649,58 +5752,70 @@ Add, Remove or Update is proposed (Proposal) and applied
 
 === Key Ratcheting
 
-Idea: Evolve current key and delete old one
-$=>$ Ephemeral Keys, ideally one per message
-
-KDF Key Ratcheting solves Forward Secrecy, due to it being hard to invert but it
-can't provide Post-Compromise Security.
-
 #let cnode = node.with(width: 1em, height: 1em, shape: fletcher.shapes.circle)
 #let nbn = cnode.with(stroke: none)
-#diagram(
-  spacing: 2em,
-  nbn((0, -1), tr[AES Key]),
-  nbn((1, -1), td[KDF]),
-  nbn((2, 1), width: 6em, td[Session secret]),
-  cnode((1, 0), fill: colors-l.darkblue),
-  edge("-|>"),
-  cnode((1, 1), fill: colors-l.darkblue),
-  edge("-|>"),
-  edge((0, 2), "-|>"),
-  cnode((1, 2), fill: colors-l.darkblue),
-  cnode((0, 2), fill: colors-l.red),
+#grid(
+  columns: (1fr, auto),
+  [
+    Idea: Evolve current key and delete old one
+    $=>$ Ephemeral Keys, ideally one per message
+
+    KDF Key Ratcheting solves Forward Secrecy, due to it being hard to invert but it
+    can't provide Post-Compromise Security.
+  ],
+  diagram(
+    spacing: 2em,
+    nbn((0, -1), tr[AES Key]),
+    nbn((1, -1), td[KDF]),
+    // nbn((2, 1), width: 6em, td[Session secret]),
+    cnode((2, 0), stroke: none),
+    cnode((1, 0), fill: colors-l.darkblue),
+    edge("-|>"),
+    cnode((1, 1), fill: colors-l.darkblue),
+    edge("-|>"),
+    edge((0, 2), "-|>"),
+    cnode((1, 2), fill: colors-l.darkblue),
+    cnode((0, 2), fill: colors-l.red),
+  ),
 )
 
 === Double ratchet
 
-Idea: Combine KEM with KDF Ratchet
+#grid(
+  columns: (1fr, auto),
+  [
+    Idea: Combine KEM with KDF Ratchet
 
-Allows for offline messaging
+    Allows for offline messaging
 
-Use KDF to evolve key
+    Use KDF to evolve key
 
-KEM adds fresh randomness
+    Diffie-Hellman KEM adds fresh randomness (exchanged every now and then for
+    forward secrecy)
 
-#diagram(
-  spacing: 2em,
-  nbn((0, -1), tr[AES key]),
-  nbn((1, -1), td[KDF]),
-  nbn((2, -1), tp[DH KEM]),
-  cnode((2, 0), fill: colors-l.purple),
-  edge("-|>"),
-  cnode((2, 1), fill: colors-l.purple),
-  edge("-|>"),
-  edge((1, 1), "-|>"),
-  cnode((2, 4), fill: colors-l.purple),
-  cnode((1, 1), fill: colors-l.darkblue),
-  edge("-|>"),
-  edge((0, 2), "-|>"),
-  cnode((1, 2), fill: colors-l.darkblue),
-  edge("-|>"),
-  edge((0, 3), "-|>"),
-  cnode((1, 3), fill: colors-l.darkblue),
-  cnode((0, 2), fill: colors-l.red),
-  cnode((0, 3), fill: colors-l.red),
+    #todo[]
+  ],
+  diagram(
+    spacing: 2em,
+    nbn((0, -1), tr[AES key]),
+    nbn((1, -1), td[KDF]),
+    nbn((2, -1), tp[DH KEM]),
+    cnode((2, 0), fill: colors-l.purple),
+    edge("-|>"),
+    cnode((2, 1), fill: colors-l.purple),
+    edge("-|>"),
+    edge((1, 1), "-|>"),
+    cnode((2, 4), fill: colors-l.purple),
+    cnode((1, 1), fill: colors-l.darkblue),
+    edge("-|>"),
+    edge((0, 2), "-|>"),
+    cnode((1, 2), fill: colors-l.darkblue),
+    edge("-|>"),
+    edge((0, 3), "-|>"),
+    cnode((1, 3), fill: colors-l.darkblue),
+    cnode((0, 2), fill: colors-l.red),
+    cnode((0, 3), fill: colors-l.red),
+  ),
 )
 
 === Triple ratchet
@@ -5708,7 +5823,46 @@ KEM adds fresh randomness
 Signal adopted a triple ratchet protocol, which adds
 a post-quantum secure third ratchet.
 
-#todo[W13 S22]
+=== Scaling
+
+#grid(
+  columns: 2,
+  [
+    Double ratchet is built for a two party setting, so groups in e.g. Signal are
+    just pairwise secure channels. This becomes inefficient for large (>300) groups.
+
+    The solution that MLS provides is TreeKEM (a tree-based key structure). On each
+    key update the secrets on the path from the leaf (member) to the root (group
+    secret) get updated. This gives time complexity of $O(log n)$ instead of $O(n)$.
+    New root = new group secret = new epoch.
+  ],
+  diagram(
+    spacing: (1pt, 1em),
+    cnode((7, 0), fill: colors-l.darkblue),
+    cnode((3, 1), fill: colors-l.darkblue),
+    edge((7, 0), "-|>"),
+
+    cnode((1, 2), fill: colors-l.darkblue),
+    edge((3, 1), "-|>"),
+    cnode((5, 2), fill: colors-l.darkblue),
+    edge((3, 1), "-|>"),
+    cnode((9, 2), fill: colors-l.darkblue),
+    edge((7, 0), "-|>"),
+
+    cnode((0, 3), fill: colors-l.darkblue),
+    edge((1, 2), "-|>"),
+    cnode((2, 3), fill: colors-l.darkblue),
+    edge((1, 2), "-|>"),
+    cnode((4, 3), fill: colors-l.darkblue),
+    edge((5, 2), "-|>"),
+    cnode((6, 3), fill: colors-l.darkblue),
+    edge((5, 2), "-|>"),
+    cnode((8, 3), fill: colors-l.darkblue),
+    edge((9, 2), "-|>"),
+    cnode((10, 3), fill: colors-l.darkblue),
+    edge((9, 2), "-|>"),
+  ),
+)
 
 == E2EE shortcomings
 
@@ -5729,4 +5883,9 @@ a post-quantum secure third ratchet.
 - Mitigations
   - Sealed sender (Signal), no phone number needed (Threema), Tor (lecture #12)
 
-#todo[W13 S26..]
+=== Interception
+
+- E2EE traffic can be intercepted if somebody (e.g. glowies) install a backdoor
+  into the cryptographic methods used to encrypt the traffic
+- The big daddy U.S. government made efforts to prevent access to strong
+  cryptography for other nations

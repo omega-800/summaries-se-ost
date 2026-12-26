@@ -5,7 +5,7 @@
 # TODO: &
 
 help() {
-  printf "Usage: %s [all|web|MODULE] [all|doc|cs|img|deck] [develop|compile|open|watch]\n" "$0"
+  printf "Usage: %s [all|web|MODULE] [all|pdf|doc|cs|img|deck] [develop|compile|open|watch]\n" "$0"
 }
 
 { [ "$1" = "--help" ] || [ "$1" = "-h" ]; } && help && exit 1
@@ -86,7 +86,11 @@ formod() {
   local t
 
   if [ "$type" = all ]; then 
-    for t in doc cs img deck; do 
+    for t in img doc cs deck; do 
+      _formod "$1" "$t" "$3"
+    done
+  elif [ "$type" = pdf ]; then 
+    for t in img doc cs; do 
       _formod "$1" "$t" "$3"
     done
   else

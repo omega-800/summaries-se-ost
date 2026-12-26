@@ -20,19 +20,16 @@
 
 == Quantum cryptography
 
+- A big enough quantum computer could #tr[break *asymmetric*] schemes but
+  #tg[not break *symmetric*] schemes.
+- QKD's security is based on physical properties of quantum systems instead of
+  math problems.
 
 / Quantum Cryptography: Using quantum effects to do cryptography, All parties
   have access to quantum systems. Example: Quantum Key Exchange BB84
 / Post-Quantum Cryptography: Cryptography secure even if quantum computers
   exist, the adversary has access to a quantum computer, honest parties are
   (often) classic. Example: ML-KEM
-
-A big enough quantum computer could #tr[break *asymmetric*] schemes but
-#tg[not break *symmetric*] schemes.
-
-QKD's security is based on physical properties of quantum systems instead of
-math problems.
-
 / No cloning theorem: No photons duplication, prevents MitM
 / Simplified protocol: For $1..k$:
   + Alice selects random bit $b$
@@ -46,6 +43,8 @@ math problems.
 #todo[diagrams?]
 
 = IPsec
+
+#todo[headers?]
 
 Protocols that allow secure communication over IP networks.
 Confidentiality and/or authenticity & integrity of IP packets.
@@ -87,77 +86,160 @@ Confidentiality and/or authenticity & integrity of IP packets.
 / Security Association Database (SAD): holds all the SAs
   - Incoming: SPI and possibly IP address point to SAD entry
   - Outgoing: SPD entry points to SA
-#todo[summary S19]
+
+#[
+  #set par(justify: false)
+  === Handling of outbound packets
+
+  #let (start, end, decide, desc, next, yes, no) = fletcher-state-diag-elems(
+    height: 4em,
+    width: 6em,
+  )
+  #align(center, diagram(
+    spacing: (4em, 3em),
+    start((0, 0), [Outbound IP packet]),
+    next(),
+    decide((1, 0), [Match found in SPD?]),
+    no((0, 1)),
+    yes(),
+    decide((1, 1), [Determine Policy]),
+    next(stroke: colors.red, label: tr[DISCARD], bend: 45deg),
+    next((2, 1), stroke: colors.orange, label: to[PROTECT], bend: -45deg),
+    next((1, 2), stroke: colors.green, label: tg[BYPASS]),
+    end((0, 1), [Discard Packet]),
+    decide((2, 1), [Match found in SAD?]),
+    no(bend: 20deg),
+    yes((2, 2)),
+    desc((2, 0), [Internet key exchange]),
+    next((2, 1), bend: 20deg),
+    desc((2, 2), [Process (AH/ESP)]),
+    next(),
+    end((1, 2), [Forward packet via IP]),
+  ))
+
+  === Handling of inbound packets
+
+  #align(center, diagram(
+    spacing: (4em, 3em),
+    start((0, -1), [Inbound IP packet]),
+    next(),
+    decide((0, 0), [Packet type?]),
+    next(label: [IP]),
+    next((1, 1), label: [IPsec]),
+    decide((1, -1), [BYPASS in SPD?]),
+    no((1, 0)),
+    yes((2, 0)),
+    decide((1, 1), [Match in SAD?]),
+    no(),
+    yes((2, 1), bend: 20deg),
+    end((1, 0), [Discard packet]),
+    desc((2, 1), [Process (AH/ESP)]),
+    next(),
+    end((2, 0), [Deliver packet layer up]),
+  ))
+]
 
 == Internet Key Exchange v2 (IKEv2)
 
-Protocol for key exchange. Creates SA for IKE transport (IKE-SA) and ESP or AH
-traffic (CHILD-SA), per Initiator and Responder. Transmitted over UDP:500.
+$
+  underbrace("INIT" -> "AUTH", "Initial Exchanges") -> "Child SA Exchange" -> "Child SA Ex.."
+$
 
-#todo[shorten
+#todo[summary S22,23 diagram]
 
-  / IKE_AUTH:
-    - The identity of peers is verified by means of
-      - Signatures (Certificates are sent in the messages)
-      - Symmetric MAC if using a pre-shared-key
-    - The authenticity of the IKE_INIT messages is verified as well
-    - Instead of AUTH one can use Extensible Authentication (EAP)
-      - Initiator omits the AUTH field to indicate this mode
-      - Normally used to authenticate an initiator
-      - Uses an additional exchange IKE_AUTH messages
-  / Child SA Exchange: Happens on new Child-SA or Rekeying of a Child-SA/IKE-SA.
-    Based on existing key material, optionally rekeying using DH.
-  / INFORMATIONAL: Ctrl msgs, event notify, SA deletion
-]
+- Protocol for key exchange. Creates SA for IKE transport (IKE-SA) and ESP or AH
+  traffic (CHILD-SA), per Initiator and Responder. Transmitted over UDP:500.
+- IKEv2 uses PRF to derive key material (depends on cipher suite, e.g.
+  AES-CMAC). PRF inputs comes from Existing key material, Nonce, DH
+  key exchange (ephemeral key).
 
-
+/ IKE_SA_INIT: Negotiate security params + DH key exchange
+/ IKE_AUTH: Verifies identities, establishes first CHILD_SA
+  - ID of peers verified through Signatures or
+    Symmetric MAC if using a pre-shared-key
+  - Authenticity of the IKE_INIT messages is verified as well
+  - Instead of AUTH one can use Extensible Auth (EAP)
+    - Initiator omits AUTH field, usually used to authenticate an initiator, uses additional exchange IKE_AUTH msgs
+/ INFORMATIONAL: Ctrl msgs, event notify, SA deletion
+/ CREATE_CHILD_SA: On new Child-SA/rekeying of Child-SA/IKE-SA.
+  Based on existing keys, optional DH rekeying
 / PRF: Pseudo Random Function
 / KDF: Key Derivation Function
-IKEv2 uses PRF to derive key material (depends on cipher suite, e.g.
-AES-CMAC). PRF inputs comes from Existing key material, Nonce, DH
-key exchange (ephemeral key).
-
-#todo[summary S21,22]
 
 == NAT
 
 AH is incompatible as IP addr. are authenticated.
-In ESP:
-- PAT: The payload (UDP/TCP) is encrypted and cannot be changed by the NAT.
-- 1to1 NAT: TCP (and UDP in IPv6) has checksums that break when swapping
-  out IP
-
-In IKE: Using IP addresses as an identifier (IKEv1) causes issues.
-IKE responder needs to accept packets from a non 500 port.
+/ ESP:
+  / PAT: Encrypted payload UDP/TCP $=>$ NAT cannot change it
+  / 1to1 NAT: TCP/IPv6 UDP checksums break on IP swap
+/ IKE: Using IP addresses as identifier (IKEv1) causes issues.
+  Responder needs to accept packets from non 500 port.
 
 === NAT-T and IPsec
 
-#rfc(3948): UDP-Encapsulation of IPsec ESP Packets:
-- UDP-Header between IP-Header and ESP-Header
-- Source und destination port: 4500
-IP Hdr #hc[UDP Hdr] #hp[ESP Hdr] Payload #hp[ESP Trailer] #hp[ICV]
+#let sbx = box.with(stroke: .5pt + colors.fg, inset: .25em)
+#let csbx = sbx.with(fill: colors-l.comment)
+#let psbx = sbx.with(fill: colors-l.purple)
 
-#rfc(4306): IKEv2 can (implementation optional)
-- Detect NAT (NAT_DETECTION_SOURCE_IP and NAT_DETECTION_DESTINATION_IP in
-  INIT-msg)
-- Negotiate UDP-Encapsulation for IKE and ESP
-- Source und dst. port: 4500, reply to arbitrary port
+/ UDP-Encapsulation of IPsec ESP Packets:
+  UDP-Header between IP-Header and ESP-Header.
+  src+dest port: 4500 \
+  #sbx[IP Hdr]#csbx[UDP Hdr]#psbx[ESP Hdr]#sbx[Payload]#psbx[ESP Trailer]#psbx[ICV]
 
-IP Hdr #hc[UDP Hdr] #hp[Non-ESP Marker] #hp[IKE]
+/ IKEv2 can (optional):
+  Detect NAT, Negotiate UDP-Encapsulation (IKE+ESP),
+  src+dst port: 4500, reply to arbitrary port \
+  #sbx[IP Hdr]#csbx[UDP Hdr]#psbx[Non-ESP Marker]#psbx[IKE]
 
 = Wireguard
 
 Fast, Modern, Secure, Free, Open Source VPN Tunnel.
+/ Symmetric:
+  *ChaCha20* (encryption), *Poly1305* (auth), using AEAD,
+  *BLAKE2s* (hashing + keyed hashing)
+  *SipHash24* (hashtable keys)
+  *HKDF* (key derivation)
+/ Asymmetric: *Curve25519* (ECDH), pub+priv keys are for DH
++ Both parties generate DH key pair
++ Exchange pubkeys with each other (manually)
++ Each p's config maps other p's pubkey to
+  AllowedIPs
++ On connection $->$ exchange handshake to verify others ID
+$ "Handshake" -> "Data Exchange" ... "Rekeying" -> "Data Exchange" $
 
-Symmetric:
-- ChaCha20 for symmetric encryption, authenticated with Poly1305, using #rfc(7539)'s AEAD construction
-- BLAKE2s for hashing and keyed hashing
-- SipHash24 for hashtable keys
-- HKDF for key derivation
-Asymmetric:
-- Curve25519 for ECDH, public and private keys are for DH
+== Connection establishment
 
-#todo[summary S23]
+WireGuard uses the Noise_IK
+handshake pattern
+/ I (Immediate): Initiator's static pubkey transmitted
+  in Msg 1 $=>$ responder learns initiator's ID
+  during handshake
+/ K (Known): Initiator already knows responder's static pubkey
+  before handshake (configured out-of-band in setup)
+
+== First Handshake Message
+
+Initiator sends a message to the responder with:
+/ Ephemeral (pubkey): Initiator's one-time session key,
+  plain
+/ Encrypted Static (pubkey): Initiator’s long-term static pubkey,
+  encrypted under combination of initiator's ephemeral key +
+  responder's pre-known static public key
+/ Encrypted Timestamp (TAI64N): 12 Byte, replay protection
+
+== Second Handshake Message
+
+/ Ephemeral (pubk): Responder one-time session key, plain
+/ Encrypted Empty (payload): Proof of key possession
+
+== Key Derivation
+
+Conceptually DH + KDF as in IKE, but overall design
+simpler
+- Long-term keys are used for authentication
+- Ephemeral keys provide forward secrecy
+/ Encryption: One key for each direction of communication
+/ Post-quantum: Add pre-shared key into the mix
 
 == Comparison to IKEv2/IPsec
 
@@ -181,52 +263,45 @@ Asymmetric:
 
 = DNS Security Extensions (DNSSEC)
 
-End-to-end protection through digital signatures created by responding zone
-administrators and verified by a recipient's resolver software.
-Avoids the need to trust intermediate name servers and resolvers
+E2E protection through digital signatures created by responding zone
+administrators, verified by recipient's resolver software.
+Avoids the need to trust intermediate NS and resolvers
 
 / RRset: Group records by *type* and *name* into a _resource
   record set_. RRset gets signed (no individual DNS records).
-/ ZSK: Each zone in DNSSEC has a zone-signing key pair,
-  privkey digitally signs each RRset in the zone,
-  pubkey verifies the signature. \
-  A zone operator creates RRSIG for each RRset using
-  private ZSK. RRSIG is stored in the name server as a RRSIG record.
-  he also needs to make public ZSK available by adding it to the name server
-  in a DNSKEY record.
-/ KSK: Key-signing key. KSK validates DNSKEY
-  records in the same way as ZSK secures RRsets. The name server
-  publishes the public KSK in another DNSKEY record.
-/ DS: Delegation Signer records: for transfering trust from the parent to child
-  zone. Hash the DNSKEY record containing the public KSK and publish it as a DS
-  record to parent zone. \
-  To check the validity of the child zone's public KSK, the resolver hashes it and
-  compares it to the DS record from the parent.
-  $->$ Chain of trust in DNSSEC.
+/ ZSK: Per zone in DNSSEC. Privkey signs RRsets (RRSIG),
+  pubkey verifies sig. Zone operator creates RRSIG, makes public ZSK
+  available by adding DNSKEY record to NS.
+/ KSK: Key-signing key, validates DNSKEY
+  records (like ZSK secures RRsets). NS
+  publishes pub KSK in DNSKEY rec
+/ DS: Delegation Signer, transfers trust from parent to child
+  zone. Hash DNSKEY record containing public KSK, publish as DS
+  to parent zone. Check child pub KSK by hashing it and
+  comparing to DS record from parent
+  $->$ Chain of trust
 / Denial of existence: Authenticate non-existent domain resp.
   / NSEC: Next Owner Name: #tr[allows enumerating zone data]
   / NSEC3: NSEC in hashed order: #tg[prevents enumerating]
-/ DANE: DNS-Based Authentication of Named Entities. Browser can check the TLSA
-  record for public fingerprint of a certificate that user has marked as safe.
-  Allows X.509 certificates to be bound to DNS names using DNSSEC
-  to authenticate TLS client and server entities without a CA.
+/ DANE: DNS-Based Auth of Named Entities. Browser checks TLSA
+  record for public fingerprint of a cert that user marked as safe.
+  Allows X.509 certs to be bound to DNS names using DNSSEC
+  to auth TLS client and server without CA
 
-#todo[summary S25,26 diagram?]
-#todo[summary S27,28]
+#todo[summary S27,28 diagram?]
+#todo[summary S30..32]
 
 = Network Access Control (NAC)
 
-Umbrella term for managing access to a network.
-Provides an authentic channel on the data link layer. Auth doesn't happen at
+Provides authentic channel on data link layer. Auth doesn't happen at
 authenticator (enforcement point) but at server.
-
 Authenticates users, determines what data they
-can access and actions they can perform,
-health of the computer or mobile device is checked.
+can access/actions they can perform,
+health of device is checked.
 
 #todo[diagrams summary S29..32]
 
-== Port-Based Network Access Control - IEEE 802.1X
+== Port-Based NAC - IEEE 802.1X
 
 / EAP: Extensible Authentication Protocol
 / EAPOL: EAP over LAN
@@ -441,7 +516,47 @@ $ "Cloud" <-> "Gateway" <-> "Devices" $
 / Security: TLS is required, not all devices have full cryptographic support
 Gateway structures the traffic -- and becomes a high-value target itself.
 
-#todo[summary S48..]
+#todo[summary S54..]
+
+== Threat Analysis
+
+#comment[
+  === Where to start
+
+  / Areas to secure: Systems (authentication, access control), Application,
+    Communication / network, Cloud, Gateway, Device
+
+  Approaches:
+
+  / Threat analysis: e.g., STRIDE, MITRE ATT&CK
+  / Security recommendations: Implement NIST, IETF, ... guidance
+  / Learn from attacks: What went wrong elsewhere?
+  / Design patterns: Follow proven architectures
+]
+
+=== Threat Modeling
+
+Analysis of system's vulns from the POV of an attacker
+
+*Identify* the risks $->$ *Quantify* likelihood and potential severity $->$
+*Prioritize* mitigation and prevention
+
+== Security Architecture
+
+=== Security Design Principles
+
+/ Open design: Publishing security design must not weaken it
+/ Economy of mechanism: The simpler, the better for security
+/ Fail-safe defaults: Default deny instead of default accept
+/ Separation of privilege: Elevated privileges require two independent conditions (e.g., two keys).
+/ Complete mediation: Check every access, every time -- never cache access decisions (avoid TOCTOU gaps).
+/ Least privilege: Give a program only the minimum privileges
+/ Least common mechanism: Minimize mechanisms shared between users and processes
+/ Defense in depth: Layers of independent defenses
+/ Trust no one: Establish root of trust, verify everything back to it
+/ Secure the weakest link: Attackers have finite resources too -- they go for the weakest link.
+
+#todo[summary S57..]
 
 #pagebreak()
 

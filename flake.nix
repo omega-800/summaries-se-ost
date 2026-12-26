@@ -19,10 +19,6 @@
       url = "github:omega-800/pt3d/dev";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    typix = {
-      url = "github:loqusion/typix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     pre-commit-hooks = {
       url = "github:cachix/git-hooks.nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -60,6 +56,7 @@
             }
           )
         );
+      getSystem = pkgs: pkgs.stdenv.hostPlatform.system;
       treefmt = eachSystem (
         pkgs:
         treefmt-nix.lib.evalModule pkgs (_: {
@@ -81,13 +78,39 @@
       );
     in
     {
-      devShells = eachSystem (pkgs: (import ./lib/nix/typix-lib.nix self pkgs).devShells);
+      devShells = eachSystem (
+        pkgs:
+        let
+          inherit (self.checks.${getSystem pkgs}) pre-commit-check;
+          ds =
+            full:
+            pkgs.mkShellNoCC {
+              buildInputs = pre-commit-check.enabledPackages;
+              shellHook = pre-commit-check.shellHook + ''
+                unset SOURCE_DATE_EPOCH
+              '';
+              packages = [
+                # merged: https://github.com/typst/typst/pull/7436
+                # pkgs.typst-mathml
+                pkgs.typst
+                pkgs.tanki-rs
+                pkgs.typstyle
+              ]
+              ++ (pkgs.lib.optionals full (builtins.attrValues self.packages.${getSystem pkgs}));
+            }
+            // (import ./lib/nix/env.nix self pkgs);
+        in
+        {
+          full = ds false;
+          default = ds true;
+        }
+      );
 
       overlays =
         let
           shiroa = _: prev: {
             # TODO: should only be for x86 as long as not compiled per arch
-            inherit (self.packages.${prev.stdenv.hostPlatform.system}) shiroa;
+            inherit (self.packages.${getSystem prev}) shiroa;
           };
         in
         {
@@ -96,7 +119,6 @@
         };
 
       packages = nixpkgs.lib.foldr nixpkgs.lib.recursiveUpdate { } [
-        (eachSystem (import ./lib/nix/typst-packages.nix self))
         (eachSystem (import ./lib/nix/packages.nix self))
 
         {
@@ -107,7 +129,7 @@
                 config = { };
                 overlays = [ ];
               };
-              shiroa-pkg = import ./lib/nix/shiroa.nix pkgs;
+              shiroa-pkg = pkgs.callPackage ./lib/nix/shiroa.nix { };
               shiroa = pkgs.buildFHSEnv {
                 name = "shiroa";
                 runScript = "${shiroa-pkg}/bin/shiroa";
@@ -120,9 +142,12 @@
               shiroa-wrapped = pkgs.writeShellApplication {
                 name = "shiroa";
                 text = ''
-                  TYPST_PACKAGE_PATH="${
-                    import ./lib/nix/typst-deps-unpublished.nix self pkgs
-                  }" ${shiroa}/bin/shiroa "$@"
+                  ${
+                    pkgs.lib.concatMapAttrsStringSep "\n" (n: v: "export ${n}=\"${v}\"") (
+                      import ./lib/nix/env.nix self pkgs
+                    )
+                  } 
+                  ${shiroa}/bin/shiroa "$@"
                 '';
               };
             };
@@ -134,19 +159,19 @@
         pkgs.lib.mapAttrs (_: drv: {
           type = "app";
           program = "${drv}${drv.passthru.exePath or "/bin/${drv.pname or drv.name}"}";
-        }) self.packages.${pkgs.stdenv.hostPlatform.system}
+        }) self.packages.${getSystem pkgs}
       );
 
-      formatter = eachSystem (pkgs: treefmt.${pkgs.stdenv.hostPlatform.system}.config.build.wrapper);
+      formatter = eachSystem (pkgs: treefmt.${getSystem pkgs}.config.build.wrapper);
 
       checks = eachSystem (pkgs: {
-        pre-commit-check = pre-commit-hooks.lib.${pkgs.stdenv.hostPlatform.system}.run {
+        pre-commit-check = pre-commit-hooks.lib.${getSystem pkgs}.run {
           # TODO: filter src
           src = ./.;
           hooks = {
             treefmt = {
               enable = true;
-              packageOverrides.treefmt = self.formatter.${pkgs.stdenv.hostPlatform.system};
+              packageOverrides.treefmt = self.formatter.${getSystem pkgs};
             };
           };
         };
