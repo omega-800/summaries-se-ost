@@ -5224,112 +5224,6 @@ message with a received message.
   ))
 }
 
-=== Request
-
-#seqdiag({
-  import "@preview/cetz:0.3.4"
-  _par(
-    "u",
-    display-name: align(center)[User U],
-    shape: "custom",
-    custom-image: cetz.canvas(length: 2em, { i-monitor() }),
-  )
-  _par(
-    "a",
-    display-name: align(center)[Mix A],
-    shape: "custom",
-    custom-image: cetz.canvas(length: 2em, { i-server() }),
-  )
-  _par(
-    "e",
-    display-name: align(center)[Mix E],
-    shape: "custom",
-    custom-image: cetz.canvas(length: 2em, { i-server() }),
-  )
-  _par(
-    "c",
-    display-name: align(center)[Mix C],
-    shape: "custom",
-    custom-image: cetz.canvas(length: 2em, { i-server() }),
-  )
-  _par(
-    "s",
-    display-name: align(center)[Server S],
-    shape: "custom",
-    custom-image: cetz.canvas(length: 2em, { i-server() }),
-  )
-  let bxs = grid.with(stroke: 1pt, inset: .25em, gutter: 0pt, align: center)
-  let rgc = grid.cell.with(fill: colors-l.red)
-  let pgc = grid.cell.with(fill: colors-l.purple)
-  let ggc = grid.cell.with(fill: colors-l.green)
-  let dgc = grid.cell.with(fill: colors-l.darkblue)
-  let cgc = grid.cell.with(fill: colors-l.comment)
-  let rbx = box.with(fill: colors-l.red, width: 1.5em, height: 1.5em)
-  let dbx = box.with(fill: colors-l.darkblue, width: 1.5em, height: 1.5em)
-  let pbx = box.with(fill: colors-l.purple, width: 1.5em, height: 1.5em)
-  let grd = grid.with(columns: 2, align: horizon, gutter: .25em)
-
-  _seq("u", "u", comment: [
-    #grd(
-      [],
-      bxs(columns: (3em, 3em, 1em), ggc[Pad], ggc[Data], ggc[S]),
-      dbx($K_C$),
-      bxs(columns: (3em, 3em, 1em, 1em), dgc[Pad], dgc[Data], dgc[S], ggc[C]),
-      pbx($K_E$),
-      bxs(columns: (7em, 1em), pgc[Blob], pgc[C]),
-      rbx($K_A$),
-      bxs(columns: (8em, 1em, 1em), rgc[Blob], rgc[E], ggc[A]),
-    )
-  ])
-  _seq("u", "a")
-  _seq("a", "a", comment: [
-    Decrypt with #rbx($K_A$)
-    #grd(
-      columns: 1,
-      align: right,
-      bxs(columns: (8em, 1em), rgc[Blob], rgc[E]),
-      bxs(columns: (1em, 7em, 1em, 1em), cgc[J], pgc[Blob], pgc[C], ggc[E]),
-    )
-  ])
-  _seq("a", "e")
-  _seq("e", "e", comment: [
-    Decrypt with #pbx($K_E$)
-    #grd(
-      columns: 1,
-      align: right,
-      bxs(columns: (8em, 1em), pgc[Blob], pgc[C]),
-      bxs(
-        columns: (3em, 3em, 3em, 1em, 1em),
-        pgc[Junk],
-        dgc[Pad],
-        dgc[Data],
-        dgc[S],
-        ggc[C],
-      ),
-    )
-  ])
-  _seq("e", "c")
-  _seq("c", "c", comment: [
-    Decrypt with #dbx($K_C$)
-    #grd(
-      columns: 1,
-      align: right,
-      bxs(
-        columns: (1em, 3em, 3em, 3em, 1em),
-        ggc[P],
-        pgc[Junk],
-        dgc[Pad],
-        dgc[Data],
-        dgc[S],
-      ),
-      bxs(columns: (7em, 3em, 1em), pgc[Junk/Pad], ggc[Data], ggc[S]),
-    )
-  ])
-  _seq("c", "s")
-})
-
-#todo[W12 S35]
-
 === Onion Routing 1. Generation
 
 #{
@@ -5371,6 +5265,128 @@ One onion, one pass – Alice picks all keys
 - k1, k2, k3 travel inside the onion, protected only by the relays' long-term public keys
 - No forward secrecy: Record the onion today, steal R1's private key next year
 - Relays must remember every onion to stop replays
+
+=== Request
+
+#{
+  let bxs = grid.with(stroke: 1pt, inset: .25em, gutter: 0pt, align: center)
+  let rgc = grid.cell.with(fill: colors-l.red)
+  let pgc = grid.cell.with(fill: colors-l.purple)
+  let ggc = grid.cell.with(fill: colors-l.green)
+  let dgc = grid.cell.with(fill: colors-l.darkblue)
+  let cgc = grid.cell.with(fill: colors-l.comment)
+  let xgc = grid.cell.with(stroke: (dash: "dashed"))
+  let rbx = box.with(inset: .25em, fill: colors-l.red)
+  let dbx = box.with(inset: .25em, fill: colors-l.darkblue)
+  let pbx = box.with(inset: .25em, fill: colors-l.purple)
+  let gbx = box.with(inset: .25em, fill: colors-l.green)
+  let cbx = box.with(inset: .25em, fill: colors-l.comment)
+  let grd = (..args, height: 5em) => box(
+    width: 8em,
+    height: height,
+    place(dx: -6em, grid(gutter: .25em, align: right, ..args)),
+  )
+  let _seq = _seq.with(slant: 0)
+
+  [
+    #align(center, pad(left: 3em, seqdiag({
+      import "@preview/cetz:0.3.4"
+
+      _par(
+        "u",
+        display-name: align(center)[User U],
+        shape: "custom",
+        custom-image: cetz.canvas(length: 2em, { i-monitor() }),
+      )
+      _par(
+        "a",
+        display-name: align(center)[Mix #rbx[A]],
+        shape: "custom",
+        custom-image: cetz.canvas(length: 2em, { i-server() }),
+      )
+      _par(
+        "e",
+        display-name: align(center)[Mix #pbx[E]],
+        shape: "custom",
+        custom-image: cetz.canvas(length: 2em, { i-server() }),
+      )
+      _par(
+        "c",
+        display-name: align(center)[Mix #dbx[C]],
+        shape: "custom",
+        custom-image: cetz.canvas(length: 2em, { i-server() }),
+      )
+      _par(
+        "s",
+        display-name: align(center)[Server S],
+        shape: "custom",
+        custom-image: cetz.canvas(length: 2em, { i-server() }),
+      )
+
+      _seq("u", "a", comment: grd(
+        height: 7em,
+        columns: 2,
+        align: horizon,
+        [],
+        bxs(columns: (3em, 3em, 1em), ggc[Pad], ggc[Data], ggc[S]),
+        dbx($ K_C $),
+        bxs(
+          columns: (3em, 3em, 1em, 1em),
+          dgc[Pad],
+          dgc[Data],
+          dgc[S],
+          ggc[C],
+        ),
+        pbx($ K_E $),
+        bxs(columns: (7em, 1em, 1em), pgc[Blob], pgc[C], ggc[E]),
+        rbx($ K_A $),
+        bxs(columns: (8em, 1em, 1em), rgc[Blob], rgc[E], ggc[A]),
+      ))
+
+      _seq("a", "e", comment: grd(
+        [Decrypt with #rbx($ K_A $)],
+        bxs(columns: (8em, 1em, 1em), rgc[Blob], rgc[E], xgc[A]),
+        bxs(columns: (1em, 7em, 1em, 1em), rgc[J], pgc[Blob], pgc[C], ggc[E]),
+      ))
+
+      _seq("e", "c", comment: grd(
+        [Decrypt with #pbx($ K_E $)],
+        bxs(columns: (8em, 1em, 1em), pgc[Blob], pgc[C], xgc[E]),
+        bxs(
+          columns: (2em, 3em, 3em, 1em, 1em),
+          pgc[J],
+          dgc[Pad],
+          dgc[Data],
+          dgc[S],
+          ggc[C],
+        ),
+      ))
+
+      _seq("c", "s", comment: grd(
+        [Decrypt with #dbx($ K_C $) ],
+        bxs(
+          columns: (2em, 3em, 3em, 1em, 1em),
+          dgc[J],
+          dgc[Pad],
+          dgc[Data],
+          dgc[S],
+          xgc[C],
+        ),
+        bxs(
+          columns: (3em, 3em, 3em, 1em),
+          dgc[J],
+          ggc[Pad],
+          ggc[Data],
+          ggc[S],
+        ),
+      ))
+    })))
+
+    #cbx[J] = Junk
+  ]
+}
+
+
 
 === High-Latency Anonymizers
 

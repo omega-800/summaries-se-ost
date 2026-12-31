@@ -17,7 +17,9 @@
 //   dash: "dashed",
 // )
 // )
-#let edge = edge.with(stroke: .75pt)
+#let edge = edge.with(stroke: .6pt)
+#let node = node.with(stroke: .6pt)
+#let bnode = bnode.with(stroke: .6pt)
 #let enode = bnode.with(stroke: none, height: 3em)
 
 = Misc
@@ -25,18 +27,18 @@
 == Compilation (3 Phases)
 
 / Preprocessor: Textual replacement of preprocessor directives (```cpp #include```)
-/ Compiler: Translation of C++ code into machine code (source file to object
+/ Compiler: Translates C++ code to machine code (source file to object
   file)
-/ Linker: Combination of object files and libraries into libraries and
+/ Linker: Combination of object files and libs into libs and
   executables
 
 #todo[summary S6..10]
 
 == Types
 
-Integer to boolean conversion `0 -> false`, else `-> true` \
-Automatic type conversion if values of different types are combined in an
-expression, *unless in braced initialization*
+- Integer to boolean conversion `0 -> false`, else `-> true`
+- Automatic type conversion if values of different types are combined in an
+  expression, *unless in braced initialization*
 
 = Streams
 
@@ -125,17 +127,14 @@ in ```cpp main()```
 
 == Overloading
 
-The same function name can be used for different functions if parameter number
-or types differ
+- Overloading possible if parameter number or types differ
 - Functions cannot be overloaded just by their return type
-- If the parameter type is only different in reference/object there will be
-  ambiguities
-- If the parameter is only different in type, there might be ambiguities (e.g.
-  passing a ```cpp long``` into ```cpp int``` vs. ```cpp double```)
-
-Resolution of overloads happens at compile-time (Ad hoc polymorphism). That also
-means that the internal name of a function also contains its parameter types as
-significant information.
+- Ambiguities if parameter type is only different in ref/value
+- Ambiguities if parameter is only different in type
+  e.g. ```cpp long``` in ```cpp int``` vs. ```cpp double```
+- Resolution of overloads happens at compile-time (Ad hoc polymorphism). That also
+  means that the internal name of a function also contains its parameter types as
+  significant information.
 
 == Default Arguments
 
@@ -146,9 +145,7 @@ auto incr(int & var, unsigned delta = 1) -> void;
 A function declaration can provide default arguments for its parameters from the
 right. Definition doesn't need to/shouldn't repeat:
 ```cpp
-auto incr(int & var, unsigned delta) -> void {
-  var += delta;
-}
+auto incr(int & var, unsigned delta) -> void { var += delta; }
 ```
 If $n$ default arguments are provided, the behavior is, as if $n+1$ versions of
 the function were declared.
@@ -160,31 +157,29 @@ auto applyAndPrint(double x, auto f(double) -> double) -> void {
   std::cout << "f(" << x << ") = " << f(x) << '\n';
 }
 ```
+#grid(
+  columns: 2,
+  [
+    Drawback: A function parameter declared in this way does not accept a lambda
+    with a capture. Use ```cpp std::function```.
 
-Type signatures (legacy):
-```cpp
-auto f(double) -> int
-int f(double)
-auto (&ref)(double) -> int
-int (&ref)(double)
-```
-Drawback: A function parameter declared in this way does not accept a lambda
-with a capture. Use ```cpp std::function```.
-
-=== `std::function`
-
-Modern C++ approach: ```cpp std::function``` template, which also allows passing
-lambdas (with capture)
-
-```cpp
-#include <functional>
-std::function<auto(double) -> int>
-std::function<int(double)>
-```
+    ```cpp
+    #include <functional>
+    std::function<auto(double) -> int>
+    std::function<int(double)>
+    ```
+  ],
+  ```cpp
+  auto f(double) -> int
+  int f(double)
+  auto (&ref)(double) -> int
+  int (&ref)(double)
+  ```,
+)
 
 === Lambdas
 
-Capture names variables taken from the surrounding scope, or define new ones (=
+Capture names vars taken from the surrounding scope, or define new ones (=
 copy, \& reference, rename possible, type deduced).
 Captured local copies are immutable, unless lambda is declared mutable and lives
 as long as the lambda lives.
@@ -192,39 +187,35 @@ as long as the lambda lives.
 int x = 5;
 auto l = [x]() mutable { std::cout << ++x; };
 ```
-Capturing a local variable by reference requires the referenced variable to live
+Capturing a local var by reference requires the referenced var to live
 at least as long as the lambda.
-Capturing all (referenced) local variables by value:
+Capturing all (referenced) local vars by value:
 ```cpp
 int x = 5;
 auto l = [=]() mutable { std::cout << ++x; };
 ```
-Capturing all (referenced) local variables by reference:
+Capturing all (referenced) local vars by reference:
 ```cpp
 int x = 5;
 auto const l = [&]() { std::cout << ++x; };
 ```
-Referenced variables will allow modification, unless it is originally declared
+Referenced vars will allow modification, unless it is originally declared
 ```cpp const```.
 
 Capturing ```cpp this``` pointer allows accessing and modifying members of the
 class
 ```cpp
 struct S {
-  auto foo() -> void {
-    auto square = [this] { member *= 2; };
-  }
+  auto foo() -> void { auto square = [this] { member *= 2; }; }
 private:
   int member{};
 };
 ```
 
-New local variable can be specified in capture, it has type ```cpp auto```
+New local var can be specified in capture, it has type ```cpp auto```
 and can be modified if lambda is mutable.
 ```cpp
-auto squares = [x = 1]() mutable {
-  std::cout << (x *= 2);
-};
+auto squares = [x = 1]() mutable { std::cout << (x *= 2); };
 ```
 
 Within a single expression, such as a function call, sequence of evaluation is
@@ -238,52 +229,44 @@ undefined. (except for the  comma operator `,`)
 
 === Default constructor
 
-```cpp
-Date d{};
-```
-
+```cpp Date d{}; ```
 Has no parameters, implicitly available if no other
 ctors are declared, has to initialize member vars with default values.
 
 === Copy constructor
 
-```cpp
-Date d2{d};
-Date d3 = d;
-```
-
-Has one ```cpp Type const &``` parameter, implicitly available unless
-there is a move ctor or ```cpp =``` operator. Copies all members.
+#grid(
+  columns: 2,
+  ```cpp
+  Date d2{d};
+  Date d3 = d;
+  ```,
+  [
+    Has one ```cpp Type const &``` parameter, implicitly available unless
+    there is a move ctor or ```cpp =``` operator. Copies all members.
+  ],
+)
 
 === Move constructor
 
-```cpp
-Date d2{std::move(d)};
-```
+```cpp Date d2{std::move(d)}; ```
 Has one ```cpp Type &&``` parameter, implicitly available unless there
 is a copy ctor or ```cpp =``` operator. Moves all members.
 
 === Type conversion constructor
 
-```cpp
-Date d{2001};
-```
-
+```cpp Date d{2001}; ```
 Callable with a single argument of a different type
-(multiple parameters possible, must all have default
-arguments after the first).
-Should be declared ```cpp explicit```, which avoids
-unexpected implicit conversion (compiler is allowed to make one implicit
+(multiple params possible, must all have default
+arguments after first).
+Should be declared ```cpp explicit``` (compiler is allowed to make one implicit
 conversion to resolve the parameters to a function).
 
 === Initializer list constructor
 
-```cpp
-Container box{item1, item2, item3};
-```
-
-Has one ```cpp std::initializer_list``` parameter and does not need to be
-explicit, as implicit conversion is usually desired.
+```cpp Container box{item1, item2, item3}; ```
+Has one ```cpp std::initializer_list``` parameter, no need to be
+explicit, implicit conversion is usually desired.
 
 #exbox[```cpp
 struct Container {
@@ -296,7 +279,7 @@ private:
 
 === Destructor
 
-Named like the default constructor but with a leading `~`. It must release all
+Named like the default ctor but with a leading `~`. It must release all
 resources and must not throw an exception. It is implicitly available and called
 automatically at the end of the block for local instances.
 
@@ -311,29 +294,27 @@ public)
 
 === Order of initialization / destruction
 
-ctors called in inititalization order: `Base -> Mixin -> Multiple`
-#code(
-  ```cpp
-  struct Multiple : Base, MixIn {
-    Multiple() : MixIn{}, Base{} { }; // compiler warn
-  }; // list's order differs from declaration order
-  ```,
-  highlights: ((line: 2, start: 16, end: 30),),
-)
-Destruction happens in reverse: `Multiple -> MixIn -> Base`
-
-Base ctors calls can be explicit, otherwise default ctor is called
-
-Put base ctor calls before initialization of members
-#code(
-  ```cpp
-  struct Multiple : Base, MixIn {
-    int mvar;
-    Multiple(int i) : mvar{i}, Base{}, MixIn{} { };
-  }; // compiler warns mvar{i} should be last
-  ```,
-  highlights: ((line: 3, start: 21, end: 27),),
-)
+- Ctors called in inititalization order: `Base -> Mixin -> Multiple`
+- #code(
+    ```cpp
+    struct Multiple : Base, MixIn {
+      Multiple() : MixIn{}, Base{} { }; // compiler warn
+    }; // list's order differs from declaration order
+    ```,
+    highlights: ((line: 2, start: 16, end: 30),),
+  )
+- Destruction happens in reverse: `Multiple -> MixIn -> Base`
+- Base ctors calls can be explicit, otherwise default ctor is called
+- Put base ctor calls before initialization of members
+- #code(
+    ```cpp
+    struct Multiple : Base, MixIn {
+      int mvar;
+      Multiple(int i) : mvar{i}, Base{}, MixIn{} { };
+    }; // compiler warns mvar{i} should be last
+    ```,
+    highlights: ((line: 3, start: 21, end: 27),),
+  )
 
 == Implementation
 
@@ -342,8 +323,7 @@ of the type that are always true).
 
 === Default Initialization
 
-Member variables can have a default value assigned, initializer list still overrides those
-values.
+Member vars can have a default value, initializer list still overrides those.
 
 #exbox(```cpp
 class Date {
@@ -365,13 +345,12 @@ declared.
 by defaulting: ```cpp Ctor() = default;```.
 Removing can be done by explicitly marking as
 private or deleting: ```cpp Ctor() = delete;```
-
 Possible for:
-Default constructor and destructor, Copy/move constructor, Copy/move assignment operator
+Default ctor and destructor, Copy/move ctor, Copy/move assignment operator
 
 === Delegating constructors
 
-Constructors can call other constructors. For that the constructor call has to
+Ctors can call other ctors, ctor call has to
 be in the member initializer list.
 
 #exbox(
@@ -387,27 +366,23 @@ be in the member initializer list.
 
 === Member functions
 
-Implicit ```cpp this``` *pointer* is available in the scope of a member
-function. If a member function is ```cpp const``` then it must not modify members and can
-only call ```cpp const``` member functions.
-
-Static member functions cannot be ```cpp const``` and have no ```cpp this```
-object. No ```cpp static``` keyword is needed in implementation, only in
-declaration. Call with `<classname>::<member>()`
+- Implicit ```cpp this``` *pointer* is available in the scope of a member
+  fn. If the fn is ```cpp const``` then it must not modify members & can
+  only call ```cpp const``` member fns
+- ```cpp static``` member fns cannot be ```cpp const``` & have no ```cpp this```.
+  ```cpp static``` keyword is only needed in declaration, no impl. Call with `<classname>::<member>()`
 
 #exbox[
   ```cpp
-  class Date {
-    static auto isLeapYear(int year) -> bool;
-  };
+  class Date { static auto isLeapYear(int year) -> bool; };
   Date::isLeapYear(2022);
   ```
 ]
 
 === Static member variables
 
-Similar to static member functions.
-```cpp static const``` member can be initialized directly.
+Similar to static fns.
+```cpp static const``` member var can be initialized directly.
 
 #exbox[
   ```cpp
@@ -424,28 +399,34 @@ Similar to static member functions.
 
 == Operator overloading
 
-Custom operators can be overloaded for user-defined types
-```
-auto operator op(<parameters>) -> <returntype>
-<returntype> operator op(<parameters>)
-```
+- Custom operators can be overloaded for user-defined types
+- ```
+  auto operator op(<parameters>) -> <returntype>
+  <returntype> operator op(<parameters>)
+  ```
+- Overloadable operators: #grid(
+    columns: 12,
+    `+`, `-`, `*`, `/`, `%`, `^`, `&`, `|`, `~`, `!`, `,`, `=`,
+    `<`, `>`, `<=`, `>=`,
 
-Overloadable operators:
-#grid(
-  columns: 10,
-  `+`, `-`, `*`, `/`, `%`, `^`, `&`, `|`, `~`, `!`,
-  `,`, `=`, `<`, `>`, `<=`, `>=`,
+    `++`, `--`, `<<`, `>>`, `==`, `!=`, `&&`, `||`, `+=`, `-=`, `/=`, `%=`,
+    `^=`, `&=`, `|=`, `*=`,
 
-  `++`, `--`, `<<`, `>>`, `==`, `!=`, `&&`, `||`, `+=`, `-=`,
-  `/=`, `%=`, `^=`, `&=`, `|=`, `*=`,
-
-  `<<=`, `>>=`, `[]`, `()`, `->`, `->*`, `new`, `new[]`, `delete`, `delete[]`,
-  `<=>`,
-)
-Non-Overloadable operators: #box(stack(dir: ltr, spacing: .5em, `::`, `.*`, `.`, `?:`))
-
-The three-way-comparison operator `<=>` can be
-implemented to provide all relational (`<, >, <=, >=`) comparisons at once.
+    `<<=`,
+    `>>=`,
+    `[]`,
+    `()`,
+    `->`,
+    `->*`,
+    `new`,
+    `new[]`,
+    `delete`,
+    `delete[]`,
+    `<=>`,
+  )
+- Non-Overloadable operators: #box(stack(dir: ltr, spacing: .5em, `::`, `.*`, `.`, `?:`))
+- Three-way-comparison op `<=>`
+  provides relational (`<,>,<=,>=`) comps
 
 #exbox[
   ```cpp
@@ -454,30 +435,23 @@ implemented to provide all relational (`<, >, <=, >=`) comparisons at once.
   class Date {
     int year, month, day;
   public:
-    auto operator<=>(Date const& right) const -> std::strong_ordering {
-      if (year != right.year) {
-        return year <=> right.year;
-      }
-      if (month != right.month) {
-        return month <=> right.month;
-      }
-      return day <=> right.day;
+    auto operator<=>(Date const& r) const -> std::strong_ordering {
+      if (year != r.year)   return year <=> r.year;
+      if (month != r.month) return month <=> r.month;
+      return day <=> r.day;
     }
-    auto operator==(Date const& right) const -> bool {
-      return (*this <=> right) == std::strong_ordering::equal;
+    auto operator==(Date const& r) const -> bool {
+      return (*this <=> r) == std::strong_ordering::equal;
     } // Also allows != comparison
   };
   ```
 ]
 
-Pre- and postfix operators that use the same unary symbols can be overloaded as
-follows:
-```cpp
-auto operator++(T&) -> T;       // prefix
-auto operator++(T&, int) -> T;  // postfix
-```
-```cpp int``` signifies postfix and doesn't change, even if the type the
-operator is being overloaded for is something else.
+- Pre-/postfix operators that use the same unary symbols: ```cpp
+  auto operator++(T&) -> T;       // prefix
+  auto operator++(T&, int) -> T;  // postfix
+  ```
+- ```cpp int``` signifies postfix and doesn't change for other types
 
 === Defaulting comparison Operators
 
@@ -542,11 +516,11 @@ inline auto operator<<(std::ostream& os,
 
 = Namespaces
 
-#todo[shorten from here on
-]
 
-Scopes for grouping and preventing name clashes, can only be defined outside of
-classes and functions. Global `::` prefix
+- (Named) scopes, can only be outside classes and fns. Global `::` prefix.
+- Omitting a name after ```cpp namespace``` hides module internals $=>$
+  only use in src files (`*.cpp`). Compiler chooses unique internal
+  ID for anon namespace.
 
 #exbox[
   ```cpp
@@ -572,31 +546,21 @@ classes and functions. Global `::` prefix
   ```
 ]
 
-Omitting a name after ```cpp namespace``` hides module internals, it should be
-only used in source files (`*.cpp`). Compiler chooses a unique internal
-identifier for the anonymous namespace.
-
 == Name resolution
 
-Import name into current scope: ```cpp using std::string;``` \
-Alias: ```cpp using str = std::string;``` \
-Importing *all* namespaces (pollution): ```cpp using namespace std;```
+- Import name into current scope: ```cpp using std::string;```
+- Alias: ```cpp using str = std::string;```
+- Importing *all* namespaces (pollution): ```cpp using namespace std;```
 
 === Argument Dependent Lookup (ADL)
 
-When compiler encounters an unqualified
-function or operator call with an argument of a user-defined type it looks into
-the namespace in which that type is defined to resolve the call.
-
-Unqualified operator calls don't allow explicit namespace qualification. E.g.
-#{
-  show "calendar::<<": underline.with(stroke: errwave) // "
-  ``` std::cout calendar::<< birthday; ```
-}
-
-Functions and operators are looked up in the namespace of the type of their
-arguments first. E.g. namespaces `std` and `calendar` for
-`std::cout << birthday;`
+- Compiler resolves argument of a user-defined type in unqualified
+  fn or op call by searching the namespace in which that type is defined.
+- Unqualified operator calls don't allow explicit namespace qualification/*. E.g.
+                                                                           #{
+                                                                           show "calendar::<<": underline.with(stroke: errwave) // "
+                                                                           ``` std::cout calendar::<< birthday; ```
+                                                                         }*/
 
 #exbox(
   title: "Cursed example of C++ implicitly doing shit nobody asked for",
@@ -632,36 +596,41 @@ arguments first. E.g. namespaces `std` and `calendar` for
   ),
 )
 
-=== More ADL Issues
+#comment[
+  === More ADL Issues
 
-Generic code (Templates) might not pick up a global ```cpp operator<<``` in an
-algorithm call using ```cpp ostream_iterator``` if the value output is from
-namespace ```cpp std``` too, e.g. ```cpp using vec = std::vector<int>;```. A workaround is
-creating a new type by inheriting from the subtype, e.g. ```cpp std::vector```.
+  Generic code (Templates) might not pick up a global ```cpp operator<<``` in an
+  algorithm call using ```cpp ostream_iterator``` if the value output is from
+  namespace ```cpp std``` too, e.g. ```cpp using vec = std::vector<int>;```. A workaround is
+  creating a new type by inheriting from the subtype, e.g. ```cpp std::vector```.
 
-This is very cursed but at least cpp provides functionality for inheriting
-constructors.
+  This is very cursed but at least cpp provides functionality for inheriting
+  ctors.
 
-#exbox[```cpp
-using std::ostream;
-using std::vector;
-using out = std::ostream_iterator<int>;
+  #exbox[```cpp
+  using std::ostream;
+  using std::vector;
+  using out = std::ostream_iterator<int>;
 
-namespace X {
-struct vec : vector<int> {    // vec is a new type
-  using vector<int>::vector;  // inherit ctors
-};
-auto operator<<(ostream& os, vec const& v) -> ostream& {
-  copy(begin(v), end(v), out{os, ","});
-  return os;
-}
-}
-auto worksWithInheritingCtors(ostream& os) -> void {
-  using outv = std::ostream_iterator<X::vec>;
-  vector<X::vec> vv{{1, 2, 3}, {4, 5, 6}};
-  copy(begin(vv), end(vv), outv{os, "\n"});
-}
-```]
+  namespace X {
+  struct vec : vector<int> {    // vec is a new type
+    using vector<int>::vector;  // inherit ctors
+  };
+  auto operator<<(ostream& os, vec const& v) -> ostream& {
+    copy(begin(v), end(v), out{os, ","});
+    return os;
+  }
+  }
+  auto worksWithInheritingCtors(ostream& os) -> void {
+    using outv = std::ostream_iterator<X::vec>;
+    vector<X::vec> vv{{1, 2, 3}, {4, 5, 6}};
+    copy(begin(vv), end(vv), outv{os, "\n"});
+  }
+  ```]
+]
+
+#todo[shorten from here on
+]
 
 = Enums
 
@@ -676,19 +645,17 @@ enum FileType {
 
 == Scoped vs unscoped
 
-Unscoped enumeration (without the ```cpp class``` keyword) converts implicitly
-to ```cpp int```. Scoped enumeration on the other hand requires a
-```cpp static_cast``` like so:
-```cpp
-int day = static_cast<int>(DayOfWeek::Sun);
-```
-Conversion from ```cpp int``` to ```cpp enum``` always requires a
-```cpp static_cast```:
-```cpp
-DayOfWeek tuesday = static_cast<DayOfWeek>(1);
-```
-
-Unscoped enumerators leak into surrounding scope, scoped enumerators don't:
+- Unscoped enumeration (without the ```cpp class``` keyword) converts implicitly
+  to ```cpp int```. Scoped enumeration requires a ```cpp static_cast```:
+- ```cpp
+  int day = static_cast<int>(DayOfWeek::Sun);
+  ```
+- Conversion from ```cpp int``` to ```cpp enum``` always requires a
+  ```cpp static_cast```:
+- ```cpp
+  DayOfWeek tuesday = static_cast<DayOfWeek>(1);
+  ```
+- Unscoped enums leak into surrounding scope, scoped don't:
 
 #exbox(grid(
   emph[Unscoped],
@@ -724,9 +691,8 @@ Operators can be overloaded for enums just like with classes.
 
 === Specifying the underlying type
 
-Enumerations can specify the underlying type by inheritance. The underlying type
-can be any integral type. This allows forward-declaring enumerations or it can
-be used to hide implementation details if defined as a class member.
+- Underlying type specified by inheritance, can be any integral type
+- For forward-declaring enums/hiding impl details as class member
 
 #exbox[```cpp
 enum class LaunchPolicy : unsigned char {
@@ -738,25 +704,22 @@ enum class LaunchPolicy : unsigned char {
 
 #todo[is this even relevant]
 
-```
-constexpr auto operator""<suffix>(<parameter>) -> <type>;
-```
+- ```
+  constexpr auto operator""<suffix>(<parameter>) -> <type>;
+  ```
 
-Caveats:
-Must be put in a (separate) namespace
-```cpp
-namespace R5 {
-constexpr auto operator""_r5(unsigned long long v) -> Ring5 {
-  return Ring5{static_cast<unsigned>(v % 5)};
-}
-}
-```
-Requires using namespace directive
-
-```cpp
-using namespace R5;
-static_assert(Ring5{2} == 7_r5, "UDL operator");
-```
+- Must be in a (separate) namespace, requires using namespace directive
+- ```cpp
+  namespace R5 {
+  constexpr auto operator""_r5(unsigned long long v) -> Ring5 {
+    return Ring5{static_cast<unsigned>(v % 5)};
+  }
+  }
+  ```
+- ```cpp
+  using namespace R5;
+  static_assert(Ring5{2} == 7_r5, "UDL operator");
+  ```
 
 = STL Containers and Iterators
 
@@ -769,19 +732,16 @@ static_assert(Ring5{2} == 7_r5, "UDL operator");
     [Hashed Containers\ (Unordered Associative)],
 
     [
-      Elements are accessible in order as they were inserted/created
-
-      Find in linear time through the algorithm `std::find`
+      - Elems in insertion order
+      - Find in linear time through the algorithm `std::find`
     ],
     [
-      Elements are accessible in sorted order
-
-      Find as member function in logarithmic time
+      - Elems in sorted order
+      - Find as member function in log time
     ],
     [
-      Elements are accessible in unspecified order
-
-      Find as member function in constant time
+      - Elems in unspecified order
+      - Find as member function in constant time
     ],
 
     align(center, diagram(
@@ -816,10 +776,8 @@ static_assert(Ring5{2} == 7_r5, "UDL operator");
   )
 }
 
-All containers have the same/a similar basic interface
-
 #table(
-  columns: 2,
+  columns: (auto, 1fr),
   [Member Function], [Purpose],
   ```cpp begin(), end()
   ```,
@@ -838,6 +796,7 @@ All containers have the same/a similar basic interface
   [Check the size of the container],
 )
 
+#todo[smaller, add APIs for all containers]
 #align(center, diagram(
   spacing: (0pt, 0pt),
   node(enclose: ((1, .5), (6.5, .5)), shape: fletcher.shapes.brace.with(
@@ -886,7 +845,7 @@ Containers can be:
 
 They can be constructed with:
 - default-construction ```cpp std::vector<int> v{};```
-- copy-construction from another container of the same type
+- copy-construction from container of same type
   ```cpp std::vector<int> vv{v};```
 - an initializer list ```cpp std::list<int> l{1, 2, 3, 5, 7, 11}```
 - a number of elements ```cpp std::list<int> ll(5, 42)```
@@ -987,7 +946,7 @@ functionality to stack operations but keeps elements partially sorted as
 Can search by key, access key or key-value pair
 
 #table(
-  columns: 3,
+  columns: (auto, 1fr, 1fr),
   [], [Key Only], [Key-Value Pair],
   emph[Key Unique], ```cpp std::set<T>```, ```cpp std::map<K, V>```,
   emph[Multiple Equiv-\ alent Keys],
@@ -1000,9 +959,9 @@ Can search by key, access key or key-value pair
 std::set<char> vowels{'a', 'e', 'o', 'u', 'i', 'y'};
 ```
 
-Stores elements in sorted order (ascending by default).
-Iteration walks over the elements in order, keys cannot be modified through
-them.
+Sorted order (def=ascending).
+Keys cannot be modified through
+iterators.
 Use member functions for ```cpp .find()``` and ```cpp .count()``` for
 performance reasons; they use Tree-search instead of sequential search.
 
@@ -1013,13 +972,11 @@ std::map<char, size_t> vowels{
 };
 ```
 
-Stores key-value pairs in sorted order (Sorted by key in ascending order).
-Iterators access ```cpp std::pair<key, value>```. Use ```cpp .first``` for key
-and ```cpp .second``` for value.
-
-The indexing operator ```cpp []``` inserts a new entry automatically if key is
-not present! It returns the value by reference, which allows
-modification.
+- ```cpp std::pair<key, value>``` in sorted order by key.
+- Use ```cpp .first``` for key and ```cpp .second``` for value.
+- Indexing operator ```cpp []``` inserts a new entry automatically if key is
+  not present! It returns the value by reference, which allows
+  modification.
 
 ```cpp
 #include <set>
@@ -1031,8 +988,8 @@ std::multimap<int, char> cletters{
 ```
 
 Multiple equivalent keys allowed, use ```cpp equal_range()``` or
-```cpp lower_bound()``` / ```cpp upper_bound()``` member functions/algorithms to
-find boundaries of equivalent keys.
+```cpp lower_bound()``` / ```cpp upper_bound()``` member fns/algos for
+boundaries of equivalent keys.
 
 === Hashed Containers
 
@@ -1044,7 +1001,7 @@ std::unordered_set<char> vowels{'a', 'e', 'i', 'o'};
 Have more efficient lookup and no sorting.
 ```cpp
 #include <unordered_map>
-std::unordered_set<std::string, int> words{
+std::unordered_map<std::string, int> words{
   {"theanswer", 42}, {"h4x0r", 1337}, {"nice", 69}
 };
 ```
@@ -1058,10 +1015,10 @@ ordering.
   [
     Different containers support iterators of different capabilities. Categories
     are formed around increasing "power".
-    - ```cpp std::input_iterator``` corresponds to ```cpp istream_iterator```'s
+    - ```cpp std::input_iterator``` corresponds to\ ```cpp istream_iterator```'s
       capabilities
-    - ```cpp std::ostream_iterator``` is an ```cpp output_iterator```
-    - ```cpp std::vector<T>``` provides ```cpp random_access``` iterators
+    - ```cpp std::ostream_iterator``` is an\ ```cpp output_iterator```
+    - ```cpp std::vector<T>``` provides ```cpp random_access```
   ],
   {
     let node = node.with(inset: 1pt)
@@ -1081,122 +1038,102 @@ ordering.
 )
 
 === Categories
-
-Some algorithms only work with powerful iterators, e.g. ```cpp std::sort()```
-requires a pair of random access iterators. Some algorithms can be implemented better with more powerful
-iterators E.g. ```cpp std::advance()``` or ```cpp std::distance()```.
-
-==== Input Iterator
+#comment[
+  Some algorithms only work with powerful iterators, e.g. ```cpp std::sort()```
+  requires a pair of random access iterators. Some algorithms can be implemented better with more powerful
+  iterators E.g. ```cpp std::advance()``` or ```cpp std::distance()```.
+]
 
 #grid(
-  columns: 2,
+  columns: (1fr, auto),
   [
-    Supports reading the "current" element of type ```cpp Element```.
-    It allows for one-pass input algorithms, so it cannot step backwards.
-    Models: ```cpp std::istream_iterator``` and ```cpp std::istream```.
-    Comparison is possible with ```cpp ==``` and ```cpp !=``` to other iterator
-    objects of the same type: ```cpp It```.
-    It can be copied, but after increment (calling ```cpp ++```) #tr[*all other copies
-    are invalid!*] ```cpp *it++``` is allowed explicitly (by the standard)
+    _Input Iterator_
+    - ```cpp std::istream_iterator``` and ```cpp std::istream```
+    - Cannot step backwards
+    - Comparison possible to iters of same type
+    - Can be copied, but after increment (calling ```cpp ++```) #tr[*all other copies are invalid!*]
+    - ```cpp *it++``` is allowed explicitly (by the standard)
   ],
   ```cpp
-  struct input_iterator_tag{};
-
-  auto operator* () -> Element;
-  auto operator++() -> It&;
-  auto operator++(int) -> It;
-  auto operator==(It const&) -> bool;
-  auto operator!=(It const&) -> bool;
-  auto operator= (It const&) -> It&;
-  It(It const&); //copy ctor
+  * () -> Element;
+  ++() -> It&;
+  ++(int) -> It;
+  ==(It const&) -> bool;
+  !=(It const&) -> bool;
+  = (It const&) -> It&;
+  It(It const&); // copy
   ```,
 )
-
-==== Forward Iterator
-
 #grid(
-  columns: 2,
+  columns: (1fr, auto),
   [
-    It can do whatever an input iterator can, plus changing the "current"
-    element (of type ```cpp Element```), unless the container or its elements
-    are ```cpp const```.
-    It still allows only for one-pass input algorithms, so it cannot step backwards,
-    but can keep iterator copy around for later reference.
-    It models the ```cpp std::forward_list``` iterators.
+    _Forward Iterator_
+    - ```cpp std::forward_list```
+    - Cannot step backwards but can keep iterator copy for later reference.
+    - Can also change "current" element, unless ```cpp const```
   ],
   ```cpp
-  struct forward_iterator_tag{};
-
-  // all from input iterator
-  // only difference is this ref
-  auto operator* () -> Element&;
+  // all from
+  // input iter,
+  // only
+  // difference
+  // is this ref
+  * () -> Element&;
   ```,
 )
-
-==== Bidirectional Iterator
-
 #grid(
-  columns: 2,
+  columns: (1fr, auto),
   [
-    It can do whatever a forward iterator can, plus going backwards. It allows
-    for forward-backward-pass algorithms and models the ```cpp std::set```
-    iterators.
+    _Bidirectional Iterator_
+    - ```cpp std::set```
+    - Can also go backwards
+    - allows forward-backward-pass algorithms
   ],
   ```cpp
-  struct bidirectional_iterator_tag{};
-
-  // all from forward iterator plus
-  auto operator--() -> It&;
-  auto operator--(int) -> It;
+  // all from
+  // forward iter
+  // plus
+  --() -> It&;
+  --(int) -> It;
   ```,
 )
-
-==== Random Access Iterator
-
 #grid(
-  columns: 2,
+  columns: (1fr, auto),
   [
-    It can do whatever a bidrectional iterator can, plus:
-    - Directly access element at index (offset to current position): distance
-      can be positive or negative
+    _Random Access Iterator_
+    - ```cpp std::vector```
+    - Access at idx (+ or - offset to cur pos)
     - Go $n$ steps forward or backward
-    - "Subtract" two iterators to get the distance
-    - Compare with relational operators (```cpp <, <=, >, >=```)
-    It allows random access in algorithms and models the ```cpp std::vector```
-    iterators.
+    - "Subtract" two iters to get distance
+    - Compare with relational operators
+    - Allows random access algorithms
   ],
   ```cpp
-  struct random_access_iterator_tag{};
-
-  // all from bidir iterator plus
-  auto operator[](distance) -> Element&;
-  auto operator+(distance) -> It;
-  auto operator+=(distance) -> It&;
-  auto operator-(distance) -> It;
-  auto operator-=(distance) -> It&;
-  auto operator-(It const &) -> distance;
-  //relational operators, like <
+  // all from bidir iter and
+  [](distance) -> Element&;
+  + (distance) -> It;
+  +=(distance) -> It&;
+  - (distance) -> It;
+  -=(distance) -> It&;
+  - (It const &) -> distance;
+  // relational ops, like <
   ```,
 )
-
-==== Output Iterator
-
 #grid(
-  columns: 2,
+  columns: (1fr, auto),
   [
-    It can write value to current element, but only once
-    (```cpp *it = value```), then increment is required. Itys modeled after
-    ```cpp std::ostream_iterator```. Most other iterators can also act as
-    output iterators, unless the underlying container is const, except for
-    associative containers, they allow only read-only iteration. No comparison
-    and end to an out range is not queryable.
+    _Output Iterator_
+    - ```cpp std::ostream_iterator```
+    - Can write to cur elem, but only once, then increment
+    - #comment[Most other iterators can also act as
+        output iterators, unless the underlying container is const, except for
+        associative containers, they allow only read-only iteration. ]
+    - No comparison, end to range is not queryable
   ],
   ```cpp
-  struct output_iterator_tag{};
-
-  auto operator*() -> Element&;
-  auto operator++() -> It&;
-  auto operator++(int) -> It;
+  * () -> Element&;
+  ++() -> It&;
+  ++(int) -> It;
   ```,
 )
 
@@ -1232,20 +1169,18 @@ iterator and returns void.
 
 = STL Algorithms
 
-```cpp #include <algorithm>``` provides filling, finding, transformation
-
-```cpp #include <numeric>``` provides generic numeric functions
-
-Algorithms work with ranges specified by iterators.
-Input: 1 or 2 Ranges, a start and optionally an end (At least for first range).
-Output: start, but no end.
+- ```cpp #include <algorithm>``` provides filling, finding, transformation
+- ```cpp #include <numeric>``` provides generic numeric functions
+- Algorithms work with ranges specified by iters.
+  Input: 1 or 2 Ranges, (start, optionally end, at least for first range).
+  Output: start, but no end.
 
 == Iterators as Output of Ranges
 
-Streams need a wrapper to be used with algorithms:
-- ```cpp std::ostream``` `->` ```cpp std::ostream_iterator<T>```
-- ```cpp std::istream``` `->` ```cpp std::istream_iterator<T>```
-Default-constructed ```cpp std::istream_iterator<T>``` marks `EOF`
+- Streams need a wrapper to be used with algorithms:
+  - ```cpp std::ostream``` `->` ```cpp std::ostream_iterator<T>```
+  - ```cpp std::istream``` `->` ```cpp std::istream_iterator<T>```
+- Default-constructed ```cpp std::istream_iterator<T>``` marks `EOF`
 #exbox(```cpp
 auto redirect(std::istream & in, std::ostream & out) -> void {
   using in_iter = std::istream_iterator<char>;
@@ -1254,17 +1189,10 @@ auto redirect(std::istream & in, std::ostream & out) -> void {
 }
 ```)
 
-== C++ Functor
-
-A functor is a class that provides a call operator: ```cpp operator()```
-
-== Predicates
-
-A function or a lambda returning bool (or a type convertible to bool).
-
-Unary: ```cpp auto is_odd = [](auto i) -> bool {return i % 2;};```
-
-Binary: ```cpp auto divides = [](auto i, auto j) -> bool {return !(i % j);};```
+/ C++ Functor: A functor is a class that provides a call operator: ```cpp operator()```
+/ Predicates: A function/lambda returning bool/type convertible to bool
+  / Unary: ```cpp auto is_odd = [](auto i) -> bool {return i % 2;};```
+  / Binary: ```cpp auto d = [](auto i, auto j) -> bool {return !(i % j);};```
 
 == Standard Functor Template Classes
 
@@ -1306,6 +1234,8 @@ Binary: ```cpp auto divides = [](auto i, auto j) -> bool {return !(i % j);};```
     ```cpp not_equal_to<>```,
     ```cpp !=```,
   )
+
+#todo[shorten from here on]
 
 Associative containers allow an additional template argument for the comparison
 operation. It must be a functor class giving a binary predicate,
@@ -1353,10 +1283,12 @@ std::merge(begin(r1), end(r1), begin(r2), end(r2), begin(d));
 
 === ```cpp remove```
 
-Does *not* actually remove the elements. #comment[> but $(g^+)^+$]
-
-It moves the "not-removed" elements to the front and returns an iterator to the
+Does *not* actually remove the elements,
+it moves the "not-removed" elements to the front and returns an iterator to the
 end of the "new" range.
+To get rid of the "removed" elements the "erase" member function is
+called: \
+```cpp values.erase(removed, values.end());```
 
 #exbox(```cpp
 auto values = std::vector{54, 13, 17, 95, 2, 57, 12, 9};
@@ -1366,9 +1298,6 @@ auto removed = std::remove_if(begin(values), end(values), is_prime);
 //  ^                  ^       ^
 //  begin(values)      removed end(values)
 ```)
-To get rid of the "removed" elements usually the "erase" member function is
-called: \
-```cpp values.erase(removed, values.end());```
 
 === ```cpp accumulate```
 
@@ -1416,24 +1345,24 @@ Related to a number provided (usually instead of the "last" iterator).
 
 == Heap Algorithms
 
-Heap Algorithms implement a binary heap on a sequenced
-container, so they require random access iterator.
-They guarantee that the top element is the largest (max).
-
-Adding and removing elements have
-performance guarantees:
-- ```cpp make_heap``` $O(3 dot n)$
-- ```cpp pop_heap```  $O(2 dot log(n))$
-- ```cpp push_heap``` $O(log(n))$
-- ```cpp sort_heap``` $O(n dot log(n)$
+#grid(
+  columns: 2,
+  [
+    Heap Algorithms implement a binary heap on a sequenced
+    container, thus requiring random access iterator.
+    They guarantee that the top element is the largest (max).
+  ],
+  [
+    - ```cpp make_heap``` $O(3 dot n)$
+    - ```cpp pop_heap```  $O(2 dot log(n))$
+    - ```cpp push_heap``` $O(log(n))$
+    - ```cpp sort_heap``` $O(n dot log(n)$
+  ],
+)
 
 == Pitfalls
 
-=== Mismatching Iterator Pairs
-
-It is mandatory that the iterators specifying a range need to belong to the same
-range. Advancing the "first" iterator has to reach the "last" iterator eventually
-(without leaving the range). Otherwise, access of the value might result in undefined behavior.
+- Iterators specifying a range need to belong to the same range
 
 === Not reserving enough space
 
@@ -1676,7 +1605,7 @@ Function members are function templates with the class' template parameters.
   ```)
 ]
 
-Aliases, variables, etc. can be templated as well.
+Aliases, vars, etc. can be templated as well.
 ```cpp
 template <typename T>
 using Alias = std::vector<T>;
@@ -1720,11 +1649,11 @@ void accessTsMembers() {
   - Or as inline function templates in the same header file
 - When using language elements depending directly or indirectly on a template
   parameter, you must specify ```cpp typename``` when it is naming a type
-- ```cpp static``` member variables of a template class can be defined in header without
+- ```cpp static``` member vars of a template class can be defined in header without
   violating ODR, even if included in several compilation units
   - Since C++17 they can even be declared inside the class template, this
     *requires* the ```cpp inline``` keyword. #todo[```cpp inline``` makes the
-      variable be in the same memory location for each instantiation of
+      var be in the same memory location for each instantiation of
       ```cpp StaticMember<ConcreteType>```]
     ```cpp
     template <typename T>
@@ -1772,10 +1701,10 @@ struct Gotchas : Parent<T> {
 When the compiler resolves names that don't depend on ```cpp T``` it already tries to
 resolve it, which e.g. resolves to global ```cpp bar```  because ```cpp Parent<T>```
 isn't instantiated yet. Specializations of ```cpp Parent<T>``` might not have the
-```cpp bar ``` member variable unless explicitly added.
+```cpp bar ``` member var unless explicitly added.
 (unqualified, independent)
 
-Resolution gets deferred to template instantiation time if variable
+Resolution gets deferred to template instantiation time if var
 (```cpp this->bar```) depends directly on template type param ```cpp T```
 (qualified, dependent)
 
@@ -1805,7 +1734,7 @@ the same interface if your code or an API contract requires that interface.
   ```,
 )
 
-Keeping pointers in a sack would require all pointed to variables or objects (pointees) to outlive the
+Keeping pointers in a sack would require all pointed to vars or objects (pointees) to outlive the
 sack. This is often hard to achieve and someone must clean up the objects nevertheless.
 
 We can now for example prevent the creation of all pointer specializations
@@ -1836,7 +1765,7 @@ class Sack<char const *> {
 // base class, no polymorphism) or by
 // #todo[W10 S27]
 
-As always, if you implement you own constructor, the default constructor gets
+As always, if you implement you own ctor, the default ctor gets
 lost. To explicitly retain it, use
 ```cpp
 Sack() = default;
@@ -1854,7 +1783,7 @@ template <typename Iter>
 Sack(Iter begin, Iter end) : theSack(begin, end) { }
 ```
 Because there is no direct relation from ```cpp Iter``` to ```cpp T```
-(constructor parameters to template parameter).
+(ctor parameters to template parameter).
 One has to use user provided deduction guides (also applies to initializer lists):
 ```cpp
 template <typename I>
@@ -1865,7 +1794,7 @@ Alternatively, you can to explicitly provide the ```cpp <T>``` type parameter.
 Sack<int> aSack{begin(values), end(values)};
 ```
 Remember to use parentheses to avoid calling the ```cpp initializer_list```
-constructor if you do have one implemented.
+ctor if you do have one implemented.
 ```cpp
 Sack<int> aSack(begin(values), end(values));
 ```
@@ -1879,7 +1808,7 @@ Can be explicitly implemented through
 ```cpp
 Sack(size_type n, T const & value) : theSack(n, value) { }
 ```
-(Or by adding the iterator constructor without deduction guides, which is a
+(Or by adding the iterator ctor without deduction guides, which is a
 hacky nasty hacky hack)
 
 ==== Initializer list
@@ -1965,7 +1894,7 @@ TemplateName(ConstructorParameters) -> TemplateID;
 ```
 
 Class template arguments can usually be determined by the compiler but as seen
-in our iterator constructor example it is not always possible and requires
+in our iterator ctor example it is not always possible and requires
 deduction guides:
 
 ```cpp
@@ -1976,7 +1905,7 @@ Sack(I begin, I end) -> Sack<typename std::iterator_traits<I>::value_type>;
 Here ```cpp std::iterator_traits<I>::value_type``` returns ```cpp value_type``` for
 iterators and ```cpp T``` for pointers ```cpp T*```.
 
-Now the default n values constructor has to be explicitly created as well,
+Now the default n values ctor has to be explicitly created as well,
 because there is no ```cpp std::iterator_traits<size_type>``` and
 the ```cpp Iter``` hack doesn't let ```cpp size_type``` fall through
 anymore, as shown in @muldefv.
@@ -2009,7 +1938,7 @@ Purpose:
 - Compile-time predicates and properties of types
 - Usually applied in template meta programming
 - Before C++14 it was necessary to create a class template with a static member
-  variable. Now less code is required for the same effect
+  var. Now less code is required for the same effect
 
 = Dynamic Heap Memory Management
 
@@ -2028,7 +1957,7 @@ Purpose:
 #include <memory>
 ```
 With these smart pointers you don't have to call ```cpp delete ptr;``` yourself.
-Still: Always prefer storing a value locally as value-type variable (stack-based
+Still: Always prefer storing a value locally as value-type var (stack-based
 or member).
 
 - ```cpp std::unique_ptr<T>``` obtained with factory function ```cpp std::make_unique<T>()```
@@ -2058,9 +1987,9 @@ as template argument, which implies no space overhead.
 
 ==== Guidelines
 
-/ As member variable: To keep a polymorphic reference instantiated by the class
+/ As member var: To keep a polymorphic reference instantiated by the class
   or passed in as ```cpp std::unique_ptr``` and transferring ownership
-/ As local variable: To implement RAII. Can provide custom deleter function as
+/ As local var: To implement RAII. Can provide custom deleter function as
   second template argument to type that is called on destruction
 
 ```cpp
@@ -2076,7 +2005,7 @@ std::unique_ptr<T> const p{new T{}}; // local
 It can be copied and passed around and
 the last one ceasing to exist deletes the object.
 
-```cpp std::make_shared<T>``` allows all ```cpp T```'s public constructor's
+```cpp std::make_shared<T>``` allows all ```cpp T```'s public ctor's
 parameters to be used.
 
 Use it if you really need heap-allocated objects, because you create your own
@@ -2307,7 +2236,7 @@ struct Date : boost::equality_comparable<Date> { /* ... */ };
 ```
 Adapting concrete classes
 - No additional own data members
-- Convenient for inheriting member functions and constructors
+- Convenient for inheriting member functions and ctors
 ```cpp
 template<typename T, typename Compare>
 struct IndexableSet : std::set<T, Compare> { /* ... */ };
@@ -2559,8 +2488,8 @@ uses inheritance with dynamic polymorphism: iostreams.
 
 === Problem with Inheritance and Pass-by-Value
 
-Assigning or passing by value a derived class value to a base class variable/parameter incurs
-object slicing $=>$ only base class member variables are transferred.
+Assigning or passing by value a derived class value to a base class var/parameter incurs
+object slicing $=>$ only base class member vars are transferred.
 
 ```cpp
 struct Base {
@@ -2753,9 +2682,9 @@ Which would disallow the following:
 == Aggregate types
 
 - Can have other types as public base classes
-- Can have member variables and functions
+- Can have member vars and functions
 - *Must not* have virtual member functions
-- *Must not* have user-declared or inherited constructors
+- *Must not* have user-declared or inherited ctors
 - *Must not* have protected or private direct non-static data members
 - No invariant that must be established
 
@@ -2765,11 +2694,11 @@ Which would disallow the following:
 int default_initialized;
 ```
 
-- Static variables are zero initialized first, then their type's default constructor is called.
+- Static vars are zero initialized first, then their type's default ctor is called.
 - Errors if the type cannot be default constructed.
-- Non static integral/floating point variables are uninitialized
-- Class type vars are constructed using default constructor
-- Member variables not in a ctor-init-list follow the same rules
+- Non static integral/floating point vars are uninitialized
+- Class type vars are constructed using default ctor
+- Member vars not in a ctor-init-list follow the same rules
 - Arrays initialize all their elements accordingly
 - Reading an uninitialized value incurs undefined behavior
 - Does not work for references, they must refer to valid value
@@ -2781,7 +2710,7 @@ int default_initialized;
 int value_initialized{};
 ```
 
-With empty ( ) or { }, invokes default constructor for class types
+With empty ( ) or { }, invokes default ctor for class types
 
 === Direct initialization
 
@@ -2816,7 +2745,7 @@ Initialization using ```cpp =```
 
 - If the object has class type and RHS has the same type
   - If RHS is a temporary, the object is constructed "in-place"
-  - Otherwise, the copy constructor is invoked
+  - Otherwise, the copy ctor is invoked
 - Otherwise, a suitable conversion sequence is searched for
 
 Also applies to return statements and throw/catch.
@@ -2828,7 +2757,7 @@ Uses non-empty { }
 / Copy List Initialization: ```cpp std::string copy = {"CPl"}; ```
 
 + Select suitable ctor taking ```cpp initializer_list``` if exists
-+ Otherwise, a suitable constructor is searched
++ Otherwise, a suitable ctor is searched
 
 === Aggregate initialization
 

@@ -20,16 +20,13 @@
 
 == Quantum cryptography
 
-- A big enough quantum computer could #tr[break *asymmetric*] schemes but
-  #tg[not break *symmetric*] schemes.
+- Quantum PC could #tr[break *asymmetric*] but
+  #tg[not *symmetric*]
 - QKD's security is based on physical properties of quantum systems instead of
   math problems.
-
-/ Quantum Cryptography: Using quantum effects to do cryptography, All parties
-  have access to quantum systems. Example: Quantum Key Exchange BB84
-/ Post-Quantum Cryptography: Cryptography secure even if quantum computers
-  exist, the adversary has access to a quantum computer, honest parties are
-  (often) classic. Example: ML-KEM
+/ Quantum Cryptography: Using quantum effects to do cryptography. Example: Quantum Key Exchange BB84
+/ Post-Quantum Cryptography: Secure cryptography even if quantum computers
+  exist. Example: ML-KEM
 / No cloning theorem: No photons duplication, prevents MitM
 / Simplified protocol: For $1..k$:
   + Alice selects random bit $b$
@@ -37,8 +34,8 @@
   + Bob measures photon with random base (+ or x)
   Bob and Alice exchange information on used bases over authentic channel.
   They know which photons Bob measured correctly.
-  They have a common bit-string. Errors imply listeners.
-  Without Eavesdropping Theoretical error rate is 0%, otherwise 25%
+  They have a common bit-string.
+  Without eavesdropping error rate $approx$ 0%, otherwise $approx$ 25%
 
 #todo[diagrams?]
 
@@ -89,12 +86,14 @@ Confidentiality and/or authenticity & integrity of IP packets.
 
 #[
   #set par(justify: false)
+  #set text(.75em)
   === Handling of outbound packets
 
   #let (start, end, decide, desc, next, yes, no) = fletcher-state-diag-elems(
-    height: 4em,
-    width: 6em,
+    height: 3em,
+    width: 9em,
   )
+  #let decide = (p, d) => decide(p, box(width: 6em, d), width: 7em)
   #align(center, diagram(
     spacing: (4em, 3em),
     start((0, 0), [Outbound IP packet]),
@@ -135,7 +134,7 @@ Confidentiality and/or authenticity & integrity of IP packets.
     end((1, 0), [Discard packet]),
     desc((2, 1), [Process (AH/ESP)]),
     next(),
-    end((2, 0), [Deliver packet layer up]),
+    end((2, 0), [Send packet one layer up]),
   ))
 ]
 
@@ -180,6 +179,8 @@ AH is incompatible as IP addr. are authenticated.
 #let sbx = box.with(stroke: .5pt + colors.fg, inset: .25em)
 #let csbx = sbx.with(fill: colors-l.comment)
 #let psbx = sbx.with(fill: colors-l.purple)
+#let gsbx = sbx.with(fill: colors-l.green)
+#let dsbx = sbx.with(fill: colors-l.darkblue)
 
 / UDP-Encapsulation of IPsec ESP Packets:
   UDP-Header between IP-Header and ESP-Header.
@@ -418,7 +419,7 @@ The actual EAP identity exchange and authentication is occurring between
 
 == Extensible Authentication Protocol (EAP)
 
-EAP Provides a protocol to encapsulate different authentication methods.
+EAP provides protocol to encapsulate different auth methods
 
 === Native mode
 
@@ -469,29 +470,26 @@ authentication.
 
 == Secure Device Identity (DevID) - IEEE 802.1AR-2018
 
-/ DevID: Secure Device Identifier
-/ IDevID: Initial Device Identifier. Created in manufacturing, unmodifiable
-/ LDevID: Local Device Identifier. One or more created by network admin
-/ DevID Module: Hardware module storing DevID secrets, credentials and
-  the entire credential chain up to root cert. Contains a strong
-  RNG, implements asymmetric algorithms (2048 bit RSA and/or 256 bit ECDSA)
-  as well as a SHA-256 Hash Function.
-
 A DevID is cryptographically bound to a device and supports authentication of
 the device's identity. An IDevID provided by the supplier of a device can be
-supplemented by LDevIDs facilitating enrollment (provisioning of authentication
-and authorization credentials) by local network administrators.
+supplemented by LDevIDs facilitating enrollment by local network administrators.
+/ DevID: Secure Device Identifier
+/ IDevID: Initial DevId. Created in manufacturing, unmodifiable
+/ LDevID: Local DevId. One or more created by network admin
+/ DevID Module: Hardware module storing DevID secrets, credentials and
+  credential chain up to root cert. Contains a strong
+  RNG, implements asymmetric algorithms (2048 bit RSA and/or 256 bit ECDSA)
+  and SHA-256 Hash Function.
 
 === Use of DevIDs
 
 / EAP-TLS Authentication: Device auth can be based on its DevID cert.
 / Consumer Devices: Similar but more secure than access control based on a MAC
-  address list which can easily be spoofed. A switch, router or access point can
+  address list (can be spoofed). A switch, router or access point can
   allow access based on a registered commonName (CN), serialNumber (SN) or a
   subjectAltName contained in the DevID certificate.
-/ Enterprise Devices:
-  Similar to the consumer device use case but the DevID is usually registered
-  with a central AAA server (white-listing).
+/ Enterprise Devices: Similar to consumer device use case but DevID is usually registered
+  with central AAA server
 / DevID Module based on TPM:
   TPMs have unique non-erasable Endorsement Key (EK) to which DevID secrets
   and credentials can be bound
@@ -502,10 +500,9 @@ Network security standard, operates at the medium access control layer,
 defines connectionless data confidentiality and integrity for media access
 independent protocols.
 
-/ CA: Connectivity Association, "in group" that is allowed to read
-  messages
+/ CA: Connectivity Association, "in group" allowed to read msgs
 / SecY: MAC Security Entity
-/ CAK: CA Key, shared between the MAC Security Entities in a CA
+/ CAK: CA Key, shared between MAC Security Entities in a CA
 / SC: Secure Channel, from one party to all the others. $n$ entities=$n$
   channels
 / SA: Secure Association, like in IPSec IKE
@@ -517,21 +514,34 @@ rekeying).
 
 === SC and SA Identifiers
 
-/ SAI: Secure Association Identifier (System identifier + Port identifier)
-/ SCI: Secure Channel Identifier (SAI + Association number)
+$
+  underbrace(overbrace(#sbx[System Identifier]#sbx[Port Identifier], "SAI")#sbx[Association Number], "SCI")
+$
+
+Association Number (2bit) allows overlapping rekeying of the Secure
+Association during which two different SAKs co-exist.
+/ SAI: Secure Association Identifier
+/ SCI: Secure Channel Identifier
 / System Identifier: MAC address of sender
 / Port Identifier: Allows for multiple channels
 
-The Association Number (2 bits) allows the overlapping rekeying of the Secure
-Association during which two different SAKs co-exist.
 
-#todo[summary S34..36]
+=== Frame Format
+
+$
+  overbrace(#dsbx[DA]#dsbx[SA], "MAC Addr")overbrace(#dsbx[SecTag]#gsbx[Secure Data]#dsbx[ICV], "MPDU")#sbx[FCS]
+$
+/ MSDU: MAC Service Data Unit
+/ MPDU: MACsec Protocol Data Unit
+/ ICV: Integrity Check Value
+
+#todo[summary S37..41]
 
 = Firewalls
 
-A Firewall is a host that mediates access to a network. Characteristics:
-+ All traffic from inside to outside, and vice versa, must pass through it
-+ Only authorized traffic, defined by local security policy, is allowed
+A Firewall is a host that mediates access to a network:
++ All traffic, inside $<->$ outside, must pass through it
++ Allows only authorized traffic defined by security policy
 + The firewall itself is immune to penetration #comment[\*rawr\*]
 Techniques used to control authorized access:
 / Service control (original use): e.g. https
@@ -539,15 +549,13 @@ Techniques used to control authorized access:
 / User control: e.g. rdp only in corporate net for internal users
 / Behaviour control: e.g. SPAM filtered out of email protocols
 Types of setups:
-/ Bastion host: Critical hardened server in the network that serves as a
-  platform for application level or circuit level gateways
-/ Single Bastion Inline: Single firewall device between internal and external
-  router, typically with stateful filters/application proxies implemented
-/ Single Bastion T: Has an additional network interface where externally
-  visible servers are placed (DMZ)
-/ Double Bastion Inline: DMZ sandwiched between bastion firewalls
-/ Firewall-on-a-Stick: One interface with VLAN trunk.
-/ Personal Firewall / Host-Resident Firewall: Firewall is on the machine
+/ Bastion host: Critical hardened server, for application/circuit level gateways
+/ Single Bastion Inline: Firewall between internal and external
+  router, stateful filters/application proxies
+/ Single Bastion T: Has additional network interface (DMZ)
+/ Double Bastion Inline: DMZ between 2 bastion firewalls
+/ Firewall-on-a-Stick: One interface with VLAN trunk
+/ Personal FW / Host-Resident FW: Firewall is on machine
 #todo[summary S37 diagrams]
 Types of firewalls:
 #table(
@@ -573,7 +581,248 @@ Types of firewalls:
   ],
 )
 
-#todo[summary S37..47]
+#table(
+  columns: 3,
+  [Name], [Description], [Countermeasure],
+  emph[IP address\ spoofing],
+  [Spoof internal source IP address when transmitting from outside],
+  [Discard if the packet arrives on an external interface],
+
+  emph[Source\ routing\ attacks],
+  [Specify route for packet to take across internet to bypass security measures],
+  [Discard all packets that use this option],
+
+  emph[Tiny\ fragment\ attacks],
+  [Use IP fragmentation option to create extremely small
+    fragments and split TCP header],
+  [Enforce that first fragment must contain predefined minimum amount of TCP header],
+)
+
+First match wins. Add default drop all rule in last place.
+/ ICMPv6 is essential: Neighbor discovery, router adverts
+/ Stateful Inspection FW: Check that packets have right order
+/ Application Level GW: Relay of application-level
+  traffic. More "secure" than packet filter, but has overhead.
+  Does not permit an end-to-end TCP connection.
+/ Circuit Level Gateway:
+  Specialized function performed by application-level
+  GW for some applications.
+  Relays segments without examining contents. The
+  security function determines which connections are allowed.
+  For setups in which sysadmin trusts internal
+  users.
+/ Next Generation Firewall: In-depth inspection at protocol, port, and
+  application levels.
+/ Web Application Firewall (WAF):
+  Inspects HTTP requests and responses, decides on Signatures, anomaly scoring,
+  allow-lists of valid input, rate limiting.
+
+#{
+  set par(justify: false)
+  table(
+    columns: (1.75fr, 1fr, 1fr, 1fr, 1fr),
+    [], [L3 IP header], [L4 TCP Header], [TLS record], [L7 Enc. data],
+    [Packet filter],
+    table.cell(colspan: 2)[addresses, ports, protocol (per packet)],
+    table.cell(colspan: 2, fill: colors.comment)[],
+    [Stateful inspection],
+    table.cell(colspan: 2)[\+ flags, sequence nr. $->$ state],
+    table.cell(colspan: 2, fill: colors.comment)[],
+    [Circuit-level gateway],
+    table.cell(colspan: 2)[session set-up, payload unchecked],
+    table.cell(colspan: 2, fill: colors.comment)[],
+    [NGFW, no TLS inspection],
+    table.cell(colspan: 3)[\+ TLS metadata: SNI, certificate, fingerprint],
+    table.cell(fill: colors.comment)[],
+    [NGFW+TLS insp, app proxy, WAF],
+    table.cell(colspan: 4)[decrypts $->$ sees the data (e.g. SQL injection)],
+  )
+}
+
+= Intrusion Detection
+
+#align(
+  center,
+)[#sbx[*Agent* log]$->$#sbx[*Director* analyze]$->$#sbx[*Notifier* take action]]
+
+#let TP = math.op("TP")
+#let TN = math.op("TN")
+#let FP = math.op("FP")
+#let FN = math.op("FN")
+/ Sensor: Component that monitors system or network activity
+/ Event: Generated by sensor on noteworthy activity detection
+/ Alert: Raised when event requires intervention
+/ Database & correlation engine: Central host that collects events from sensors, correlates them and generates alerts
+/ Management console: Used by admin for config, reports etc.
+/ Accuracy: Share of all events classified correctly\ $(TP + TN) / (TP + TN + FP
+  + FN)$
+/ Detection rate: Share of real attacks that are reported\
+  $TP / (TP + FN)$
+/ False alarm rate: Share of normal events reported as attacks\
+  $FP / (FP + TN)$
+
+== Intruders
+
+/ Masquerader: Not authorized, exploits legit user's account
+/ Misfeasor: Legit user access resources without authorization
+/ Clandestine user: Seizes supervisory control to evade auditing and access
+  controls or to suppress audit collection
+
+== Principles
+
+/ Denning's general model:
+  Exploiting vulnerabilities requires abnormal use of commands or
+  instructions. \
+  Deviation from usual actions #h(1fr) $->$ anomaly detection \
+  Actions leading to break-ins #h(1fr) $->$ misuse detection  \
+  Actions inconsistent with spec of privileged programs #h(1fr) $->$
+  specification-based detection
+
+== Intrusion Detection System (IDS)
+
+=== Why we need an IDS
+
+A firewall cannot see:
+- Allowed traffic that passes without inspection
+- Users importing malware
+- Attacks that never cross the firewall
+IDS continuously monitor network and system activity to detect malware and intrusion
+attempts.
+
+=== Host-based IDS (HIDS) vs. Network IDS (NIDS)
+
+#table(
+  columns: (auto, 1fr, 1fr),
+  [], [Host-based IDS], [Network IDS],
+  tg[Pros],
+  [
+    - Effects of an attack are clearly visible (e.g. file modifications)
+    - No problems with encrypted network data
+    - Few false positives thanks to context (OS, apps)
+  ],
+  [
+    - Broad view of all activity in the segment
+    - No additional load on monitored systems
+    - Sensors well protected (passive, no IP address needed)
+  ],
+
+  tr[Cons],
+  [
+    - Limited view on one host
+    - Additional load on the monitored system
+    - Cannot easily be hidden - attackable
+    - Sensor untrustworthy after a successful attack
+  ],
+  [
+    - Problems with encrypted traffic
+    - Result of an attack attempt hard to see
+    - Additional hardware required
+    - Large traffic volumes (10/100 Gbit/s links)
+    - Hard to see all traffic in switched networks
+  ],
+)
+
+/ Hybrid IDS: Combining host-based and network sensors
+
+== IDS Models
+
+#{
+  set par(justify: false)
+  table(
+    columns: 5,
+    [Model], [Knows], [Detects], [Strength], [Limitation],
+    emph[Anomaly],
+    [normal behavior],
+    [deviations from normal],
+    [unknown attacks],
+    [false positives],
+
+    emph[Misuse],
+    [known attacks],
+    [signature matches],
+    [few false positives],
+    [unknown attacks],
+
+    emph[Specifi-\ cation-\ based],
+    [correct behavior of programs],
+    [violations of the specification],
+    [unknown attacks on these apps],
+    [specification is needed per program],
+  )
+}
+
+=== Anomaly Detection
+
+Analyzes characteristics of system, compares
+with expected
+
+/ Threshold Metrics: Anomalous if Nr. of events outside range
+/ Statistical methods: Anomalous if mean/stddev outside expected interval.
+  Adaptable over time $->$ aging
+/ Protocol Anomaly: Protocols are small and standardized $->$ few false positives and negatives
+/ System Call Tracing: Observe normal run, tracing the process, Build the database, Compare a later trace
+/ Supervised learning: Starts with classified data
+/ Unsupervised learning: No pre-classified data -- learns on real data.
+  Assumes that anomalous data is a small part of it
+/ Signature-Based Detection: Signature Database (Rule sets) $->$ Match.
+  Challenges: too specific, too generic, Hard to evade: Encoding, fragmentation
+
+== IDS Responses
+
+- Do nothing (only reasonable if IDS is used for forensics)
+- Manual intervention (slow)
+- Automated intervention: Close conn, adapt firewall rules
+- Prevent bad traffic from reaching systems: IPS
+
+=== Reactive responses
+
+/ Too late: Some packets always get through before response takes effect
+/ One packet: Single-packet attacks always get through
+/ Repeatable: Same attack can be repeated
+/ DoS abuse: Blocking with firewall rules can be abused
+
+=== Intrusion Prevention System (IPS)
+
+An IPS is an IDS with active interception capabilities
+- If sensor generates an event, traffic is blocked temporarily
+- If no alert is generated, traffic is forwarded
+- If event results in alert, traffic is blocked, logged, discarded
+
+=== Considerations
+
+#procontra[
+  - If operated correctly, no attack traffic reaches the target: suspicious packets are held and forwarded only if no alert is raised
+  - Protects against single-packet attacks
+][
+  - Packets can only be held very briefly, so legitimate communication is not noticeably delayed
+  - Resource-intensive: analysis in near-real time
+  - Limited correlation with other events and sensors
+  - False positives lock out legitimate users (an IDS only registers them)
+]
+
+An IPS checks every packet -- it must be fast and precise
+
+== IDS Evasion
+
+Idea: Make sure IDS sees data differently than target system
+/ Fragmentation: Split attack across IP fragments or packets
+/ Reordering: Send packets or fragments out of sequence
+/ Encoding: Represent the payload in unexpected encoding
+/ Chaff: Insert junk data that target ignores but IDS analyzes
+
+=== Fragmentation
+
+/ Simple fragmentation: IDS sees only harmless pieces
+/ Out of sequence: Fragments arrive in any order
+/ Overlapping fragments: May resolve overlaps differently
+/ Countering: Reassemble packets or analyze whole session
+
+=== Encoding
+
+There are thousands of combinations, hard to pattern match
+/ Countermeasure: normalize first
+
+#todo[summary S51..53]
 
 = IoT Security
 
@@ -588,21 +837,21 @@ Types of firewalls:
 
 == What is an IoT System
 
-/ Sensor: Electrical component that detects events/changes in environment
-/ Actuator: Responsible for moving or controlling a mechanism/system
-/ Software: Compiled instructions that control the sensors and actuators
+/ Sensor: Detects environment events/changes
+/ Actuator: Moves or controls a mechanism/system
+/ Software: Controls the sensors and actuators
 / Network: Channel through which the devices communicate
 
 === Layered Architecture
 
-$ "Cloud" <-> "Gateway" <-> "Devices" $
+$ #sbx[Cloud] <-> #sbx[Gateway] <-> #sbx[Devices] $
 / Scale: There are many times more devices than clients -- servers cannot handle that many connections
 / Energy: Talking to the cloud directly would "kill" battery-powered devices.
 / Reach: Long-haul communication is costly
 / Security: TLS is required, not all devices have full cryptographic support
 Gateway structures the traffic -- and becomes a high-value target itself.
 
-#todo[summary S54..]
+#todo[summary S54..56]
 
 == Threat Analysis
 
@@ -622,10 +871,9 @@ Gateway structures the traffic -- and becomes a high-value target itself.
 
 === Threat Modeling
 
-Analysis of system's vulns from the POV of an attacker
-
-*Identify* the risks $->$ *Quantify* likelihood and potential severity $->$
-*Prioritize* mitigation and prevention
+- Analysis of system's vulns from the POV of an attacker
+- *Identify* the risks $->$ *Quantify* likelihood and potential severity $->$
+  *Prioritize* mitigation and prevention
 
 == Security Architecture
 
@@ -676,8 +924,21 @@ Adversary knows all senders and all receivers, but cannot link a sent
 message with a received message.
 
 / High-Latency Anonymizers: Cascade of mixes, Large message re-sorting buffers
+/ Low-Latency: No re-sorting buffers, allows interactive services e.g. SSH,
+  vulnerable to global observer, anonymity drops during low traffic volume
+/ Mixnet: Sequence of mixers. Even if some are exploited, one good mix
+  guarantees anonymity
+
+Chaum originally proposed textbook RSA
+- Problem: Textbook RSA is deterministic (for a given public key).
+  Same message → same ciphertext
+- Solution: Add random string to encryption
+
+Encryption of message $M$ under public key of $B$: ${M}_("pk"(B))$ \
+Randomness for indistinguishability: ${r_0, M}_("pk"(B))$ \
 
 #todo[summary S76..]
+
 
 == Tor
 
@@ -689,6 +950,8 @@ message with a received message.
 - Rendezvous points allow for hidden (onion) services
 
 === 1st vs 2nd Generation
+
+#todo[diagrams]
 
 #table(
   columns: 3,
@@ -731,37 +994,43 @@ message with a received message.
 
 #{
   let node = node.with(width: 6em, height: 3em, inset: 0pt, stroke: none)
-  align(center, diagram(
-    spacing: (0pt, 1em),
-    node((1, 0), width: 4em, cbx(colors.darkblue, cbx(colors.orange, cbx(
-      colors.purple,
-    )))),
-    node((3, 0), width: 4em, cbx(colors.orange, cbx(colors.purple))),
-    node((5, 0), width: 4em, cbx(colors.purple)),
-    node((7, 0), width: 4em, cbx(white.transparentize(100%))),
-    node((0, 1), fill: colors-l.black, [*You*\ Tor Browser]),
-    edge("-|>"),
-    node((2, 1), fill: colors-l.darkblue, [*Guard*\ removes $K_1$]),
-    edge("-|>"),
-    node((4, 1), fill: colors-l.orange, [*Middle*\ removes $K_2$]),
-    edge("-|>"),
-    node((6, 1), fill: colors-l.purple, [*Exit*\ removes $K_3$]),
-    edge("-|>"),
-    node((8, 1), fill: colors-l.comment, [*Website*]),
-  ))
+  {
+    set text(.75em)
+    align(center, diagram(
+      spacing: (1.5em, .25em),
+      node((0.5, 0), width: 4em, height: 2em, cbx(colors.darkblue, cbx(
+        colors.orange,
+        cbx(colors.purple),
+      ))),
+      node((1.5, 0), width: 4em, height: 2em, cbx(colors.orange, cbx(
+        colors.purple,
+      ))),
+      node((2.5, 0), width: 4em, height: 2em, cbx(colors.purple)),
+      node((3.5, 0), width: 4em, height: 2em, cbx(white.transparentize(100%))),
+      node((0, 1), fill: colors-l.black, [*You*\ Tor Browser]),
+      edge("-|>"),
+      node((1, 1), fill: colors-l.darkblue, [*Guard*\ removes $K_1$]),
+      edge("-|>"),
+      node((2, 1), fill: colors-l.orange, [*Middle*\ removes $K_2$]),
+      edge("-|>"),
+      node((3, 1), fill: colors-l.purple, [*Exit*\ removes $K_3$]),
+      edge("-|>"),
+      node((4, 1), fill: colors-l.comment, [*Website*]),
+    ))
+  }
   grid(
     columns: range(5).map(_ => 1fr),
     gutter: 0pt,
     [
       *Your ISP*
-      - #tr[you use Tor]
-      - #tr[your guard]
-      - #tg[what you do]
+      - #tr[u use Tor]
+      - #tr[ur guard]
+      - #tg[what u do]
     ],
     [
       *Guard*
-      - #tr[your IP address]
-      - #tg[destination]
+      - #tr[your IP]
+      - #tg[dest]
       - #tg[content]
     ],
     [
@@ -769,23 +1038,66 @@ message with a received message.
       - #tr[guard]
       - #tr[exit]
       - #tg[you]
-      - #tg[destination]
+      - #tg[dest]
     ],
     [
       *Exit*
-      - #tr[destination]
-      - #tr[content (if no TLS)]
-      - #tg[your IP addresss]
+      - #tr[dest]
+      - #tr[content]
+      - #tg[IP]
     ],
     [
       *Website*
-      - #tr[exit's IP address]
-      - #tg[your IP (unless browser leaks it)]
+      - #tr[exit's IP]
+      - #tg[IP (unless browser leaks it)]
     ],
   )
 }
 
 #tr[red] = is known to, #tg[green] = hidden
+
+=== Tor Management
+
+/ Shared circuits: Many applications can share one circuit. Multiple TCP streams over one anonymous connection
+/ Volunteer relays: A Tor relay does not need root privileges
+/ Directory servers: Maintain lists of active onion routers, locations, current
+  public keys, etc. Control how new routers join the network. Their keys ship with the Tor code
+
+Sybil attack: An attacker creates a large number of routers – directory servers control who may join.
+
+=== Identifiable Browser metadata
+
+Even behind a new exit IP, three things can still identify you:
+/ Cookies and cache: Survive a new circuit – a new exit IP does not help
+/ Browser fingerprint: Fonts, screen size, time zone, canvas
+/ JavaScript: Reads most fingerprint attributes for the website
+
+Tor Browser: make every user look alike
+- Same config for all users; letterboxing rounds window size
+- Security level “Safest” disables JavaScript
+- “New Identity” clears cookies+cache, builds new circuits
+
+= Messaging
+
+#table(
+  columns: (auto, 1fr),
+  [Challenges], [Desired properties],
+  [
+    - Offline parties (Async messaging)
+    - Group chats
+    - Usability
+  ],
+  [
+    - Secure Channel
+    - Perfect Forward Secrecy
+    - Post-compromise security
+    - Maybe: Plausible deniability
+  ],
+)
+
+== Messaging Layer Security (MLS) Protocol
+
+#todo[]
 
 #pagebreak()
 

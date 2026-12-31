@@ -2835,7 +2835,7 @@ collisions $->$ stick to standard types, like ```cpp std::string``` for keys.
 ```cpp
 #include <unordered_map>
 
-std::unordered_set<std::string, int> words{
+std::unordered_map<std::string, int> words{
   {"theanswer", 42}, {"h4x0r", 1337}, {"nice", 69}
 };
 ```
