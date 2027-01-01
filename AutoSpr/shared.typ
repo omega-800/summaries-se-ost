@@ -2109,7 +2109,7 @@
       ),
     ),
   ),
-  tmpex: s => {
+  tmpex: (s, c: false) => {
     let bpb = box.with(
       outset: 1pt,
       width: 50%,
@@ -2126,21 +2126,24 @@
             #if not e {
               if not f {
                 place(
-                  dx: -1em,
+                  dx: if c { -.875em } else { -1em },
+                  // dx: -1em,
                   dy: 1em,
                   rotate(80deg, rect(
                     width: 1em,
-                    height: 4em,
+                    height: if c { 3.5em } else { 4em },
                     fill: pf,
                   )),
                 )
               } else {
                 place(
-                  dx: -4em,
+                  dx: if c { -3.125em } else { -4em },
                   dy: 1em,
+                  // dx: -4em,
+                  // dy: 1em,
                   rotate(-80deg, rect(
                     width: 1em,
-                    height: 4em,
+                    height: if c { 3.5em } else { 4em },
                     fill: pf,
                   )),
                 )

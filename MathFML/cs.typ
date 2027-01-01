@@ -5,6 +5,10 @@
 
 #let diags = mathfml-diagrams(100%, 2cm)
 
+// reset
+#show math.equation.where(block: true): set par(leading: .65em)
+#show math.equation.where(block: true): set block(above: auto, below: auto)
+
 #let node = node.with(stroke: none)
 #let edge = edge.with(label-side: left)
 

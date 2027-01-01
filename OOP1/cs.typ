@@ -3,7 +3,7 @@
 
 #show: cheatsheet.with(..info)
 
-= Final (Attributes/Parameters) \
+= Final (Attributes/Parameters)
 #table(
   columns: (1fr, 1fr, 1fr),
   table-header([Variable], [Method], [Class]), [Constant], [No overriding],
@@ -70,7 +70,7 @@ public List<String> method(
   return fn.apply(5, "FooBar");
 }
 ```
-== Implicit casting \
+== Implicit casting
 No information loss `int->float`, to larger type `int->long` \
 Sub`->`Super is implicit, Super`->`Sub ClassCastException \
 ```java
@@ -85,7 +85,7 @@ Float.parseFloat("2.0");
 - Otherwise, if either is float, the other is converted to float
 - Otherwise, if either is long, the other is converted to long
 - Otherwise, both operands are converted to type int
-#colbreak()
+
 = Variable args
 ```java
 static int sum(int... numbers) {
@@ -95,6 +95,7 @@ static int sum(int... numbers) {
   return sum;
 }
 ```
+#colbreak()
 = Misc
 ```java
 int[] intarr = new int[] {1, 2, 3, 4, 5};
@@ -160,7 +161,6 @@ System.out.println(a + b == ab);          // false
 final String d = "D", e = "E", de = "DE";
 System.out.println(d + e == de);          // true
 ```
-#colbreak()
 = Visibility
 #table(
   columns: (auto, 1fr),
@@ -169,7 +169,8 @@ System.out.println(d + e == de);          // true
   [only self], [(none)],
   [all classes in same package],
 )
-== Packages \
+#colbreak()
+== Packages
 p1.sub won't be automatically imported in p1. \
 Package name collisions: first gets imported. \
 #let pkg = c => box(
@@ -264,7 +265,6 @@ public enum Level {
   HIGH
 }
 ```
-#colbreak()
 = Switch
 ```java
 switch (x) {
@@ -279,9 +279,11 @@ int y = switch (x) {
   default -> 2;
 }
 ```
-= Shadowing \
-Variables with same names in same scope \
-= Hiding \
+= Shadowing
+Variables with same names in same scope
+
+#colbreak()
+= Hiding
 Variables with same names in different classes \
 Gets statically chosen by compiler \
 ```java
@@ -293,7 +295,7 @@ ParentInterface1.super.defaultMethod();
 // ^ executes defaultMethod on ParentInterface1
 ParentInterface2.super.defaultMethod();
 ```
-= Overloading \
+= Overloading
 Methods with same names but different parameters \
 Gets statically chosen by compiler \
 ```java
@@ -349,8 +351,7 @@ public class Car extends Vehicle {
   public void accelerate (int acc) { }
 }
 ```
-#colbreak()
-= Interfaces \
+= Interfaces
 Cannot have Attributes \
 ```java
 interface RoadV {
@@ -373,6 +374,7 @@ interface WaterV { int getModel(); }
 // Error, because of different return types
 class AmphibianMobile implements RoadV, WaterV { }
 ```
+#colbreak()
 == Interfaces default methods
 ```java
 interface Vehicle {
@@ -390,7 +392,7 @@ var v = new RoadV() {
     }
 }
 ```
-= Inheritance \
+= Inheritance
 ```java
 public class Vehicle {
    private int speed;
@@ -411,7 +413,7 @@ Object o  = new Car(); // Points to Car
 // ^static      ^dynamic
 Car c = (Car) new Vehicle(); // ClassCastException
 ```
-== More Inheritance \
+== More Inheritance
 ```java
 public class Qwer {
   public void print() {
@@ -433,5 +435,11 @@ x.print();            // 2
 ```
 *Static Type*: According to var declaration at compiletime \
 *Dynamic Type*: Type of the instance at runtime \
+
+#box(
+  fill: colors-l.darkblue,
+  inset: .5em,
+)[After 2 years I have finally mastered the art of cheatsheet
+  text compression. Use the space below to doodle during the exam]
 #colbreak()
 #shared.oopsndpage

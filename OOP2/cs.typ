@@ -115,9 +115,7 @@ T heh = (T) "asdf";       // no typechecking
 var s = Stack<int>();     // no primitive types
 private static T x;       // static no workey
 Node<Number> s = new Node<Integer>; // error
-```
-#colbreak()
-```java
+
 class IThrowAnErrorBecauseWhyNot {
   void m(List<String> list) { }
   void m(List<Integer> list) { }
@@ -220,7 +218,6 @@ static <T> void move(Stack<T>, from, Stack<T> to) {
   while(!from.isEmpty()) to.push(from.pop());
 }
 ```
-#colbreak()
 #exbox[
   ```java
   var rectS = new Stack<Rectangle>();
@@ -237,6 +234,7 @@ static <T> void move(Stack<T>, from, Stack<T> to) {
   objA[0] = Integer.valueOf(2);         // runtime err
   ```
 ]
+#colbreak()
 #exbox(title: "Even more")[
   ```java
   ArrayList<String> sA = new ArrayList<>();
@@ -321,7 +319,6 @@ static void printList(List<?> list) {
   }
   ```
 ]
-#colbreak()
 === Typical "DoEs ThIs CoMpIlE mR. lInTeR?" questions
 
 ```java
@@ -331,6 +328,7 @@ public class GenericsSyntax<T extends Iterable<T>> {
 // ok
 List<? extends Object> v = new ArrayList<String>();
 ```
+#colbreak()
 #exbox(title: "Complete example")[
   ```java
   public class VarianceExamples {
@@ -416,7 +414,6 @@ public class User {
   }
 }
 ```
-#colbreak()
 == Class
 ```java
 @Retention(RetentionPolicy.RUNTIME)
@@ -433,6 +430,7 @@ Test c = z.getDeclaredConstructor().newInstance();
 // ==
 Test c = new Test();
 ```
+#colbreak()
 == Attribute
 ```java
 @Retention(RetentionPolicy.RUNTIME)
@@ -502,7 +500,6 @@ private String name;
   }
   ```
 ]
-#colbreak()
 = Algorithms
 
 / Brute-force: slow, stupid, go shame yourself
@@ -527,6 +524,7 @@ public static long fib(int n) {
   return prev1;
 }
 ```])
+#colbreak()
 #exbox(title: "DP: minJumps", [```java
 public int minJumps(int[] nums) {
   int n = nums.length;
@@ -618,7 +616,7 @@ boolean solve(int row, int col) {
   }
   ```
 ]
-
+#colbreak()
 == Big O Notation
 
 #let n = text(fill: colors.yellow)[$n$]
@@ -678,8 +676,6 @@ Use most optimal function (lowest power)
 Simplify as far as possible
 - $3 #n + 5$ is $O(#n)$ instead of $3#n + 5$ is $O(3#n)$
 
-#colbreak()
-
 === Complexity classes
 
 #table(
@@ -718,6 +714,7 @@ $
                             & =^(q=2,n=log_2 (n)) &&   && 2 n - 1
 $
 
+#colbreak()
 === Empirical measurements
 
 Measured performance from experiments/benchmarks on real data and a specific
@@ -907,6 +904,8 @@ $
   (n - 1) + (n - 2) + ... + 1 = sum_(i=1)^(n-1) i = (n(n - 1))/2 = (n^2 - n)/2 ~ O(n^2)
 $
 
+#colbreak()
+
 === Counting sort
 
 #grid(
@@ -981,8 +980,6 @@ public static void countingSort(int[] a) {
 ```
 
 $ n + n + k + n = 3n + k ~ O(n + k) $
-
-#colbreak()
 
 === Shell sort
 
@@ -1071,6 +1068,8 @@ static <T extends Comparable<T>> int bsIter(
 
 $ O(log n) $
 
+#colbreak()
+
 = Recursion
 
 When a function calls itself. FP \<3
@@ -1100,7 +1099,6 @@ static int[] reverseArrIter(int[] a, int i, int j) {
   return a;
 }
 ```
-#colbreak()
 
 == Tail recursion
 
@@ -1197,6 +1195,8 @@ static int binsum(int low, int high) {
 int[] aAaAhrray = {69, 420, 1337};
 ```
 
+#colbreak()
+
 == Linked List
 
 #align(center, diagram(
@@ -1220,8 +1220,7 @@ class LinkedList<T> {
   }
   public T insert(T data) {
     Node n = new Node(data);
-    if (list.head == null)
-      list.head = n;
+    if (list.head == null) list.head = n;
     else {
       Node last = list.head;
       while (last.next != null)
@@ -1233,7 +1232,6 @@ class LinkedList<T> {
 }
 ```
 
-#colbreak()
 == Doubly linked list
 
 #align(center, diagram(
@@ -1260,8 +1258,7 @@ class DoublyLinkedList<T> {
   }
   public T insert(T data) {
     Node n = new Node(data);
-    if (list.head == null)
-      list.head = n;
+    if (list.head == null) list.head = n;
     else {
       Node last = list.head;
       while (last.next != null)
@@ -2689,6 +2686,8 @@ class Box implements Component {
 }
 ```
 more than enough room left for music
+
+#colbreak()
 
 #(
   (

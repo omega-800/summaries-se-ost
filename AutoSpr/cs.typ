@@ -819,7 +819,7 @@ $ L = {0^n 1^n | n >= 0}, w = 0011 $
 #align(center, (autospr-shared.tmpex)(true))
 
 #colbreak()
-#align(center, (autospr-shared.tmpex)(false))
+#align(center, (autospr-shared.tmpex)(false, c: true))
 #colbreak()
 
 == Varianten

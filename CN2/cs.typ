@@ -858,13 +858,13 @@ control, design, resilience, mgmt. *Requirements:*
       spacing: (1em, 1em),
       node((0, 0), " "),
 
-      edge((15, 0), (24, 6), (20, 13), (6, 13), "-|>", label: "1"),
+      edge((15, 0), (24, 5), (20, 11), (6, 11), "-|>", label: "1"),
 
-      edge((1, 13), (0, 13), (0, 6), (6, 6), "-|>", label: "2"),
+      edge((1, 11), (0, 11), (0, 5), (6, 5), "-|>", label: "2"),
 
       edge((1, 0), (4, 0.75), "-|>", label: "3"),
 
-      edge((9, 6), (10, 3.5), "-|>", label: "4", label-pos: .2),
+      edge((9, 5), (10, 2.5), "-|>", label: "4", label-pos: .2),
     ))
     ```
     PE1# show ip route | inc 10.3.3.0

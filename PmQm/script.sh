@@ -99,7 +99,7 @@ compress() {
     -dAutoFilterGrayImages=false -dGrayImageFilter=/DCTEncode \
     -dPassThroughJPEGImages=false -dPassThroughJPXImages=false \
     -sOutputFile=compressed1.pdf final.pdf \
-    # -sColorConversionStrategy=Gray \
+    # -sColorConversionStrategy=Gray 
   cpdf -squeeze compressed1.pdf -o compressed2.pdf
 }
 

@@ -617,64 +617,7 @@ Relies on mathematically linked key pairs. $n in NN without {0}, z in ZZ$
 / DSA: Digital Signature Algorithm
 / DSS: Digital Signature Standard
 / DH: Diffie Hellman, share secret over insecure channel
-+ Agree on #tp[*public parameters* (prime and generator)]
-+ Combine #tr[*private key*] with #tp[*the parameters*]
-+ Send resulting #tg[*public keys*] to each other
-+ Combine other #tg[*pubkey*] with #tr[*priv key*] to get shared #td[*secret*]
-
-#{
-  let node = node.with(inset: 3pt)
-  let anode = node.with(fill: colors-l.yellow.lighten(30%))
-  let bnode = node.with(fill: colors-l.comment.lighten(30%))
-  let pnode = node.with(fill: colors-l.purple.lighten(30%))
-  let edge = edge.with(marks: "-|>")
-  align(center, diagram(
-    node-shape: fletcher.shapes.pill,
-    spacing: (2em, 2em),
-    anode((0, 0), strong(tr($a=4$)), name: <a1>),
-    anode(
-      (0, 2),
-      strong($#tg($a_"pub"$)=#tp($5$)^#tr($4$) mod #tp($23$) = #tg($4$)$),
-      name: <a2>,
-    ),
-    anode(
-      (0, 3),
-      strong(
-        $#td[$s$] = #place(dy: -.4em, dx: -.25em, box(radius: 50%, inset: .75em, fill: colors-l.comment.lighten(30%)))#tg($10$)^#tr($4$) mod #tp($23$) = #td[$18$]$,
-      ),
-      name: <a3>,
-    ),
-
-    pnode((.5, 0), [Public], stroke: none, shape: fletcher.shapes.rect),
-    pnode((.5, 1), strong(tp($p=23,g=5$)), name: <p>),
-
-    bnode((1, 0), strong(tr($b=3$)), name: <b1>),
-    bnode(
-      (1, 2),
-      strong($#tg($b_"pub"$)=#tp($5$)^#tr($3$) mod #tp($23$) = #tg($10$)$),
-      name: <b2>,
-    ),
-    bnode(
-      (1, 3),
-      strong(
-        $#td[$s$] = #place(dy: -.4em, dx: -.5em, box(radius: 50%, inset: .75em, fill: colors-l.yellow.lighten(30%)))#tg($4$)^#tr($3$) mod #tp($23$) = #td[$18$]$,
-      ),
-      name: <b3>,
-    ),
-
-    edge(<a1>, <p>, label: [1]),
-    edge(<p>, <a2>, label: [2]),
-    edge(<a1>, <a3>, label: [4], bend: -47deg, shift: (-.25, -1.25)),
-    edge(<a1>, <a2>, label: [2]),
-    edge(<a2>, <b3>, label: [3], label-pos: 30%),
-
-    edge(<b1>, <p>, label: [1]),
-    edge(<p>, <b2>, label: [2]),
-    edge(<b1>, <b3>, label: [4], bend: 50deg, shift: (.25, 1.25)),
-    edge(<b1>, <b2>, label: [2]),
-    edge(<b2>, <a3>, label: [3], label-pos: 30%),
-  ))
-}
+#shared.dh-cs
 / ECC: Elliptic Curve Cryptography $tg(y)^2 = tg(x)^3 + a tg(x) + b$
 / ECDSA: Elliptic Curve Digital Signature Algorithm
 / ECDH: Elliptic-Curve Diffie Hellman. Uses elliptic-curve point multiplication

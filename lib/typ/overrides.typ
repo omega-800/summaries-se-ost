@@ -477,7 +477,7 @@
   )
 })
 
-#let fletcher-state-diag-elems(..node-args) = (
+#let fletcher-state-diag-elems(..node-args, estroke: none) = (
   start: node.with(
     shape: fletcher.shapes.pill,
     fill: colors-l.darkblue,
@@ -504,15 +504,15 @@
   ),
   yes: edge.with(
     label: tg(context if text.lang == "de" [JA] else [YES]),
-    stroke: colors.green,
+    stroke: colors.green + estroke,
     marks: "-|>",
   ),
   no: edge.with(
     label: tr(context if text.lang == "de" [NEIN] else [NO]),
-    stroke: colors.red,
+    stroke: colors.red + estroke,
     marks: "-|>",
   ),
-  next: edge.with(marks: "-|>"),
+  next: edge.with(marks: "-|>", stroke: colors.fg + estroke),
 )
 #let fletcher-usecase-diag-elems(..node-args) = (
   usecase: node.with(

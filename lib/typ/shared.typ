@@ -679,11 +679,12 @@
   oopsndpage: [
     #let nwr = (height: 6pt, fill: colors-l.red)
     #let nwg = (height: 6pt, fill: colors-l.green)
-    #let nt = t => box(inset: 1pt, baseline: -6pt, text(
+    #let nt = t => box(inset: 0pt, text(
       hyphenate: false,
       size: 5pt,
-    )[#t])
-    = Iterators \
+      t,
+    ))
+    = Iterators
     ```java
     Iterator<String> it = stringList.iterator();
     while (it.hasNext()) {
@@ -692,8 +693,8 @@
     }
     ```
     Mutating Collection while iterating over it: ConcurrentModificationException
-    \
-    = Exceptions \
+
+    = Exceptions
     #table(
       columns: (1fr, 1fr),
       table-header([Error], [Exception]), [Critical, don't handle],
@@ -742,28 +743,31 @@
     int[] arr = new int[] {1, 2, 3};
     int elem = arr[8]; // ArrayIndexOutOfBoundsException
     ```
-    #tr([*Unchecked*]) #tg([*Checked*]) #diagram(
-      spacing: (2pt, 12pt),
-      node(..nwg, (2, 1), nt("Throwable"), name: <throwable>),
-      node(..nwr, (1, 2), nt("Error"), name: <error>),
-      node(..nwg, (2, 2), nt("Exception"), name: <exception>),
-      node(..nwr, (1, 3), nt("RuntimeException"), name: <runtime>),
-      node(..nwg, (2, 3), nt("IllegalAccessE"), name: <illegal>),
-      node(..nwg, (3, 3), nt("ClassNotFoundE"), name: <class>),
-      node(..nwr, (1, 4), nt("NullPointerE"), name: <null>),
-      node(..nwr, (2, 4), nt("IndexOutOfBoundsE"), name: <index>),
-      node(..nwr, (3, 4), nt("IllegalArgumentE"), name: <arg>),
-      node(..nwr, (2, 5), nt("ArrayIndexOutOfBoundsE"), name: <aindex>),
-      edge(<error>, <throwable>, "-|>"),
-      edge(<exception>, <throwable>, "-|>"),
-      edge(<runtime>, <exception>, "-|>"),
-      edge(<illegal>, <exception>, "-|>"),
-      edge(<class>, <exception>, "-|>"),
-      edge(<index>, <runtime>, "-|>"),
-      edge(<null>, <runtime>, "-|>"),
-      edge(<arg>, <runtime>, "-|>"),
-      edge(<aindex>, <index>, "-|>"),
-    ) \
+    #tr([*Unchecked*]) #h(1fr) #tg([*Checked*]) #{
+      let node = node.with(inset: 1pt)
+      align(center, diagram(
+        spacing: (2pt, 12pt),
+        node(..nwg, (2, 1), nt("Throwable"), name: <throwable>),
+        node(..nwr, (1, 2), nt("Error"), name: <error>),
+        node(..nwg, (2, 2), nt("Exception"), name: <exception>),
+        node(..nwr, (1, 3), nt("RuntimeException"), name: <runtime>),
+        node(..nwg, (2, 3), nt("IllegalAccessE"), name: <illegal>),
+        node(..nwg, (3, 3), nt("ClassNotFoundE"), name: <class>),
+        node(..nwr, (1, 4), nt("NullPointerE"), name: <null>),
+        node(..nwr, (2, 4), nt("IndexOutOfBoundsE"), name: <index>),
+        node(..nwr, (3, 4), nt("IllegalArgumentE"), name: <arg>),
+        node(..nwr, (2, 5), nt("ArrayIndexOutOfBoundsE"), name: <aindex>),
+        edge(<error>, <throwable>, "-|>"),
+        edge(<exception>, <throwable>, "-|>"),
+        edge(<runtime>, <exception>, "-|>"),
+        edge(<illegal>, <exception>, "-|>"),
+        edge(<class>, <exception>, "-|>"),
+        edge(<index>, <runtime>, "-|>"),
+        edge(<null>, <runtime>, "-|>"),
+        edge(<arg>, <runtime>, "-|>"),
+        edge(<aindex>, <index>, "-|>"),
+      ))
+    }
     = Important stuff
     - Hashing should be added to equals fn's for strict equality
     - Check if ```java input == null```
@@ -771,7 +775,7 @@
     - ```java IllegalArgumentException("reason")```
     - try/catch finally block *always* executes
     #colbreak()
-    = IO \
+    = IO
     ```java
     try (var fr = new FileReader("text.txt")) {
       int input = fr.read();
@@ -828,7 +832,7 @@
       System.out.println("Done");
     }
     ```
-    = Serializing \
+    = Serializing
     ```java
     class X implements Serializable { }
     // Serializing
@@ -842,7 +846,7 @@
       X x = (X) stream.readObject();
     }
     ```
-    = Function \
+    = Function
     ```java
     public interface Function<T, R> {
       R apply(T t);
@@ -871,7 +875,7 @@
           it.remove();
     }
     ```
-    = Comparable \
+    = Comparable
     ```java
     public interface Comparable<T> {
       int compareTo(T obj);
@@ -899,7 +903,7 @@
     Collections.sort(people);
     people.sort(Person::compareByAge);
     ```
-    = Comparator \
+    = Comparator
     ```java
     class AgeComparator implements Comparator<Person> {
        @Override
@@ -926,7 +930,7 @@
       Comparator<U> c);
     Comparator<T> comparingInt(ToIntFunction<T,U> f);
     ```
-    = FunctionalInterface \
+    = FunctionalInterface
     Any interface with a single abstract method is a functional interface
     ```java
     @FunctionalInterface
@@ -939,7 +943,7 @@
     }
     ```
     #colbreak()
-    = Collection \
+    = Collection
     ```java
     boolean add(E e);
     boolean remove(Object o);
@@ -1041,7 +1045,7 @@
     list.stream().mapToInt(Integer::intValue);
     list.stream().mapToInt(Integer::parseInt);
     ```
-    = Optional (Haskell / Rust in bloat) \
+    = Optional (Haskell / Rust in bloat)
     ```java
     T get(); // NoSuchElementException
     boolean isPresent();
@@ -1050,7 +1054,7 @@
     static Optional<T> empty();
     static Optional<T> of(T value);
     ```
-    = Methods \
+    = Methods
     ```java
     boolean allMatch(Predicate<T> predicate);
     boolean anyMatch(Predicate<T> predicate);
@@ -1062,7 +1066,7 @@
     Stream<T> skip(long maxSize);
     Stream<T> sorted(Comparator<T> comparator);
     ```
-    = Terminal operations \
+    = Terminal operations
     ```java
     Optional<T> min(Comparator<T> comparator);
     Optional<T> max(Comparator<T> comparator);
@@ -1075,7 +1079,7 @@
     average();
     sum();
     ```
-    = Collectors \
+    = Collectors
     ```java
     // List
     s.collect(Collectors.toList());
@@ -2035,4 +2039,64 @@
       ),
     )
   },
+  dh-cs: [
+    + Agree on #tp[*public parameters* (prime and generator)]
+    + Combine #tr[*private key*] with #tp[*the parameters*]
+    + Send resulting #tg[*public keys*] to each other
+    + Combine other #tg[*pubkey*] with #tr[*priv key*] to get shared #td[*secret*]
+
+    #{
+      let node = node.with(inset: 3pt)
+      let anode = node.with(fill: colors-l.yellow.lighten(30%))
+      let bnode = node.with(fill: colors-l.comment.lighten(30%))
+      let pnode = node.with(fill: colors-l.purple.lighten(30%))
+      let edge = edge.with(marks: "-|>")
+      align(center, diagram(
+        node-shape: fletcher.shapes.pill,
+        spacing: (2em, 2em),
+        anode((0, 0), strong(tr($a=4$)), name: <a1>),
+        anode(
+          (0, 2),
+          strong($#tg($a_"pub"$)=#tp($5$)^#tr($4$) mod #tp($23$) = #tg($4$)$),
+          name: <a2>,
+        ),
+        anode(
+          (0, 3),
+          strong(
+            $#td[$s$] = #place(dy: -.4em, dx: -.25em, box(radius: 50%, inset: .75em, fill: colors-l.comment.lighten(30%)))#tg($10$)^#tr($4$) mod #tp($23$) = #td[$18$]$,
+          ),
+          name: <a3>,
+        ),
+
+        pnode((.5, 0), [Public], stroke: none, shape: fletcher.shapes.rect),
+        pnode((.5, 1), strong(tp($p=23,g=5$)), name: <p>),
+
+        bnode((1, 0), strong(tr($b=3$)), name: <b1>),
+        bnode(
+          (1, 2),
+          strong($#tg($b_"pub"$)=#tp($5$)^#tr($3$) mod #tp($23$) = #tg($10$)$),
+          name: <b2>,
+        ),
+        bnode(
+          (1, 3),
+          strong(
+            $#td[$s$] = #place(dy: -.4em, dx: -.5em, box(radius: 50%, inset: .75em, fill: colors-l.yellow.lighten(30%)))#tg($4$)^#tr($3$) mod #tp($23$) = #td[$18$]$,
+          ),
+          name: <b3>,
+        ),
+
+        edge(<a1>, <p>, label: [1]),
+        edge(<p>, <a2>, label: [2]),
+        edge(<a1>, <a3>, label: [4], bend: -47deg, shift: (-.25, -1.25)),
+        edge(<a1>, <a2>, label: [2]),
+        edge(<a2>, <b3>, label: [3], label-pos: 30%),
+
+        edge(<b1>, <p>, label: [1]),
+        edge(<p>, <b2>, label: [2]),
+        edge(<b1>, <b3>, label: [4], bend: 50deg, shift: (.25, 1.25)),
+        edge(<b1>, <b2>, label: [2]),
+        edge(<b2>, <a3>, label: [3], label-pos: 30%),
+      ))
+    }
+  ],
 )

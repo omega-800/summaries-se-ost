@@ -354,7 +354,6 @@
   // }
 
   // FIXME: remove this and check all docs
-  set grid(gutter: 1em)
   set table(
     stroke: (x, y) => (
       left: if x > 0 { 0.07em + colors.fg },
@@ -560,6 +559,7 @@
   show lq.selector(lq.tick-label): set text(size: raw-text.size - 4pt)
   show lq.selector(lq.legend): set grid(gutter: .25em)
   show math.equation.where(block: false): set math.frac(style: "skewed")
+  set grid(gutter: 1em)
 
   set heading(
     numbering: "1.1.1.1.1.1.",
@@ -646,26 +646,30 @@
   let (font, code-f, math-f) = i18n-fonts(language: language, fsize: fsize)
   set page(margin: (x: 0.3cm, y: 0.5cm)) if not "x-target" in sys.inputs
 
-  // TODO: check if broke something
-  show math.equation.where(block: false): set math.frac(style: "horizontal")
-
   is-cs.update(true)
 
-  show table.cell: set text(size: fsize - 1pt)
+  show math.equation: set text(..math-f, font: "Noto Sans Math")
+  // TODO: check if broke something
+  show math.equation.where(block: false): set math.frac(style: "horizontal")
+  show math.equation.where(block: true): set par(leading: .1em)
+  show math.equation.where(block: true): set block(above: .25em, below: .25em)
+
   let raw-text = (
     font: code-f.font,
     size: fsize - 1pt,
   )
   show raw: set text(..raw-text)
+  show raw.where(block: true): set par(leading: .5em)
+  show raw.where(block: true): set block(above: 1em, below: 1em)
 
-  show math.equation: set text(..math-f, font: "Noto Sans Math")
+  set grid(gutter: .5em)
+
+  show table.cell: set text(size: fsize - 1pt)
 
   show lq.selector(lq.tick-label): set text(size: raw-text.size)
-
   show lq.selector(lq.legend): set grid(gutter: 0pt)
 
   set terms(separator: [: ], hanging-indent: 1em, tight: true, spacing: .5em)
-
   set enum(tight: true, spacing: .5em, body-indent: 0.25em)
   set list(tight: true, spacing: .5em, body-indent: 0.25em)
 

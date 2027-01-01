@@ -2,21 +2,87 @@
 #import "./info.typ": info
 
 #show: cheatsheet.with(..info)
+
 #let hd = highlight.with(fill: colors-l.darkblue)
 #let hg = highlight.with(fill: colors-l.green)
 #let hp = highlight.with(fill: colors-l.purple)
 #let hc = highlight.with(fill: colors-l.comment)
+#let nr = box.with(fill: colors.comment, radius: 1em, inset: (x: .25em))
+
+#let sbx = box.with(stroke: .5pt + colors.fg, inset: .25em)
+#let csbx = sbx.with(fill: colors-l.comment)
+#let psbx = sbx.with(fill: colors-l.purple)
+#let gsbx = sbx.with(fill: colors-l.green)
+#let dsbx = sbx.with(fill: colors-l.darkblue)
+
+// #let todo = it => []
+// #let comment = it => []
 
 = TLS
 
 #todo[CySec, summary]
 
-#tr(box([Encryption]))\_#td(box([KEX]))\_#tg(box([Signature]))\_WITH\_#tp(box([Bulk
-  encryption]))\_#ty(box([MAC]))
+#tr[Encryption]\_#td[KEX]\_#tg[Signature]\_WITH\_#tp[Bulk encryption]\_#ty[MAC]
+
+// #exbox[
++ #tr[TLS]\_#td[ECDHE]\_#tg[ECDSA]\_WITH\_#tp[AES_256_GCM]\_#ty[SHA256]
++ #tr[TLS]\_#td[RSA]\_WITH\_#tp[AES_128_CBC]\_#ty[SHA]
+#table(
+  columns: (1fr, auto, auto),
+  [], [1], [2],
+  emph[Confidentiality of user data], tp[AES-256], tp[AES-128-CBC],
+  emph[Authenticity + integrity of user data], tp[AES-GCM], ty[HMAC-SHA1],
+  emph[Confidentiality of the key exchange], td[ECDHE], td[RSA],
+  emph[Authenticity and integrity of the KEX], tg[ECDSA], td[RSA],
+)
+RSA for KEX provides no perfect forward secrecy,
+CBC is insecure,
+SHA1 vulnerable to collision attacks
+// ]
 
 = Cyptography
 
-#todo[CySec, summary]
+== Symmetric cryptography
+
+Relies on shared secret key, distributed to all members before
+communication. No non-repudiation or message integrity.
+/ Stream ciphers: Approximate OTP by generating infinite
+  random keystream, work on messages of any length, nonce guarantees
+  uniqueness, fast, no guaranteed integrity
+/ Block ciphers: Take input of fixed size and return output of same
+  size, use confusion and diffusion (SP-Network) *AES*
+/ Electronic Code Block (ECB): #hg[Encrypt] blocks sequentially with same key.
+  Weak to redundant data divulging patterns
+/ Cipher Block Chaining (CBC): XOR the IV with first input, then XOR output with
+  next input. Not parallelizable
+/ Counter Mode (CTR): #hg[Encrypt] counter to produce stream cipher and XOR it with
+  message. Parallelizable. *AES*
+
+Hash length extension: Knowing MAC, key length, original message length one can infer the hash padding.
+One can then append data and forge a MAC
+
+== Asymmetric cryptography
+
+#let e = td[*$e$*]
+#let n = tr[*$n$*]
+#let d = tg[*$d$*]
+
+Relies on mathematically linked key pairs. $n in NN without {0}, z in ZZ$
+- #hg[Encrypting] a message so only one specific recipient can read it. $->$ Recipient's public key
+- Decrypting a message that was sent to me. $->$ My own private key
+- Producing a digital signature on a message. $->$ Signer's private key
+- Verifying a digital signature. $->$ Signer's public key
+
+/ Public-key enc: pubkey (#e, #n) *encrypt*, privkey (#d) *decrypt*
+/ Digital signing: privkey (#d) *sign*, pubkey (#e, #n) *verify*
+#tp[
+  / Discrete logarithm: $f(g,a,p) = g^a mod p$ (Diffie-Hellman)
+  / Primitive root: $g$ is primitive root of $p$ if\ $g mod p,g^2 mod p,..., g^n mod p$ are
+    distinct
+  / Integer Factorization: $f(p,q) = p dot q$ (RSA)
+]
+
+#shared.dh-cs
 
 == Quantum cryptography
 
@@ -28,51 +94,59 @@
 / Post-Quantum Cryptography: Secure cryptography even if quantum computers
   exist. Example: ML-KEM
 / No cloning theorem: No photons duplication, prevents MitM
-/ Simplified protocol: For $1..k$:
-  + Alice selects random bit $b$
-  + Alice sends $b$ using random base (+ or x)
-  + Bob measures photon with random base (+ or x)
-  Bob and Alice exchange information on used bases over authentic channel.
-  They know which photons Bob measured correctly.
-  They have a common bit-string.
-  Without eavesdropping error rate $approx$ 0%, otherwise $approx$ 25%
-
-#todo[diagrams?]
+/ Simplified BB84 protocol: For $1..k$:
+  #nr[1] A selects rand bit $b$ \
+  #nr[2] A sends $b$ using random base (+ or x) \
+  #nr[3] B measures photon with random base (+ or x) \
+  A and B exchange information on used bases over authentic channel to
+  know which photons B measured correctly\ $=>$
+  common bit-string. Eavesdropping error rate $approx$ 25%
 
 = IPsec
 
-#todo[headers?]
-
 Protocols that allow secure communication over IP networks.
-Confidentiality and/or authenticity & integrity of IP packets.
+#hg[Confidentiality] and/or #hd[authenticity & integrity] of IP packets.
 
-/ ICV: Integrity Check Value
-/ Authentication Header (AH): Protocol to protect the
-  #hd[integrity/authenticity] of both payload and header data.
-  Provides (optional) replay protection, no confidentiality.
-/ Encapsulating Security Payload (ESP): Protocol to protect the
-  #hg[confidentiality] and #hd[integrity/authenticity] (ICV) of payload data.
-  Provides (optional) replay protection.
+#let defborder = (y: .5pt, x: .5pt)
+#let topb = defborder + (top: (paint: colors.darkblue, thickness: 2pt))
+#let topbbotg = (
+  defborder
+    + (
+      top: (paint: colors.darkblue, thickness: 2pt),
+      bottom: (paint: colors.green, thickness: 2pt),
+    )
+)
+
+/ Replay Window: Packet rejected if same seq received or if \ $"received_seq" < "last_largest_seq" - "window_size" + 1$
+/ ICV: #hd[Integrity] Check Value (optional)
+/ Authentication Header (AH):
+  #hd[integrity/authenticity] of payload and header (+ replay protection)
+  #sbx(
+    stroke: defborder
+      + (top: (paint: colors.darkblue, thickness: 2pt, dash: "dashed")),
+  )[IP Hdr]#psbx(stroke: topb)[AH]#sbx(stroke: topb)[Data]
+/ Encapsulating Security Payload (ESP):
+  #hg[confidentiality] + #hd[integrity/authenticity] (ICV) of payload (+
+  replay protection) #sbx[IP Hdr]#psbx(stroke: topb)[ESP-Hdr]#sbx(stroke: topbbotg)[Data]#psbx(stroke: topbbotg)[ESP-Trailer]#psbx(stroke: topb)[ESP-ICV]
 / Transport mode: Protects IP packets directly.
   - The IP traffic is intended for the IPsec endpoints
   - End-to-end security, but transparent for applications
-/ Tunnel mode: IP packets are packed into a new IP packet (as payload) which is
-  then protected.
-#todo[difficulties transport/tunnel mode, shorten this
+/ Tunnel mode: IP packets packed into new IP packet as payload which is
+  protected #sbx(stroke: defborder + (top: (paint: colors.darkblue, thickness: 2pt, dash: "dashed")))[New IP]#psbx(stroke: topb)[AH]#sbx(stroke: topb)[IP Hdr]#sbx(stroke: topb)[Data] \
+  #sbx[New IP]#psbx(stroke: topb)[ESP-Hdr]#sbx(stroke: topbbotg)[IP
+    Hdr]#sbx(stroke: topbbotg)[Data]#psbx(stroke: topbbotg)[ESP-Trailer]#psbx(
+    stroke: topb,
+  )[ESP-ICV]
 
-  === ESP Tunnel Mode
+#todo[difficulties transport/tunnel mode]
 
-  / Site-to-Site VPN:
-    - Tunnel between two IPsec gateways
-    - Transparent for endpoints. Independent of application
-    - Internal IP addresses remain confidential
-    - E.g. VPN tunnel between corporate networks
+=== ESP Tunnel Mode
 
-  / Client-to-Site VPN:
-    - Tunnel between an IPsec client and an IPsec gateway
-    - Internal IP addresses remain confidential
-    - E.g. Remote access to corporate network
-]
+/ Site-to-Site VPN: Tunnel between two IPsec gateways
+  - Transparent for endpoints. Independent of application
+  - Internal IP addresses remain confidential
+/ Client-to-Site VPN: Tunnel between client and gateway
+  - Internal IP addresses remain confidential
 / Security Association (SA): For IPsec communication the peers need to share
   information on Cipher Suite, Protocol, etc. which is stored in a SA, identified by a
   _Security Parameters Index (SPI)_.
@@ -92,25 +166,32 @@ Confidentiality and/or authenticity & integrity of IP packets.
   #let (start, end, decide, desc, next, yes, no) = fletcher-state-diag-elems(
     height: 3em,
     width: 9em,
+    estroke: .6pt,
   )
   #let decide = (p, d) => decide(p, box(width: 6em, d), width: 7em)
   #align(center, diagram(
-    spacing: (4em, 3em),
+    spacing: (4em, 1.75em),
     start((0, 0), [Outbound IP packet]),
     next(),
     decide((1, 0), [Match found in SPD?]),
-    no((0, 1)),
-    yes(),
+    no((0, 1), label-side: left),
+    yes(bend: 45deg, label-side: left),
     decide((1, 1), [Determine Policy]),
-    next(stroke: colors.red, label: tr[DISCARD], bend: 45deg),
-    next((2, 1), stroke: colors.orange, label: to[PROTECT], bend: -45deg),
-    next((1, 2), stroke: colors.green, label: tg[BYPASS]),
+    no(label: tr[DISCARD], bend: 25deg, label-side: right),
+    next(
+      (2, 1),
+      stroke: colors.orange + .6pt,
+      label: to[PROTECT],
+      bend: -25deg,
+      label-side: left,
+    ),
+    yes((1, 2), label: tg[BYPASS], bend: 45deg, label-side: left),
     end((0, 1), [Discard Packet]),
     decide((2, 1), [Match found in SAD?]),
-    no(bend: 20deg),
-    yes((2, 2)),
+    no(bend: 45deg, label-side: left),
+    yes((2, 2), bend: 45deg, label-side: left),
     desc((2, 0), [Internet key exchange]),
-    next((2, 1), bend: 20deg),
+    next((2, 1), bend: 45deg),
     desc((2, 2), [Process (AH/ESP)]),
     next(),
     end((1, 2), [Forward packet via IP]),
@@ -119,18 +200,18 @@ Confidentiality and/or authenticity & integrity of IP packets.
   === Handling of inbound packets
 
   #align(center, diagram(
-    spacing: (4em, 3em),
+    spacing: (4em, 1.75em),
     start((0, -1), [Inbound IP packet]),
-    next(),
+    next(bend: 45deg),
     decide((0, 0), [Packet type?]),
-    next(label: [IP]),
-    next((1, 1), label: [IPsec]),
+    next(label: [IP], label-side: left),
+    next((1, 1), label: [IPsec], label-side: right),
     decide((1, -1), [BYPASS in SPD?]),
-    no((1, 0)),
-    yes((2, 0)),
+    no((1, 0), label-side: left, bend: 45deg),
+    yes((2, 0), label-side: left),
     decide((1, 1), [Match in SAD?]),
-    no(),
-    yes((2, 1), bend: 20deg),
+    no(label-side: right, bend: -45deg),
+    yes((2, 1), label-side: left),
     end((1, 0), [Discard packet]),
     desc((2, 1), [Process (AH/ESP)]),
     next(),
@@ -141,10 +222,11 @@ Confidentiality and/or authenticity & integrity of IP packets.
 == Internet Key Exchange v2 (IKEv2)
 
 $
-  underbrace("INIT" -> "AUTH", "Initial Exchanges") -> "Child SA Exchange" -> "Child SA Ex.."
+  underbrace("INIT" -> #hd[AUTH], "Initial Exchanges") -> #hg[Child SA Exchange] ->
+  #hg[Child SA Ex..]
 $
 
-#todo[summary S22,23 diagram]
+// #todo[summary S22,23 diagram]
 
 - Protocol for key exchange. Creates SA for IKE transport (IKE-SA) and ESP or AH
   traffic (CHILD-SA), per Initiator and Responder. Transmitted over UDP:500.
@@ -156,7 +238,7 @@ $
 / IKE_AUTH: Verifies identities, establishes first CHILD_SA
   - ID of peers verified through Signatures or
     Symmetric MAC if using a pre-shared-key
-  - Authenticity of the IKE_INIT messages is verified as well
+  - #hd[Authenticity] of the IKE_INIT messages is verified as well
   - Instead of AUTH one can use Extensible Auth (EAP)
     - Initiator omits AUTH field, usually used to authenticate an initiator, uses additional exchange IKE_AUTH msgs
 / INFORMATIONAL: Ctrl msgs, event notify, SA deletion
@@ -167,46 +249,41 @@ $
 
 == NAT
 
-AH is incompatible as IP addr. are authenticated.
-/ ESP:
-  / PAT: Encrypted payload UDP/TCP $=>$ NAT cannot change it
-  / 1to1 NAT: TCP/IPv6 UDP checksums break on IP swap
+AH is incompatible as IP addresses are #hd[authenticated]
+/ ESP (transport mode):
+  / PAT: #hg[Encrypted] payload UDP/TCP $=>$ #tr[NAT cannot change it]
+  / 1to1 NAT: TCP/IPv6 UDP checksums #tr[break on IP swap]
 / IKE: Using IP addresses as identifier (IKEv1) causes issues.
   Responder needs to accept packets from non 500 port.
 
 === NAT-T and IPsec
 
-#let sbx = box.with(stroke: .5pt + colors.fg, inset: .25em)
-#let csbx = sbx.with(fill: colors-l.comment)
-#let psbx = sbx.with(fill: colors-l.purple)
-#let gsbx = sbx.with(fill: colors-l.green)
-#let dsbx = sbx.with(fill: colors-l.darkblue)
-
 / UDP-Encapsulation of IPsec ESP Packets:
   UDP-Header between IP-Header and ESP-Header.
   src+dest port: 4500 \
   #sbx[IP Hdr]#csbx[UDP Hdr]#psbx[ESP Hdr]#sbx[Payload]#psbx[ESP Trailer]#psbx[ICV]
-
 / IKEv2 can (optional):
   Detect NAT, Negotiate UDP-Encapsulation (IKE+ESP),
   src+dst port: 4500, reply to arbitrary port \
   #sbx[IP Hdr]#csbx[UDP Hdr]#psbx[Non-ESP Marker]#psbx[IKE]
 
+#todo[strongswan?]
+
 = Wireguard
 
 Fast, Modern, Secure, Free, Open Source VPN Tunnel.
 / Symmetric:
-  *ChaCha20* (encryption), *Poly1305* (auth), using AEAD,
+  *ChaCha20* (#hg[encryption]), *Poly1305* (#hd[auth]), using AEAD,
   *BLAKE2s* (hashing + keyed hashing)
   *SipHash24* (hashtable keys)
   *HKDF* (key derivation)
 / Asymmetric: *Curve25519* (ECDH), pub+priv keys are for DH
+$ "Handshake" -> "Data Exchange" ... "Rekeying" -> "Data Ex..." $
 + Both parties generate DH key pair
 + Exchange pubkeys with each other (manually)
 + Each p's config maps other p's pubkey to
   AllowedIPs
 + On connection $->$ exchange handshake to verify others ID
-$ "Handshake" -> "Data Exchange" ... "Rekeying" -> "Data Exchange" $
 
 == Connection establishment
 
@@ -224,7 +301,7 @@ Initiator sends a message to the responder with:
 / Ephemeral (pubkey): Initiator's one-time session key,
   plain
 / Encrypted Static (pubkey): Initiator’s long-term static pubkey,
-  encrypted under combination of initiator's ephemeral key +
+  #hg[encrypted] under combination of initiator's ephemeral key +
   responder's pre-known static public key
 / Encrypted Timestamp (TAI64N): 12 Byte, replay protection
 
@@ -237,7 +314,7 @@ Initiator sends a message to the responder with:
 
 Conceptually DH + KDF as in IKE, but overall design
 simpler
-- Long-term keys are used for authentication
+- Long-term keys are used for #hd[authentication]
 - Ephemeral keys provide forward secrecy
 / Encryption: One key for each direction of communication
 / Post-quantum: Add pre-shared key into the mix
@@ -267,7 +344,6 @@ simpler
 E2E protection through digital signatures created by responding zone
 administrators, verified by recipient's resolver software.
 Avoids the need to trust intermediate NS and resolvers
-
 / RRset: Group records by *type* and *name* into a _resource
   record set_. RRset gets signed (no individual DNS records).
 / ZSK: Per zone in DNSSEC. Privkey signs RRsets (RRSIG),
@@ -281,10 +357,6 @@ Avoids the need to trust intermediate NS and resolvers
   to parent zone. Check child pub KSK by hashing it and
   comparing to DS record from parent
   $->$ Chain of trust
-/ DANE: DNS-Based Auth of Named Entities. Browser checks TLSA
-  record for public fingerprint of a cert that user marked as safe.
-  Allows X.509 certs to be bound to DNS names using DNSSEC
-  to auth TLS client and server without CA
 / DNS Public Key (DNSKEY): Signs RRsets of a zone
   #{
     show raw: set text(.75em)
@@ -303,45 +375,61 @@ Avoids the need to trust intermediate NS and resolvers
     columns: 2,
     [Flags field], [Algorithm field],
     [
-      - #highlight(fill: colors-l.darkblue)[256] $->$ ZSK
-      - #highlight(fill: colors-l.purple)[257] $->$ KSK with secure
+      - #hd[256] $->$ ZSK
+      - #hp[257] $->$ KSK with secure
         entry point (SEP) flag set
     ],
     [
       - 5 $->$ SHA-1 + RSA
       - 8 $->$ SHA-256 + RSA
       - 10 $->$ SHA-512 + RSA
-      - #highlight(fill: colors-l.green)[13] $->$ SHA-256 + ECDSA
+      - #hg[13] $->$ SHA-256 + ECDSA
       - 14 $->$ SHA-384 + ECDSA
     ],
   )
 / Resource Record Signature (RRSIG): RRset signature
   #{
     show raw: set text(.75em)
-    show "20261107122148": highlight.with(fill: colors-l.green)
-    show "20260922112148": highlight.with(fill: colors-l.green)
-    show "26104": highlight.with(fill: colors-l.darkblue)
+    show "20261107122148": hd
+    show "20260922112148": hp
+    show "26104": hg
     ```
     switch.ch.		22738	IN	RRSIG	DNSKEY 13 2 86400
                   20261107122148 20260922112148 26104 switch.ch.
                   EaV/x682PtXs8eIih9nNxTqXNjnRwY1U6Cv2s+T8NWkQ==
     ```
   }
-  #table(
-    columns: 2,
-    highlight(fill: colors-l.green)[Sig Expiration and Inception],
-    highlight(fill: colors-l.darkblue)[Key Tag Field],
+#todo[
+  ch.
+  86400
+  IN
+  RRSIG
+  // DS 8 1 86400 20241031050000 20241018040000 61050 .
+  // sv51Y6S9bWVwHqC/T+UYd0xE5N9KpJFSd4bdny7T1TmKJkwuABjb2e8m
+  // k5JHBt+RNIDDoMydOJqMIjVtmdbzTKer06Dt5n74vVYdNpJjXvwxfagC
+  // kLHQ8kV0EXxOY+QC0nroMb03KdZPxnYweiZpSaH0q18Jvd2RyVnSTZsq
+  // xOVgW48BotF1sdC2OvOtC0ZXiGEt5oRGm+mBpTsJj6IYUSxenbh5Y/1A
+  // xM+qD32WAvHYZdgzE+7+gqikYL9lhex3Y6o0EdsCRE0n1ZE51k6im4K9
+  // hzBNPQtsJgnw6VX+ONtp8pJX2V3f2SkRXA1Om/TM37HLB+F5CheAF+Pd PPW9rw==
 
-    [Sig is not valid before Inception/after Expiration date],
-    [Contains the key tag of the key which signed the RRset],
-  )
-/ Denial of existence: Authenticate non-existent domain resp.
+  Which record in the output
+  does this signature protect, and which zone created it? Explain the meaning of the numbers
+  8, 61050, and 20241031050000.
+]
+#table(
+  columns: 2,
+  [Sig Expiration and Inception], [Key Tag Field],
+
+  [Sig is not valid before #hd[Inception]/after #hp[Expiration] date],
+  [Contains the #hg[key tag] of the key which signed the RRset],
+)
+/ Denial of existence: #hd[Authenticate] non-existent domain resp.
 / Next Owner Name (NSEC): #tr[Allows enumerating zone data]
   #[
     #show raw: set text(.75em)
-    #show "nsec3.switch.ch": highlight.with(fill: colors-l.green)
-    #show "25876": highlight.with(fill: colors-l.darkblue)
-    #show "ns2.switch.ch": highlight.with(fill: colors-l.darkblue)
+    #show "nsec3.switch.ch": hg
+    #show "25876": hd
+    #show "ns2.switch.ch": hd
     ```
     ns2.switch.ch. 179 IN NSEC  nsec3.switch.ch.
                    A PTR AAAA RRSIG NSEC
@@ -374,19 +462,23 @@ Avoids the need to trust intermediate NS and resolvers
     ```
     No name between #highlight(fill: colors-l.darkblue, [org]). and ???.org.
   ]
-
-#todo[summary S27,28 diagram?]
-#todo[summary S30..32]
+/ DANE: DNS-Based Auth of Named Entities. Browser checks TLSA
+  record for public fingerprint of a cert that user marked as safe.
+  Allows X.509 certs to be bound to DNS names using DNSSEC
+  to auth TLS client and server without CA. \
+  `_<port>._<protocol>.<domain>`
+/ Root zone signing key: Root Signing Ceremony, root keys safeguarded at two
+  locations
+// #todo[summary S27,28 diagram?]
+// #todo[summary S30..32]
 
 = Network Access Control (NAC)
 
-Provides authentic channel on data link layer. Auth doesn't happen at
+Provides #hd[authentic] channel on data link layer. Auth doesn't happen at
 authenticator (enforcement point) but at server.
-Authenticates users, determines what data they
+#hd[Authenticates] users, determines what data they
 can access/actions they can perform,
 health of device is checked.
-
-#todo[diagrams summary S29..32]
 
 == Port-Based NAC - IEEE 802.1X
 
@@ -395,8 +487,8 @@ health of device is checked.
 / #tp[MSK]: EAP Master Session Key.
   Established between supplicant and authenticator after successful
   #tg[authentication]
-/ PAE: Port Access Entity. 802.1X Supplicants and Authenticators are PAEs
-/ Authentication Server [AS]: The device that handles authentication, authorization,
+/ PAE: Port Access Entity, 802.1X Supplicants + Authenticators
+/ Authentication Server [AS]: The device that handles #hd[authentication], authorization,
   and accounting (AAA) services on a network. User accounts are created and
   stored, privileges and policies are applied
 / Authenticator [A]: Network device that is attempted to be accessed, e.g.
@@ -409,8 +501,8 @@ $
   limits("[S]")_(tg("User credentials"), tp("MSK")) stretch(<->)^"EAPOL" limits("[A]")_(tp("MSK"))
   stretch(<->)^"EAP RADIUS" limits("[AS]")_(tg("User credentials"))
 $
-The actual EAP identity exchange and authentication is occurring between
-[S] and [AS]. The authentication can be initiated by either [A] or [S]:
+Actual EAP identity exchange and #hd[authentication] is occurring between
+[S] and [AS], can be initiated by either [A] or [S]:
 / Authenticator [A]: If the link state changes from down to up or periodically as
   long as the port remains up and unauthenticated. The switch sends an
   EAP-request/identity frame to the endpoint to request its identity
@@ -420,57 +512,103 @@ The actual EAP identity exchange and authentication is occurring between
 == Extensible Authentication Protocol (EAP)
 
 EAP provides protocol to encapsulate different auth methods
+#grid(
+  columns: (1fr, 1fr),
+  align: (left + bottom, right),
+  gutter: .25em,
+  emph[Native mode], emph[Tunneled mode],
+  diagram(
+    spacing: (0pt, 0pt),
+
+    node(
+      enclose: ((1.1, -1), (1.9, -1)),
+      fill: colors-l.red,
+      stroke: none,
+      height: 1.5em,
+      inset: 0pt,
+    ),
+    node(
+      enclose: ((0, -1), (2, -1)),
+      [EAP Authentication],
+      fill: colors-l.green,
+      stroke: none,
+      height: 1em,
+      inset: 0pt,
+    ),
+    node((1.5, -2), tr[RADIUS], stroke: none, inset: 0pt),
+    node((0, 0), "[S]", stroke: none, inset: 0pt),
+    edge("<->", stroke: .5pt),
+    node((1, 0), "[A]", stroke: none, inset: 0pt),
+    edge("<->", stroke: .5pt),
+    node((2, 0), "[AS]", stroke: none, inset: 0pt),
+  ),
+  diagram(
+    spacing: (0pt, 0pt),
+    node(
+      enclose: ((1.1, -1), (1.9, -1)),
+      fill: colors-l.red,
+      stroke: none,
+      height: 2em,
+      inset: 0pt,
+    ),
+    node(
+      enclose: ((0.1, -1), (1.9, -1)),
+      fill: colors.purple,
+      stroke: none,
+      height: 1.5em,
+      inset: 0pt,
+    ),
+    node(
+      enclose: ((0, -1), (2, -1)),
+      [EAP Authentication],
+      fill: colors-l.green,
+      stroke: none,
+      height: 1em,
+      inset: 0pt,
+    ),
+    node((.5, -2), tp[TLS outer tunnel], stroke: none, inset: 0pt),
+    node((0, 0), "[S]", stroke: none, inset: 0pt),
+    edge("<->", stroke: .5pt),
+    node((1, 0), "[A]", stroke: none, inset: 0pt),
+    edge("<->", stroke: .5pt),
+    node((2, 0), "[AS]", stroke: none, inset: 0pt),
+  ),
+)
 
 === Native mode
 
 / EAP-MD5: Uses MD5 to hide the credentials in a
-  hash. Does not have a mechanism for mutual authentication. The
-  server validates the client, but the client does not authenticate the server.
-/ EAP-TLS: Uses TLS to provide the secure identity transaction through X.509
-  certificates#comment[, which provide strong authentication. It's an open IETF standard.
-    Authentication occurs automatically, with no intervention by user, there's no
-    dependency on user password. Autonomous enrollment benefits from this (IoT
-    devices can each have their certificate instead of username/password)]
+  hash. No mechanism for mutual authentication.
+  Server validates the client, but client does not authenticate server.
+/ EAP-TLS: Uses TLS for secure ID transaction through X.509
+  certificates, strong authentication, no intervention by user
 
 === Tunneled mode
 
-Form encrypted tunnel, then transmit credentials with
-native EAP within.
-
-/ Inner identity: User/device's actual credentials sent with
+Form #hg[encrypted] tunnel, within transmit creds via
+native EAP
+/ Inner identity: User's actual credentials sent with
   native EAP
 / Outer identity: Typically set to "anonymous", the identity that is
   used between [S] and [AS] for initial TLS tunnel setup
+/ Protected EAP (PEAP):
+  After the tunnel has been formed using the X.509
+  certificate on the server, PEAP uses one of
+  the following as inner method for #hd[authenticating] client
+  / MSCHAPv2: Most common, allows for simple
+    transmission of username and password to the RADIUS server
+  / PEAP: Capable of using EAP-TLS, rarely used
+/ Flexible Authentication via Secure Tunneling (EAP-FAST):
+  Faster re-auth and wireless roaming. Forms TLS outer
+  tunnel, transmits client credentials within. Ability to use Protected Access
+  Credentials (PACs), a secure "cookie", stored locally on host as "proof" of successful
+  auth
+  / EAP-MSCHAPv2: most common
+  / EAP-TLS: For EAP-Chaining (Auth Computer + User)
 
-#comment[
-  Cisco ISE is able to read that outer identity and use it to help make identity
-  store selection decisions. Most supplicants (except e.g. Android) will hide this
-  option from the end user, and only administrators see the outer identity.
-]
+== Secure Device Identity - IEEE 802.1AR-2018
 
-==== Protected EAP (PEAP)
-
-Forms encrypted TLS tunnel between client and server, using the X.509
-certificate on the server. After the tunnel has been formed, PEAP uses one of
-the following EAP types as an inner method for authenticating the client using
-EAP within the outer tunnel.
-/ MSCHAPv2: Most common inner method, allows for simple
-  transmission of username and password to the RADIUS server.
-/ PEAP: Capable of using EAP-TLS as an inner method but it is rarely used
-
-==== Flexible Authentication via Secure Tunneling (EAP-FAST)
-
-Allows faster re-authentications, faster wireless roaming. It forms a TLS outer
-tunnel, then transmits client credentials within. It has
-the ability to use Protected Access Credentials (PACs). A PAC is
-like a secure "cookie", stored locally on the host as "proof" of a successful
-authentication.
-/ EAP-MSCHAPv2: The most common inner method
-/ EAP-TLS: Popular with EAP-Chaining (Authenticating Computer + User)
-
-== Secure Device Identity (DevID) - IEEE 802.1AR-2018
-
-A DevID is cryptographically bound to a device and supports authentication of
+A DevID is cryptographically bound to a device and supports #hd[authentication] of
 the device's identity. An IDevID provided by the supplier of a device can be
 supplemented by LDevIDs facilitating enrollment by local network administrators.
 / DevID: Secure Device Identifier
@@ -483,34 +621,32 @@ supplemented by LDevIDs facilitating enrollment by local network administrators.
 
 === Use of DevIDs
 
-/ EAP-TLS Authentication: Device auth can be based on its DevID cert.
-/ Consumer Devices: Similar but more secure than access control based on a MAC
-  address list (can be spoofed). A switch, router or access point can
-  allow access based on a registered commonName (CN), serialNumber (SN) or a
-  subjectAltName contained in the DevID certificate.
+/ EAP-TLS Auth: Device auth can be based on its DevID cert
+/ Consumer Devices: Similar but more secure than MAC
+  address list (can be spoofed). Router can
+  allow access based on registered commonName (CN), serialNumber (SN) or
+  subjectAltName contained in DevID cert
 / Enterprise Devices: Similar to consumer device use case but DevID is usually registered
   with central AAA server
 / DevID Module based on TPM:
   TPMs have unique non-erasable Endorsement Key (EK) to which DevID secrets
   and credentials can be bound
 
-== Media Acccess Layer Security (MACsec) - IEEE 802.1AE
+== Media Acccess Layer Security - IEEE 802.1AE
 
-Network security standard, operates at the medium access control layer,
-defines connectionless data confidentiality and integrity for media access
-independent protocols.
-
+Operates at MAC layer,
+defines connectionless data #hg[confidentiality] + #hd[integrity] for media access
+independent protocols
 / CA: Connectivity Association, "in group" allowed to read msgs
 / SecY: MAC Security Entity
 / CAK: CA Key, shared between MAC Security Entities in a CA
 / SC: Secure Channel, from one party to all the others. $n$ entities=$n$
   channels
 / SA: Secure Association, like in IPSec IKE
-
 Each SC comprises a succession of SAs each with a different SAK (SA Key) (for
 rekeying).
 
-#todo[summary S33 diagrams + todos]
+// #todo[summary S33 diagrams + todos]
 
 === SC and SA Identifiers
 
@@ -543,21 +679,10 @@ A Firewall is a host that mediates access to a network:
 + All traffic, inside $<->$ outside, must pass through it
 + Allows only authorized traffic defined by security policy
 + The firewall itself is immune to penetration #comment[\*rawr\*]
-Techniques used to control authorized access:
 / Service control (original use): e.g. https
 / Direction control: e.g. ftps inbound only
 / User control: e.g. rdp only in corporate net for internal users
 / Behaviour control: e.g. SPAM filtered out of email protocols
-Types of setups:
-/ Bastion host: Critical hardened server, for application/circuit level gateways
-/ Single Bastion Inline: Firewall between internal and external
-  router, stateful filters/application proxies
-/ Single Bastion T: Has additional network interface (DMZ)
-/ Double Bastion Inline: DMZ between 2 bastion firewalls
-/ Firewall-on-a-Stick: One interface with VLAN trunk
-/ Personal FW / Host-Resident FW: Firewall is on machine
-#todo[summary S37 diagrams]
-Types of firewalls:
 #table(
   columns: (auto, 1fr),
   [Layer], [Type],
@@ -580,12 +705,18 @@ Types of firewalls:
     "Secure" Router / Screening Router
   ],
 )
-
+/ Bastion host: Critical hardened server, for application/circuit level gateways
+/ Single Bastion Inline: Firewall between internal and external
+  router, stateful filters/application proxies
+/ Single Bastion T: Has additional network interface (DMZ)
+/ Double Bastion Inline: DMZ between 2 bastion firewalls
+/ Firewall-on-a-Stick: One interface with VLAN trunk
+/ Personal FW / Host-Resident FW: Firewall is on machine
 #table(
   columns: 3,
   [Name], [Description], [Countermeasure],
   emph[IP address\ spoofing],
-  [Spoof internal source IP address when transmitting from outside],
+  [Spoof internal source IP address from outside],
   [Discard if the packet arrives on an external interface],
 
   emph[Source\ routing\ attacks],
@@ -593,9 +724,9 @@ Types of firewalls:
   [Discard all packets that use this option],
 
   emph[Tiny\ fragment\ attacks],
-  [Use IP fragmentation option to create extremely small
+  [Use IP fragmentation option to create small
     fragments and split TCP header],
-  [Enforce that first fragment must contain predefined minimum amount of TCP header],
+  [Enforce that first fragment must contain predefined min amount of TCP header],
 )
 
 First match wins. Add default drop all rule in last place.
@@ -620,12 +751,12 @@ First match wins. Add default drop all rule in last place.
 #{
   set par(justify: false)
   table(
-    columns: (1.75fr, 1fr, 1fr, 1fr, 1fr),
-    [], [L3 IP header], [L4 TCP Header], [TLS record], [L7 Enc. data],
+    columns: (1.5fr, 1fr, 1.16fr, .9fr, 1.2fr),
+    [], [L3 IP Hdr], [L4 TCP Hdr], [TLS rec.], [L7 Enc data],
     [Packet filter],
     table.cell(colspan: 2)[addresses, ports, protocol (per packet)],
     table.cell(colspan: 2, fill: colors.comment)[],
-    [Stateful inspection],
+    [Stateful insp],
     table.cell(colspan: 2)[\+ flags, sequence nr. $->$ state],
     table.cell(colspan: 2, fill: colors.comment)[],
     [Circuit-level gateway],
@@ -634,7 +765,7 @@ First match wins. Add default drop all rule in last place.
     [NGFW, no TLS inspection],
     table.cell(colspan: 3)[\+ TLS metadata: SNI, certificate, fingerprint],
     table.cell(fill: colors.comment)[],
-    [NGFW+TLS insp, app proxy, WAF],
+    [NGFW+TLS ins, app proxy, WAF],
     table.cell(colspan: 4)[decrypts $->$ sees the data (e.g. SQL injection)],
   )
 }
@@ -643,7 +774,7 @@ First match wins. Add default drop all rule in last place.
 
 #align(
   center,
-)[#sbx[*Agent* log]$->$#sbx[*Director* analyze]$->$#sbx[*Notifier* take action]]
+)[#sbx[*Agent:* log]$->$#sbx[*Director:* analyze]$->$#sbx[*Notifier:* take action]]
 
 #let TP = math.op("TP")
 #let TN = math.op("TN")
@@ -660,6 +791,17 @@ First match wins. Add default drop all rule in last place.
   $TP / (TP + FN)$
 / False alarm rate: Share of normal events reported as attacks\
   $FP / (FP + TN)$
+/ Denning's general model:
+  Exploiting vulnerabilities requires abnormal use of commands or
+  instructions.
+  #v(-.75em)
+  #grid(
+    columns: 3,
+    gutter: .25em,
+    [Deviation from usual actions], $->$, [anomaly detection],
+    [Actions leading to break-ins], $->$, [misuse detection],
+    [Act inconsistent w/ program spec], $->$, [spec-based detection],
+  )
 
 == Intruders
 
@@ -668,24 +810,14 @@ First match wins. Add default drop all rule in last place.
 / Clandestine user: Seizes supervisory control to evade auditing and access
   controls or to suppress audit collection
 
-== Principles
-
-/ Denning's general model:
-  Exploiting vulnerabilities requires abnormal use of commands or
-  instructions. \
-  Deviation from usual actions #h(1fr) $->$ anomaly detection \
-  Actions leading to break-ins #h(1fr) $->$ misuse detection  \
-  Actions inconsistent with spec of privileged programs #h(1fr) $->$
-  specification-based detection
-
 == Intrusion Detection System (IDS)
 
 === Why we need an IDS
 
-A firewall cannot see:
-- Allowed traffic that passes without inspection
-- Users importing malware
-- Attacks that never cross the firewall
+A firewall cannot see
+Allowed traffic that passes without inspection,
+Users importing malware, or
+Attacks that never cross the firewall.
 IDS continuously monitor network and system activity to detect malware and intrusion
 attempts.
 
@@ -696,13 +828,13 @@ attempts.
   [], [Host-based IDS], [Network IDS],
   tg[Pros],
   [
-    - Effects of an attack are clearly visible (e.g. file modifications)
+    - Effects of attack clearly visible (e.g. file modifications)
     - No problems with encrypted network data
-    - Few false positives thanks to context (OS, apps)
+    - Few false positives
   ],
   [
     - Broad view of all activity in the segment
-    - No additional load on monitored systems
+    - No additional load on hosts
     - Sensors well protected (passive, no IP address needed)
   ],
 
@@ -710,14 +842,13 @@ attempts.
   [
     - Limited view on one host
     - Additional load on the monitored system
-    - Cannot easily be hidden - attackable
-    - Sensor untrustworthy after a successful attack
+    - Not easily hidden - attackable
+    - Untrustworthy after attack
   ],
   [
-    - Problems with encrypted traffic
-    - Result of an attack attempt hard to see
+    - Hard to see result of attempts
     - Additional hardware required
-    - Large traffic volumes (10/100 Gbit/s links)
+    - Large traffic volumes
     - Hard to see all traffic in switched networks
   ],
 )
@@ -755,7 +886,6 @@ attempts.
 
 Analyzes characteristics of system, compares
 with expected
-
 / Threshold Metrics: Anomalous if Nr. of events outside range
 / Statistical methods: Anomalous if mean/stddev outside expected interval.
   Adaptable over time $->$ aging
@@ -776,7 +906,7 @@ with expected
 
 === Reactive responses
 
-/ Too late: Some packets always get through before response takes effect
+/ Too late: Some packets get through before resp. takes effect
 / One packet: Single-packet attacks always get through
 / Repeatable: Same attack can be repeated
 / DoS abuse: Blocking with firewall rules can be abused
@@ -790,17 +920,16 @@ An IPS is an IDS with active interception capabilities
 
 === Considerations
 
+An IPS checks every packet -- it must be fast and precise
 #procontra[
-  - If operated correctly, no attack traffic reaches the target: suspicious packets are held and forwarded only if no alert is raised
+  - No attack traffic reaches target: suspicious packets are held and forwarded only if no alert is raised
   - Protects against single-packet attacks
 ][
-  - Packets can only be held very briefly, so legitimate communication is not noticeably delayed
-  - Resource-intensive: analysis in near-real time
+  - Packets can only be held briefly
+  - Resource-intensive
   - Limited correlation with other events and sensors
-  - False positives lock out legitimate users (an IDS only registers them)
+  - False positives lock out users
 ]
-
-An IPS checks every packet -- it must be fast and precise
 
 == IDS Evasion
 
@@ -822,18 +951,19 @@ Idea: Make sure IDS sees data differently than target system
 There are thousands of combinations, hard to pattern match
 / Countermeasure: normalize first
 
-#todo[summary S51..53]
+// #todo[summary S51..53]
+#todo[summary S53]
 
 = IoT Security
 
-/ IT: Information technology (PCs, servers -- wired).
-  bougth by: Enterprise IT
-/ OT: Operational technology (medical machinery -- wired).
-  bougth by: Enterprise OT
-/ PT: Personal technology (smartphones -- wireless).
-  bougth by: Consumers (employees)
-/ IoT: Sensor / actuator technology (Single-purpose device -- wireless).
-  bougth by: Consumers, IT and OT
+/ IT: Information technology (PCs, srv).
+  bougth by Enterprise IT
+/ OT: Operational technology.
+  bougth by Enterprise OT
+/ PT: Personal technology (+wireless).
+  bougth by Consumers
+/ IoT: Sensor/actuator technology (Single-purpose+wireless).
+  bougth by Consumers, IT and OT
 
 == What is an IoT System
 
@@ -845,29 +975,22 @@ There are thousands of combinations, hard to pattern match
 === Layered Architecture
 
 $ #sbx[Cloud] <-> #sbx[Gateway] <-> #sbx[Devices] $
-/ Scale: There are many times more devices than clients -- servers cannot handle that many connections
-/ Energy: Talking to the cloud directly would "kill" battery-powered devices.
+Gateway structures the traffic, becomes a high-value target
+/ Scale: Lots of devices, servers cannot handle all connections
+/ Energy: Talking to the cloud directly would "kill" battery
 / Reach: Long-haul communication is costly
-/ Security: TLS is required, not all devices have full cryptographic support
-Gateway structures the traffic -- and becomes a high-value target itself.
+/ Security: TLS required, not all devices w/ full crypto support
 
-#todo[summary S54..56]
+// #todo[summary S54..56]
 
 == Threat Analysis
 
-#comment[
-  === Where to start
-
-  / Areas to secure: Systems (authentication, access control), Application,
-    Communication / network, Cloud, Gateway, Device
-
-  Approaches:
-
-  / Threat analysis: e.g., STRIDE, MITRE ATT&CK
-  / Security recommendations: Implement NIST, IETF, ... guidance
-  / Learn from attacks: What went wrong elsewhere?
-  / Design patterns: Follow proven architectures
-]
+/ Areas to secure: Systems (auth, AC), Application,
+  Communication / network, Cloud, Gateway, Device
+/ Threat analysis: e.g., STRIDE, MITRE ATT&CK
+/ Security recommendations: Implement NIST/IETF ... guide
+/ Learn from attacks: What went wrong elsewhere?
+/ Design patterns: Follow proven architectures
 
 === Threat Modeling
 
@@ -887,12 +1010,657 @@ Gateway structures the traffic -- and becomes a high-value target itself.
 / Least privilege: Give a program only the minimum privileges
 / Least common mechanism: Minimize mechanisms shared between users and processes
 / Defense in depth: Layers of independent defenses
-/ Trust no one: Establish root of trust, verify everything back to it
-/ Secure the weakest link: Attackers have finite resources too -- they go for the weakest link.
+/ Trust noone: Create root of trust, verify everything back to it
+/ Secure the weakest link: Attackers have finite resources too
 
-#todo[summary S57..72]
+#todo[summary S57..58]
+#todo[summary S59..71 diagrams]
+
+#todo[shorten from here]
+
+#let keynode = (
+  ..args,
+  label: none,
+  fill: colors.darkblue,
+  stroke: colors-l.darkblue,
+) => node(
+  ..args,
+  width: 4em,
+  height: 2em,
+  shape: key.with(label: label, fill: fill, stroke: stroke),
+)
+
+#let dkeynode = keynode
+#let pkeynode = keynode.with(fill: colors.purple, stroke: colors-l.purple)
+#let rkeynode = keynode.with(fill: colors.red, stroke: colors-l.red)
+#let gkeynode = keynode.with(fill: colors.green, stroke: colors-l.green)
+
+== Secure Boot
+
+Secure boot is the defense against malicious firmware.
+#align(
+  center,
+)[#sbx[Boot ROM]$->$#sbx[Bootloader]$->$#sbx[OS kernel]$->$#sbx[Application]]
+/ Root of trust: ROM is immutable and holds the key,
+  everything else is checked against it
+/ If a check fails: Refuse to boot/fall back to recovery image
+/ Limitation: proves what was loaded, not that it runs correctly
+
+== Roots of trust in hardware
+
+#table(
+  columns: (2fr, 3fr, 3fr),
+  [Type], [What it is], [Typical use],
+  [#strong[T]rusted #strong[P]latform #strong[M]odule],
+  [std chip; measures boot, stores keys],
+  [Gateways, industrial PCs],
+
+  [Secure element],
+  [Non-tamper chip, stores keys, runs crypto],
+  [Smart cards, payment, small IoT devices],
+
+  [#strong[T]rusted #strong[E]xecution #strong[E]nv],
+  [Isolated "secure world" on main CPU],
+  [Phones, gateways, set-top boxes],
+
+  [#strong[P]hysical #strong[U]ncloneable #strong[F]n],
+  [Key derived from assembly differences of chip],
+  [Low-cost device identity],
+)
+
+=== Remote Attestation
+
+- $"[V]"->"[D]"$ Nonce prevents replaying an old "good" answer
+- $"[D]"->"[V]"$erifier learns which software booted (Proves state)
+- The guiding Standard is
+  IETF RATS architecture.
+- IoT platforms admit only successfully attested $"[D]"$evices
+
+=== Secure Firmware Updates
+
+*Vendor signs* image+manifest $->$ *Distributes* through cloud \
+*Device verifies* sig+version $->$ *Installs to slot B*, A keeps
+running $->$ *Reboot and check* then commit or roll back to A
+
+/ Signed manifest: Describes image and its conditions
+/ Anti-rollback: Monotonic ver ctr, no downgrade to vuln ver
+/ A/B partitions: Failed update never bricks the device.
+/ Staged rollout: First 1%, then everyone, stop if devices fail
+
+== Secure Connections
+
+=== Protection of small devices
+
+Due to few resources: protection through gateways/net
+infra
+/ Turn off unneeded ports: No SNMP or Telnet
+/ Fuzz test: All open ports.
+/ Static code analysis: Before every release.
+/ Reboot often: And use a secure boot mechanism.
+/ Update securely: Everything, signed and verified updates.
+/ Authenticate first: Everything before sending payload.
+/ Gather tiny devices: Behind a firewall.
+
+=== Protection of bigger devices
+
+Bigger devices protect themselves as well.
+/ Firewalls everywhere: Device, gateway, cloud interface
+/ Filter + host IDS: Filter incoming traffic for known attacks
+/ Allow-list: A secured list of trusted endpoints
+/ Secure channel: Confidentiality, integrity, authenticity
+/ Hardware protection: Use what the device offers
+
+=== Crypto for constrained devices
+
+#table(
+  columns: (1fr, 1fr, 2fr),
+
+  [Need], [Standard], [In one line],
+  [Secure channel],
+  [DTLS 1.3],
+  [TLS for UDP - handshake and records for lossy links],
+
+  [End-to-end messages],
+  [OSCORE],
+  [protects CoAP messages across proxies and gateways],
+
+  [Key exchange], [EDHOC], [compact authenticated key exchange for OSCORE],
+
+  [Lightweight cipher],
+  [Ascon],
+  [authenticated encryption and hashing for small microcontrollers],
+
+  [Credentials], [PSK, raw pubkeys, certs], [from cheapest to most manageable],
+)
+
+== Network Design & Detection
+
+IoT is an untrusted zone $=>$ DMZ/separate Zone
+/ Admin from one place: Management only from mgmt zone
+
+=== Why Endpoint Security Fails on IoT
+
+/ No agent: Cannot install EDR/antivirus on a camera or a PLC.
+/ No logs: Also closed firmware you cannot inspect.
+/ No owner: "shadow IoT" bought by facilities or users.
+/ No quick patch: Updates take months or never come.
+
+=== Detecting Compromised IoT Devices
+
++ Discover: find every device
++ Profile: what is it? (fingerprint)
++ Baseline: learn normal traffic
++ Detect: flag deviations
++ Respond: isolate, patch, replace
+
+/ New destinations: a camera talking to new countries or hosts
+/ Volume spikes: sudden outbound floods: DDoS participation
+/ Scanning: connection attempts to Telnet/SSH: bot spreading
+/ Odd DNS: queries to random/newly registered domains
+
+IoT behavior is narrow+predictable: anomaly-based detection
+
+== Secure IoT Cloud
+
+=== Challenges
+
+/ Central data management & analytics:
+  Authentication of all IoT devices must scale.
+  Incoming data must not look like a DDoS attack.
+  End-to-end integrity of data must be ensured.
+/ Device provisioning:
+  Registration, authentication and authorization.
+  Cloud services only talk to legitimate devices.
+  Data input by rogue devices must be prevented.
+/ Device management & updates:
+  IoT devices live 10+ years: software and firmware must
+  be securely updatable after deployment
+/ Encrypted communication:
+  Every channel -- sensor/actuator $->$ gateway $->$ cloud --
+  must be considered for encryption
+
+=== Device provisioning (Azure IoT)
+
+#align(center, {
+  let nr = box.with(stroke: 1pt, radius: 1em, inset: .25em)
+  diagram(
+    spacing: (8em, 1pt),
+    node((1, 0), [Device Provisioning\ Service (DPS)], stroke: none),
+    node((1, 1), [#nr[1] Enrollment List]),
+    node((0, 0.4), shape: mobile, width: 2em, height: 4em),
+    edge("<|-|>", label: nr[2], shift: .4),
+    edge("<|-|>", label: nr[3]),
+    edge("<|-|>", label: nr[6], shift: -.4),
+    edge(
+      (2, 0.4),
+      "<|-|>",
+      shift: (-.4, .4),
+      label: [#nr[7] #nr[8]],
+      bend: -20deg,
+    ),
+    node(enclose: ((1, 0), (1, 1)), width: 12em, height: 6em, inset: 0pt),
+    edge("<|-|>", label: nr[4], shift: .2),
+    edge("<|-|>", label: nr[5], shift: -.2),
+    node((2, 0.4), [IoT Hub], width: 12em, height: 6em),
+  )
+})
+
++ Device manufacturer adds the device registration information to the enrollment list.
++ Device contacts the DPS endpoint set at the factory. The device passes the identifying information to DPS to prove its identity.
++ DPS validates the identity of the device by validating the registration ID and key against the enrollment list entry using either a nonce challenge (TPM) or standard X.509 verification (X.509).
++ DPS registers the device with an IoT hub and populates the device’s desired (twin) state.
++ The IoT hub returns device ID information to DPS.
++ DPS returns the IoT hub connection information to the device. The device can now start sending data directly to the IoT hub.
++ The device connects to the IoT hub.
++ The device gets the desired state from its device twin in IoT hub.
+
+== Privacy in IoT
+
+=== Privacy Controls for IoT
+
+/ PII: Personally Identifiable Information
+
+Access controls to PII:
+- Mandatory logins
+- Restrictive operating system permissions on files
+- Password "security"
+- 2FA for privileged accounts
+- Account "maintenance" (old/unused accounts)
+
+Data anonymization:
+- Delete: Remove the data from the data set
+- Mask: Hide parts of a value, e.g., \*\*\*\*1234
+- Generalize: Replace by a range, e.g., age 30-39
+- Tokenize: Replace by a random token
+
+Differential privacy:
+- Add a controlled amount of noise to the data or query results.
+
+Retention & deletion:
+- Define how long data is kept -- and delete it reliably.
+
+Privacy regulation:
+- GDPR (EU)
+- Swiss Federal Act on Data Protection (FADP, 2023)
+- California Consumer Privacy Act (2018)
+
+== Regulation & Standards
+
+=== Why the IoT Market Fails
+
+/ Externalities: Mirai's victims (Dyn, Twitter users) were not the device owners
+  -- owners had no reason to care.
+/ Information asymmetry: Buyers cannot see security -- they buy on price and features.
+/ Race to the bottom: Cheap, fast to market, no support after the sale -- security is the first cost to cut.
+
+Answer: minimum requirements by law and visible labels -- as for electrical safety (CE marking) or
+energy efficiency.
+
+Attackers follow the money; regulation changes who pays.
+
+=== ETSI EN 303 645
+
+#let gcd = grid.cell.with(fill: colors-l.darkblue)
+#let gcp = grid.cell.with(fill: colors-l.purple)
+#grid(
+  columns: 3,
+  inset: .5em,
+  gcp[No universal default passwords],
+  gcp[Vulnerability disclosure policy],
+  gcp[Keep software updated],
+
+  gcd[Store credentials securely],
+  gcd[Communicate securely],
+  gcd[Minimize attack surfaces],
+
+  gcd[Ensure software integrity],
+  gcd[Protect personal data],
+  gcd[Resilience to outages],
+
+  gcd[Examine telemetry data],
+  gcd[Easy deletion of user data],
+  gcd[Easy installation & maintenance],
+
+  gcd[Validate input data],
+)
+
+#highlight(fill: colors-l.purple, [Highlighted]): the provisions behind the three UK PSTI requirements.
+
+/ SBOM: Software Bill of Materials. A machine-readable inventory of the components in a product
+
+== Radio Frequency (RF)
+
+/ Shared medium: Every receiver in range gets the same signal – including the attacker.
+/ Range depends on physics: Frequency, transmit power, antenna, walls and water decide how far a signal goes.
+  Signals do not stop at the building wall.
+/ Anyone can transmit: Injection, spoofing and jamming need only a cheap radio.
+  Jamming cannot be prevented by cryptography.
+
+=== Data Transmission
+
+A pure carrier (sine wave) carries no information -- all its properties are constant.
+
+Modulation adds information by changing:
+/ Amplitude: the strength (power) of the signal
+/ Frequency: how often the signal repeats per second
+/ Phase: the position within the signal's cycle at a given time
+
+This isn't free though:
+- *Range costs data rate:* LoRaWAN reaches 10 km -- with a few hundred bit/s.
+- *Range costs energy:* Wi-Fi is fast but power-hungry; BLE and LoRa run for years on a battery.
+- *Security costs both:* Every extra byte (MAC tag, nonce, handshake) costs airtime and battery.
+Consequence: low-power protocols use short MACs and few handshakes
+
+=== Wired vs Wireless
+
+/ Encrypt every frame: Eavesdropping is passive and invisible.
+/ Authenticate every frame: Not just once at login – any frame could be injected.
+/ Availability = Problem: Jamming and (without PMF) deauth.
+
+== Wi-Fi
+
+/ STA / Supplicant: Station = client device,
+/ AP: Access Point (authenticator),
+/ PMK: Pairwise Master Key – long-term key (from PSK or from 802.1X),
+/ PMF: Protected Management Frames -- IEEE 802.11w, encrypts certain Wi‑Fi management frames to prevent attacks like deauthentication and disassociation spoofing,
+/ PTK: Pairwise Transient Key – session key for unicast traffic,
+/ GTK: Group Temporal Key – shared key for broadcast/multicast traffic,
+/ MIC: Message Integrity Code (= MAC in crypto terms),
+/ ANonce / SNonce: Random nonces of authenticator / supplicant,
+/ RSNE: Robust Security Network Element – announces supported ciphers and AKMs,
+/ Key RSC: Key Receive Sequence Counter – current group-key packet number (replay protection),
+
+=== Channels
+
+/ 2.4 GHz: channels 1–13 in Europe (14 only in Japan), 20 MHz wide but only 5
+  MHz apart $->$ overlapping. Use 1, 6, 11.
+/ 5 GHz: channels 36–165, non-overlapping; can be bonded to 40/80/160 MHz. Most channels require DFS (Dynamic Frequency Selection): the AP must vacate the channel when it detects radar.
+  - Switzerland: 36–48 without DFS, 52–140 with DFS
+/ 6 GHz (Wi-Fi 6E/7): channels 1–233 (5925–7125 MHz); Switzerland/Europe: lower part 5945–6425 MHz
+
+Security note: a forged radar event or interference can force an AP to change channel – DFS is an availability lever.
+
+=== Frame Types
+
+/ Management frames: Beacon, probe, (de)authentication, (dis)association \
+  #tr[not protected in WPA2 (unless PMF / 802.11w)]
+/ Control frames: RTS, CTS, ACK, block ACK \
+  #td[never protected]
+/ Data frames: Your IP packets \
+  #tg[encrypted + authenticated]
+
+#{
+  set text(font: code-font, size: .9em)
+  show "Authenticated": highlight.with(fill: colors-l.darkblue)
+  show "Encrypted": highlight.with(fill: colors-l.green)
+  align(center, diagram(
+    spacing: (0pt, 1em),
+    edge((-1, 0), (3.5, 0), "<->", label: "Authenticated by the MIC"),
+    edge((1.25, 2), (3.5, 2), "<->", label: "Encrypted"),
+    node((0, 1), width: 8em)[MAC header],
+    node((1, 1), width: 6em)[CCMP hdr],
+    node((2, 1), width: 18em)[Payload],
+    node((3, 1), width: 6em)[MIC],
+    node((4, 1), width: 6em)[FCS],
+  ))
+}
+
+Not covered by the MIC: mutable header fields (duration, sequence number, retry bit) and the FCS (just a CRC).
+
+Without PMF, management frames are not authenticated – anyone can forge a deauth frame.
+
+=== Message Integrity Code (MIC)
+
+#align(center, diagram(
+  spacing: (4em, 2em),
+  node((0, 0.5), [*Message*]),
+  edge((1, 1), "-|>"),
+  gkeynode((0, 1.5), label: [Secret key]),
+  edge((1, 1), "-|>"),
+  node((1, 1), [*MIC function*\ WPA2: HMAC-SHA1]),
+  edge("-|>"),
+  node((2, 1), [*MIC*\ tag]),
+))
+
+A short tag computed from the message and a secret key.
+- Right key + unchanged message $->$ tag matches.
+- Wrong key or changed message  $->$ tag is wrong.
+
+In the handshake: the "proof" in each message is a MIC keyed with the KCK (part of the PTK).
+
+Consequence: computing the right MIC proves you know the key – without revealing it.
+
+== Wi-Fi Security
+
+// #todo[W11 S23]
+
+=== Personal vs. Enterprise
+
+#table(
+  columns: 2,
+  [Personal (PSK/SAE)], [Enterprise (IEEE 802.1X)],
+  [
+    One shared passphrase for everybody.
+    All keys are derived from this passphrase.
+
+    #tr[
+      - Revoking one user means changing the passphrase for all
+      - WPA2: every insider can decrypt the others' traffic
+    ]
+  ],
+  [
+    Individual credentials (password or certificate) checked by a RADIUS server.
+    EAP method decides the security (EAP-TLS, PEAP, ...)
+
+    #tg[
+      - Per-user keys, per-user revocation, dynamic VLANs
+    ]#tr[
+      - Needs PKI/RADIUS -- hard for headless IoT devices
+    ]
+  ],
+)
+
+Enterprise mode is exactly 802.1X with EAP. Both modes end with the same 4-way handshake that derives the session keys.
+
+=== WPA2 (IEEE 802.11i)
+
+/ CCMP encryption: AES in Counter mode with CBC-MAC (AES-CCM): confidentiality + integrity, 48-bit packet number against replay
+/ 4-way handshake: Fresh per-session keys for every connection – even if the passphrase stays the same
+/ Mandatory since 2006: Required for Wi-Fi Alliance certification; still the most deployed standard
+/ Weak spot: Personal model. The passphrase can be guessed offline from a recorded login; no forward secrecy
+
+Connecting (Personal):
++ Probe: the client sends probe requests to discover nearby networks; APs answer with probe responses (and send beacons).
++ Authentication: 802.11 "Open System" authentication – a legacy step that authenticates nothing.
++ Association: the client requests to join; the AP accepts or rejects.
++ 4-way handshake: four EAPOL-Key messages derive the keys for unicast and broadcast/multicast traffic.
+
+=== Creating the keys
+
+Step 1: long-term key (once per network) \
+Slow hash function (PBKDF2) takes Passphrase and SSID and produces the 256-bit
+master key (PMK)
+
+Step 2: session keys (every connection) \
+PMK, both MAC addresses and two random nonces get fast mixed into a PTK (session
+key)
+
+The PTK bundles three keys:
+#grid(
+  columns: (1fr, 1fr, 1fr),
+  [*KCK*\ checks the handshake (MIC)],
+  [*TK*\ encrypts your data],
+  [*KEK*\ wraps the group key GTK],
+)
+
+Broadcast/multicast uses a shared group key (GTK) the AP hands out – same for all clients.
+
+=== 4-Way Handshake
+
+Goal: Both sides prove they know the PMK and agree on
+fresh nonces – so each session gets its own keys
+without ever sending the passphrase.
+
+ANonce = AP's random number \
+SNonce = client's random number \
+After msg 2 the AP can compute the PTK too, and vice-versa.
+
+Key idea: the nonces make every session key unique – the passphrase alone never travels over the air.
+
+=== Offline Password Guessing (WPA2)
+
+Every step in the handshake is deterministic → a guessed passphrase gives
+exactly one MIC.
+
+The attacker needs only one captured handshake (msg 1 + 2):
+for each word in a dictionary:
++ compute PMK → PTK → KCK from the guess
++ compute the MIC of message 2
++ does it match the captured MIC? match → the guess is the passphrase.
+
+Offline = no AP contact. The AP never sees the guessing; no lockout, no rate
+limit.
+
+SAE makes the recorded traffic useless for guessing. \
+
+=== SAE
+
+/ Recorded traffic is useless: No value in the transcript lets you test a password guess.
+/ One guess per interaction: Online attack only – the AP can rate-limit.
+/ Forward secrecy: Learning the password later does not decrypt old sessions. Like an ephemeral DH key exchange.
+
+=== WPA3
+
+/ SAE instead of PSK: The handshake we just saw – no offline guessing, forward secrecy
+/ PMF mandatory: Management frames (deauth, disassoc) are authenticated
+/ Enterprise 192-bit mode: GCMP-256, SHA-384, EAP-TLS with strong curves (CNSA suite)
+/ Enhanced Open (OWE): Encryption for open hotspots (unauthenticated Diffie-Hellman)
+
+== Attacks
+
+=== Key Reuse Attack (KRACK)
+
+WPA2 (CCMP) encrypts in counter mode. simplified:
+`
+keystream = AES(TK, packet number)
+ciphertext = plaintext XOR keystream
+`
+The packet number (a nonce) must never repeat for a key.
+Installing a key resets the packet number to 0.
+
+If the same key + number is used twice:
+$
+          C_1 = & P_1 xor K \
+          C_2 = & P_2 xor K \
+  C_1 xor C_2 = & P_1 xor P_2
+$
+The keystream cancels out – known plaintext reveals
+the rest, and frames can be replayed.
+
+/ Key reinstallation: force a device to install an already-used key again → its packet number restarts → nonce reuse.
+/ Not a crypto break: The standard allowed re-installing a key that was already in use.
+/ Effect: Packet number restarts → nonce reuse → decrypt and replay (see previous slide).
+/ Fix: Patch: never re-install a key already in use (clients and, for fast roaming, APs).
+
+==== What the attacker gets
+
+#table(
+  columns: 3,
+  [Victim], [Result], [What the attacker can do],
+  [WPA2 with CCMP (default)],
+  [keystream reuse],
+  [decrypt frames with known/guessable content; replay frames],
+
+  [WPA2 with GCMP], [keystream + auth key], [decrypt, replay and forge frames],
+  [Linux / Android 6.0+ (wpa_supplicant 2.4/2.5)],
+  [all-zero key installed],
+  [decrypt everything; inject and manipulate traffic],
+)
+
+The passphrase / PMK – and the key itself are not leaked (except the all-zero case).
+HTTPS, VPN and other end-to-end encryption on top of Wi-Fi are still protected.
+
+Consequence: KRACK breaks the link layer only – end-to-end encryption (TLS) is what still saves the data.
+
+=== Attacks on the medium
+
+/ Deauthentication: Forged management frame disconnects a client. DoS – or forces a new handshake for the offline attack.
+/ Evil twin / rogue AP: Same SSID, stronger signal: clients connect to the attacker. Works with open networks and with leaked PSKs.
+/ Jamming: Noise or reactive jamming on a channel. No cryptographic defense – only detection and localization.
+
+Defenses:
++ PMF (802.11w) – authenticates deauth/disassoc frames; mandatory with WPA3
++ WIDS/WIPS – wireless intrusion detection: rogue APs, deauth floods, jamming
+
+In practice: many networks keep PMF "optional" because old IoT clients cannot do it.
+
+== WPA2/3 Enterprise
+
+Basically 802.1X over the air:
+The 4-way handshake plays the part MKA plays for MACsec.
+
+=== Comparison to MACsec
+
+#table(
+  columns: (auto, 1fr, 1fr),
+  [], [MACsec (wired)], [WPA2/3-Enterprise (Wi-Fi)],
+  emph[Authentication],
+  [IEEE 802.1X / EAP over EAPOL],
+  [IEEE 802.1X / EAP over EAPOL],
+
+  emph[Root key from EAP], [MSK → CAK], [MSK → PMK],
+  emph[Key agreement],
+  [MKA: key server distributes SAK],
+  [4-way handshake: PTK + GTK],
+
+  emph[Traffic key],
+  [SAK (per connectivity association)],
+  [TK (pairwise), GTK (group)],
+
+  emph[Cipher], [GCM-AES-128/256], [AES-CCMP-128, GCMP-256],
+  emph[Replay protection],
+  [Packet Number (PN) in SecTag],
+  [Packet Number (PN) in CCMP header],
+
+  emph[Protects], [one hop: port to port], [one hop: station to AP],
+)
+Both protect only the first hop – end-to-end protection still needs TLS or IPsec.
+
+== Getting headless IoT onto Wi-Fi
+
+#table(
+  columns: 3,
+  [Method], [How it works], [Assessment],
+  [Shared PSK],
+  [one passphrase for all devices],
+  [one leak compromises all; no revocation],
+
+  [Per-device PSK],
+  [RADIUS returns a PSK (and VLAN) per MAC address (vendor names: iPSK, DPSK, PPSK)],
+  [revocation per device; works with WPA2-only clients],
+
+  [MAB + profiling],
+  [MAC address is the identity → restricted IoT VLAN (#6: "isolate")],
+  [MAC is spoofable – only acceptable with strict segmentation],
+
+  [EAP-TLS + device certificate],
+  [IEEE 802.1AR IDevID/LDevID (#6) as client certificate],
+  [strongest; needs PKI and capable devices],
+
+  [Wi-Fi Easy Connect (DPP)],
+  [scan QR code with the device's public key → provision credentials],
+  [modern onboarding without typing secrets],
+)
+
+Today: Matter smart-home devices are commissioned via BLE and then join Wi-Fi or Thread with provisioned credentials.
+
+== LoRa(WAN)
+
+#grid(
+  columns: 2,
+  grid(
+    stroke: 1pt,
+    inset: .5em,
+    gutter: 0pt,
+    [
+      *Application payload*\
+      your sensor data
+    ],
+    [
+      *LoRaWAN (MAC layer)*\
+      open spec by the LoRa Alliance: addressing, keys, MIC, join
+    ],
+    [
+      *LoRa (physical layer)*\
+      proprietary chirp modulation by Semtech
+    ],
+    [
+      *License-free sub-GHz band*\
+      EU: 863–870 MHz · US: 902–928 MHz
+    ],
+  ),
+  [
+
+    LoRa = how bits travel over the air\ LoRaWAN = who may send them and how they are protected.
+
+    Numbers:
+    - 2–15 km range (urban – rural)
+    - 0.25–5.5 kbit/s EU868, 125 kHz channels
+    - 51–222 bytes max. payload per message
+    - years on a battery
+  ],
+)
+
+
+
+
+
+
+
 
 = Privacy
+
+#todo[differential privacy, output privacy]
 
 / Hard Privacy: Subject provides as little data as possible
 / Soft Privacy: Trusted controller responsible for protection
@@ -914,7 +1682,6 @@ Gateway structures the traffic -- and becomes a high-value target itself.
 = Anonymity
 
 Being not identifiable within a set of subjects (anonymity set).
-
 / Unlinkability of action and identity: For example, a sender and their email are no more related after observing the communication than they were before
 / Unobservability: Any item of interest (message, event, action) is indistinguishable from any other item of interest
 
@@ -922,18 +1689,15 @@ Being not identifiable within a set of subjects (anonymity set).
 
 Adversary knows all senders and all receivers, but cannot link a sent
 message with a received message.
-
 / High-Latency Anonymizers: Cascade of mixes, Large message re-sorting buffers
 / Low-Latency: No re-sorting buffers, allows interactive services e.g. SSH,
   vulnerable to global observer, anonymity drops during low traffic volume
 / Mixnet: Sequence of mixers. Even if some are exploited, one good mix
   guarantees anonymity
-
 Chaum originally proposed textbook RSA
 - Problem: Textbook RSA is deterministic (for a given public key).
   Same message → same ciphertext
 - Solution: Add random string to encryption
-
 Encryption of message $M$ under public key of $B$: ${M}_("pk"(B))$ \
 Randomness for indistinguishability: ${r_0, M}_("pk"(B))$ \
 
@@ -943,9 +1707,9 @@ Randomness for indistinguishability: ${r_0, M}_("pk"(B))$ \
 == Tor
 
 - Anonymizes bidirectional TCP streams over the Internet
-- Perfect forward secrecy thanks to Diffie-Hellman key exchanges
+- Perfect forward secrecy thanks to Diffie-Hellman KEX
 - Trusted directory authorities list the current onion routers
-- Exit policies define the hosts and ports an exit node will connect to
+- Exit policies define hosts/ports an exit node will connect to
 - Leaky-pipe circuit topology and in-band signaling: traffic can leave at any intermediate node
 - Rendezvous points allow for hidden (onion) services
 
@@ -967,8 +1731,9 @@ Randomness for indistinguishability: ${r_0, M}_("pk"(B))$ \
   [Alice and each relay together (DH) – keys are never sent],
 
   [Relay’s long-\ term key],
-  [encrypts the circuit keys],
-  [only authenticates the relay],
+  [#hg[encrypts] the circuit keys],
+  [only
+    #hd[authenticates] the relay],
 
   [Relay key\ stolen later],
   [✗recorded traffic can be decrypted],
@@ -1157,7 +1922,7 @@ Tor Browser: make every user look alike
 
   == 14
   - Can MACsec help against wiretapping? Justify your answer. (2 pts)
-    - Yes, MACsec can provide authenticity and confidentiality for layer 2 traffic
+    - Yes, MACsec can provide #hd[authenticity] and #hg[confidentiality] for layer 2 traffic
       between devices. (It does not hide the MAC addresses.)
 ]
 
@@ -1172,7 +1937,7 @@ Tor Browser: make every user look alike
     columns: 5,
     [Protocol],
     [Layer],
-    [Who is authenticated],
+    [Who is #hd[authenticated]],
     [How the key is established],
     [Protection of traffic],
 
@@ -1225,10 +1990,11 @@ Tor Browser: make every user look alike
     [AEAD per message],
   )
 
-  Partly: DNSSEC  gives only an authentic channel – signed data, no confidentiality. IoT (#9/10) chains channels hop by hop (BLE / Zigbee to the gateway, TLS to the
+  Partly: DNSSEC  gives only an #hd[authentic] channel – signed data, no confidentiality. IoT (#9/10) chains channels hop by hop (BLE / Zigbee to the gateway, TLS to the
   cloud) – or protects end to end with object security (OSCORE).
 
-  Takeaway  Same recipe everywhere : authentic channel → key exchange → authenticated encryption. QKD  only replaces the key
+  Takeaway  Same recipe everywhere : #hd[authentic] channel → key exchange →
+  #hd[authenticated] #hg[encryption]. QKD  only replaces the key
   exchange.
 
   == Key Hierarchies
