@@ -112,4 +112,74 @@ dothething() {
   fi
 }
 
-dothething
+_completion_bash() {
+  cat <<'EOF'
+_typ_completion() {
+  local cur prev modules types actions
+
+  cur="${COMP_WORDS[COMP_CWORD]}"
+  prev="${COMP_WORDS[COMP_CWORD-1]}"
+
+  case "$COMP_CWORD" in
+    1)
+      modules=$(fd info.typ --exclude template 2>/dev/null |
+        cut -d'/' -f1 | sort -u)
+      COMPREPLY=( $(compgen -W "all web $modules" -- "$cur") )
+      ;;
+    2)
+      types="all pdf doc cs img deck"
+      COMPREPLY=( $(compgen -W "$types" -- "$cur") )
+      ;;
+    3)
+      actions="develop compile open watch"
+      COMPREPLY=( $(compgen -W "$actions" -- "$cur") )
+      ;;
+    *)
+      COMPREPLY=()
+      ;;
+  esac
+}
+
+complete -F _typ_completion typ
+EOF
+}
+_completion_zsh() {
+  cat <<'EOF'
+#compdef typ
+
+_typ() {
+  local state
+  local -a modules
+
+  _arguments -C \
+    '1:module:->modules' \
+    '2:type:->types' \
+    '3:action:->actions'
+
+  case "$state" in
+    modules)
+      modules=( ${(f)"$(fd info.typ --exclude template 2>/dev/null | cut -d'/' -f1 | sort -u)"} )
+      compadd -- all web "${modules[@]}"
+      ;;
+    types)
+      compadd -- all pdf doc cs img deck
+      ;;
+    actions)
+      compadd -- develop compile open watch
+      ;;
+  esac
+}
+
+_typ "$@"
+EOF
+}
+
+if [ "${1-}" == completion ]; then
+  if [ "${2-}"  == zsh  ]; then
+    _completion_zsh
+  elif [ "${2-}" == bash ]; then
+    _completion_bash
+  fi
+else
+  dothething
+fi

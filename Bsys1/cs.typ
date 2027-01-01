@@ -86,8 +86,8 @@ gesamten Byte verarbeitet werden.
     inset: .25em,
     [00],
     [00],
-    [80],
-    [85],
+    [CA],
+    [FE],
     extra: (
       grid.cell(colspan: 3, stroke: none)[],
       [Byte],
@@ -104,8 +104,8 @@ gesamten Byte verarbeitet werden.
     inset: .25em,
     [00],
     [00],
-    [80],
-    [05],
+    [CA],
+    [FE],
     extra: (
       [Byte],
       grid.cell(colspan: 3, stroke: none)[],
@@ -121,6 +121,12 @@ gesamten Byte verarbeitet werden.
 )
 
 = Assembly
+
+```asm
+dw 0x2135 ; = db 0x35, 0x21
+dd 0x2135 ; = db 0x35, 0x21, 0x00, 0x00
+dq 0x2135 ; = db 0x35, 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+```
 
 // Traditionell arbeitet der NASM im 16-Bit-Modus, Operationen haben hier andere
 // Opcodes als im 64-Bit-Modus. #box(```asm BITS 64```)
@@ -172,28 +178,32 @@ gesamten Byte verarbeitet werden.
 / General Purpose: Kann nach belieben verwendet werden
 / Special Purpose: Wird für einen spezifischen Zweck verwendet, nur gewisse
   Operationen können darauf zugreifen
-
-#[
-  #set text(size: .75em)
-  #align(center, bytes-tbl-custom(
-    inset: .25em,
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [AH],
-    [AL],
-    extra: (
-      grid.cell(colspan: 6, stroke: none)[],
-      grid.cell(colspan: 2)[AX],
-      grid.cell(colspan: 4, stroke: none)[],
-      grid.cell(colspan: 4)[EAX],
-      grid.cell(colspan: 8)[RAX],
-    ),
-  ))
-]
+#grid(
+  columns: (1fr, auto, 1fr),
+  [0],
+  [
+    #set text(size: .75em)
+    #align(center, bytes-tbl-custom(
+      inset: .25em,
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [AH],
+      [AL],
+      extra: (
+        grid.cell(colspan: 6, stroke: none)[],
+        grid.cell(colspan: 2)[AX],
+        grid.cell(colspan: 4, stroke: none)[],
+        grid.cell(colspan: 4)[EAX],
+        grid.cell(colspan: 8)[RAX],
+      ),
+    ))
+  ],
+  [63],
+)
 
 === Allzweckregister (GPR)
 
@@ -290,7 +300,7 @@ gleich gross sein.
 == Linker
 
 Assembler erzeugt aus `asm`-Dateien Objekt-Dateien. Linker `ld`
-erstellt daraus Executable. Std.-Einsprungspunkt: ```asm _start:```
+erstellt daraus Executable. Standard-Einsprungspunkt: ```asm _start:```
 
 === Syscalls
 
@@ -1255,14 +1265,14 @@ Adresse des Systemaufruf-Handlers.
 
 === Gültiger Zugriff
 
-+ Prozess will auf gültige Adresse zugreifen
+// + Prozess will auf gültige Adresse zugreifen
 + MMU findet Mapping in Mappingtabelle
 + MMU legt reale Adresse auf Speicherbus
 + Prozessor liest/schreibt Daten von/auf Speicherbus
 
 === Ungültiger Zugriff
 
-+ Prozess will auf ungültige Adresse zugreifen
+// + Prozess will auf ungültige Adresse zugreifen
 + MMU stellt fehlendes Mapping fest
 + MMU signalisiert Fault-Interrupt
 + CPU ruft OS-Interrupt-Handler auf, OS übernimmt

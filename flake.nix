@@ -88,6 +88,7 @@
               buildInputs = pre-commit-check.enabledPackages;
               shellHook = pre-commit-check.shellHook + ''
                 unset SOURCE_DATE_EPOCH
+                export TYP_PKG=${self.packages.${getSystem pkgs}.typ}
               '';
               packages = [
                 # merged: https://github.com/typst/typst/pull/7436
