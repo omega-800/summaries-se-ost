@@ -567,25 +567,20 @@ Output operator must be a free function (as for ```cpp std::istream```)
 - Parameters: ```cpp std::ostream&``` and ```cpp Type const&```
 - Returns ```cpp std::ostream&``` for chaining output
 
-/*
 #exbox[```cpp
 #include <ostream>
-
 class Date {
-  int year, month, day;
+  int y, m, d;
 public:
   auto print(std::ostream& os) const -> void {
-    os << year << "/" << month << "/" << day;
+    os << y << "/" << m << "/" << d;
   }
 };
-
-inline auto operator<<(std::ostream& os,
-      Date const& date) -> std::ostream& {
-  date.print(os);
-  return os;
+inline auto operator<<(std::ostream& os, Date const& d)
+    -> std::ostream& {
+  d.print(os); return os;
 }
 ```]
-*/
 
 = Namespaces
 
@@ -2462,3 +2457,12 @@ the initializers in the list.
 - Less elements than members (or bases) $=>$
   - Use member initializer if the skipped members have one
   - Otherwise, they are initialized from empty lists
+
+#todo[
+  - ostream/istream operator implementation example (+header)
+    - when to use inline
+  - hex+setfill stream converter thingie + if sticky
+  - which member-types to add when inheriting from containers
+  - concepts
+  - HS22 constness
+]
