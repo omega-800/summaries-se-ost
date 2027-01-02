@@ -20,7 +20,7 @@
 #{
   set grid(gutter: 0pt)
   wrap-content(
-    columns: (2fr, 1fr),
+    columns: (2fr, 1.5fr),
     figure(image("./img/mascot.jpg")),
     [
       - Multi-paradigm language, now you have a thousand and one way to shoot
@@ -72,7 +72,8 @@
 
 #table(
   columns: (auto, 1fr),
-  table-header([Do's], [Don'ts]), [ ],
+  table-header([Do's], [Don'ts]), [],
+
   [Using global variables], [ ],
   [Redundant returns in ```cpp main()``` that would be implicit], [ ],
   [```cpp using namespace```], [ ],
@@ -160,8 +161,8 @@ auto          <function-name>(<parameters>) -> <return-type>;
 
 Definitions
 ```
-auto          <function-name>(<parameters>) -> <return-type> { /*body*/}
-<return-type> <function-name>(<parameters>)                  { /*body*/}
+auto          <function-name>(<parameters>) -> <return-type> { /* body */ }
+<return-type> <function-name>(<parameters>)                  { /* body */ }
 ```
 
 If a function has a non-void return type it must return a value on every path
@@ -4324,7 +4325,7 @@ Afterwards, we'll have to add the extra template (template) parameter:
 template<typename T, template<typename> typename Container = std::vector>
 class Sack;
 ```
-Which won't work, because SStandard containers usually take more than just the
+Which won't work, because Standard containers usually take more than just the
 element type (e.g. an allocator). We can use variadic templates to overcome that
 issue.
 ```cpp
@@ -4753,7 +4754,10 @@ and not copying the object if done with ```cpp make_shared<T>(this)```.
     }
   };
   ```,
-  highlights: ((line: 6, start: 5, end: 99),),
+  highlights: (
+    (line: 7, start: 5, end: 99, fill: colors-l.green),
+    (line: 6, start: 5, end: 99),
+  ),
 )
 
 / Curiously Recurring Template Pattern (CRTP): When a class derives from a class

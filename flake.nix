@@ -88,7 +88,22 @@
               buildInputs = pre-commit-check.enabledPackages;
               shellHook = pre-commit-check.shellHook + ''
                 unset SOURCE_DATE_EPOCH
-                export TYP_PKG=${self.packages.${getSystem pkgs}.typ}
+
+                # AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+
+                # export TYP_PKG=${self.packages.${getSystem pkgs}.typ}
+
+                # export FPATH="''${TYP_PKG}/share/zsh/site-functions''${FPATH:+:$FPATH}"
+
+                # fpath=("$TYP_PKG/share/zsh/site-functions" $fpath)
+                # autoload -Uz compinit
+                # compinit -i
+
+                # source "''${TYP_PKG}/share/bash-completion/completions/typ.bash"
+
+                # autoload -Uz bashcompinit
+                # bashcompinit
+                # source "$TYP_PKG/share/bash-completion/completions/typ.bash"
               '';
               packages = [
                 # merged: https://github.com/typst/typst/pull/7436

@@ -6,19 +6,20 @@
 #let pro = it => [#tg(sym.checkmark) #tg[#it]]
 #let contra = it => [#tr(sym.crossmark) #tr[#it]]
 
+#let addr-bits = (0, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0)
 #let grid-base = grid.with(
   gutter: 0pt,
   inset: .5em,
   align: center + horizon,
 )
 #let grid-bits = grid-base.with(
-  columns: (6em, ..range(16).map(_ => 2em)),
-  rows: 2em,
-  stroke: (x, y) => if y == 1 and x > 0 { 1pt },
+  columns: range(16).map(_ => 1em),
+  rows: 1em,
+  stroke: (x, y) => if y == 1 { .5pt },
 )
 #let grid-mem = grid-base.with(
-  columns: (4em, ..range(16).map(_ => 1.5em)),
-  rows: 1.5em,
+  columns: (3em, ..range(16).map(_ => 1em)),
+  rows: 1em,
   stroke: (x, y) => if x > 0 {
     if (4, 8).contains(y) {
       (bottom: 1pt, x: colors-l.comment)
@@ -28,9 +29,9 @@
   },
 )
 #let grid-cache = grid-base.with(
-  columns: (1.5em, 1.5em, 2.5em, 6.5em, 4.5em),
-  rows: 1.5em,
-  stroke: (x, y) => if x > 0 and x < 4 and y > 0 { 1pt },
+  columns: (1em, 1em, 2em, 4em, 3em),
+  rows: 1em,
+  stroke: (x, y) => if x > 0 and x < 4 and y > 0 { .5pt },
   fill: (x, y) => if x == 3 and y > 0 { colors-l.comment },
 )
 
@@ -180,6 +181,7 @@ dq 0x2135 ; = db 0x35, 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
   Operationen können darauf zugreifen
 #grid(
   columns: (1fr, auto, 1fr),
+  align: (right, center, left),
   [0],
   [
     #set text(size: .75em)
@@ -234,6 +236,7 @@ dq 0x2135 ; = db 0x35, 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 
 ```asm mov ziel, quelle ```
 In ein _Register_ kann man kopieren:
+#v(-.5em)
 #table(
   columns: (.5fr, 1fr, 1fr),
   table-header([Woher], [Befehl], [Auswirkung]),
@@ -246,8 +249,9 @@ In ein _Register_ kann man kopieren:
 
   [Inhalt `rax`=Inhalt `800[0..7]h`],
 )
-
+#v(-.5em)
 In den _Speicher_ kann man kopieren:
+#v(-.5em)
 #table(
   columns: (.5fr, 1fr, 1fr),
   table-header([Woher], [Befehl], [Auswirkung]),
@@ -260,6 +264,7 @@ In den _Speicher_ kann man kopieren:
 
   [Inhalt `800[0..7]h`=`5`],
 )
+#v(-.5em)
 aber *nicht* direkt vom Speicher in den Speicher.
 Operandengrössen mit `byte,word,dword,qword` angegeben. Operanden müssen
 gleich gross sein.
@@ -1031,6 +1036,43 @@ Intervall $[t - Delta t, t]$).
 / Räumliche Lokalität: Arbeitsbereich enthält benachbarte
   Speicherstellen
 
+#{
+  let ys = (1, 2, 1, 1, 3, 1, 1, 4, 1, 1, 5, 1)
+  let xs = range(12).map(i => i + 1)
+  exbox(grid(
+    columns: (1fr, 1fr),
+    [
+      ```c
+      for (i = 0; i < n; ++i) {
+        s = s + a[i];
+      }
+      m = s / n;
+      ```
+      - Zeitliche Lokalität auf Variablen ```c s```, ```c i``` und ```c n```
+      - Räumliche Lokalität auf Array ```c a```
+    ],
+    align(left, [#diagram2d(
+        height: 8em,
+        width: 90%,
+        yaxis: (
+          lim: (0, 6),
+          label: "Adresse",
+          ticks: xs.zip((
+            ```c s```,
+            ```c a[0]```,
+            ```c a[1]```,
+            ```c a[2]```,
+            ```c a[3]```,
+          )),
+          subticks: none,
+        ),
+        xaxis: (lim: (0, 13), label: "Zeit", ticks: none),
+
+        lq.scatter(xs, ys, size: .5em),
+      )#v(1em)]),
+  ))
+}
+
 = Cache
 
 / Adressen/Daten im Hauptspeicher:
@@ -1056,39 +1098,14 @@ $
 
 == Fully-Associative Cache (FAC)
 
-#grid(
-  columns: (1fr, auto),
-  [
-    - Teilt den $2^m = M$ Byte grossen Cache in $P = M/l = 2^(m - log_2 l)$ Einträge auf.
-    - Overhead (Gesamtspeicherplatz der Tags): $P dot (n - log_2 l)$ Bit.
-    - Eintrag $i$ besteht jeweils aus Tag $t_i$ und Datenbytes ${d_(i,0), d_(i,1),
-        ..., d_(i, l - 1)}$ (die im Hauptspeicher an den Adressen $c_i, ..., c_i + l - 1$ abgelegt sind)
-  ],
-  grid-cache(
-    columns: (3em, 2.5em, 7.5em),
-    fill: (x, y) => if x == 2 and y > 0 and y != 3 { colors-l.comment },
-    [],
-    [t],
-    [Daten ($l$ Byte)],
-    [0],
-    td[`1A2`],
-    ``,
-    [1],
-    td[`07F`],
-    td[`   `],
-    $dots.v$,
-    `...`,
-    ``,
-    [P - 2],
-    td[`101`],
-    ``,
-    [P - 1],
-    td[`2F3`],
-    ``,
-  ),
-)
+- Teilt den $2^m = M$ Byte grossen Cache in $P = M/l = 2^(m - log_2 l)$ Einträge auf.
+- Overhead (Gesamtspeicherplatz der Tags): $P dot (n - log_2 l)$ Bit.
+- Eintrag $i$ besteht jeweils aus Tag $t_i$ und Datenbytes ${d_(i,0), d_(i,1),
+    ..., d_(i, l - 1)}$ (die im Hauptspeicher an den Adressen $c_i, ..., c_i + l - 1$ abgelegt sind)
 - Die $n$-Bit-Adressen werden zusätzlich zu den Daten gespeichert
 - Tag: $t_i = c_i/l$ (die oberen $n − log_2 l$ Bits)
+
+#todo[diagrams]
 
 === Lookups
 
@@ -1098,6 +1115,58 @@ Zu jedem Eintrag gibt es einen Hardware-Baustein $c_i$, der $a^∗= a_i$
 Passt ein $c_i$, wird $d_i,j^∗$ zurückgegeben.
 
 #todo[diagrams]
+
+#{
+  let node = node.with(width: 3em, inset: 0pt, stroke: .5pt, height: 1.25em)
+  let edge = edge.with(stroke: .5pt)
+  align(center, diagram(
+    spacing: (1.4em, 0pt),
+    node((-.5, 2), $t^*$),
+    edge((-.5, 2), (.25, 2), (.25, 0), (1, 0), "-|>"),
+    edge((-.5, 2), (.25, 2), (.25, 3), (1, 3), "-|>"),
+
+    node((1, 0), $c_0$),
+    edge((2, 0), "<|-"),
+    node((1, 3), $c_(P-1)$),
+    edge((2, 3), "<|-"),
+
+    node(width: 6em, (2, 0), $t_0$),
+    node(width: 6em, (2, 3), $t_(P-1)$),
+
+    node((2, 2), $dots.v$, stroke: none),
+
+    node((2.8, 0), $d_(0,0)$),
+    node((2.8, 3), $d_(P-1,0)$),
+
+    node((3.55, 0), $d_(0,1)$),
+    node((3.55, 3), $d_(P-1,1)$),
+
+    node(stroke: none, (4.5, 0), $...$),
+    node(stroke: none, (4.5, 3), $...$),
+
+    node((5.5, 0), $d_(0,l-1)$),
+    node((5.5, 3), $d_(P-1,l-1)$),
+  ))
+}
+#grid(
+  columns: (1fr, auto),
+  align: center + horizon,
+  $
+    l & = 64 quad        && td((10 b) &"Tag" t &= #`0x0E9`) \
+    n & = 16 quad        & \
+    a & = #`0x3A7C` quad && tp((6 b) &"Offset" j &= #`60`) \
+  $,
+  grid-bits(
+    fill: (x, y) => if y == 1 {
+      if x >= 0 and x < 10 { colors-l.darkblue } else if x >= 10 {
+        colors-l.purple
+      }
+    },
+    ..range(16).rev().map(i => raw(str(i))),
+    ..addr-bits.slice(0, 10).map(b => raw(str(b))),
+    ..addr-bits.slice(10).map(b => raw(str(b))),
+  ),
+)
 
 == Direct-Mapped Cache (DMC)
 
@@ -1115,6 +1184,58 @@ Passt ein $c_i$, wird $d_i,j^∗$ zurückgegeben.
 
 #todo[diagrams, collisions]
 
+#{
+  let node = node.with(width: 3em, inset: 0pt, stroke: .5pt, height: 1.25em)
+  let edge = edge.with(stroke: .5pt)
+  align(center, diagram(
+    spacing: (1.4em, 0pt),
+    node((-.5, 0), $t'^*$),
+    edge("-|>"),
+    node((1, 0), $c$),
+    edge((1, 0), (2, 0), "<|-"),
+
+    node(width: 6em, (2, 0), $t'_0$),
+    node(width: 6em, (2, 3), $t'_(P-1)$),
+
+    node((2, 2), $dots.v$, stroke: none),
+
+    node((2.8, 0), $d_(0,0)$),
+    node((2.8, 3), $d_(P-1,0)$),
+
+    node((3.55, 0), $d_(0,1)$),
+    node((3.55, 3), $d_(P-1,1)$),
+
+    node(stroke: none, (4.5, 0), $...$),
+    node(stroke: none, (4.5, 3), $...$),
+
+    node((5.5, 0), $d_(0,l-1)$),
+    node((5.5, 3), $d_(P-1,l-1)$),
+  ))
+}
+
+#grid(
+  columns: (1fr, auto),
+  align: center + horizon,
+  $
+    l & = 64 quad        && td((7 b) &"Tag" t' &= #`0x1D`) \
+    n & = 16 quad        && tg((3 b) &e &= #`1`) \
+    a & = #`0x3A7C` quad && tp((6 b) &"Offset" j &= #`60`) \
+  $,
+  grid-bits(
+    fill: (x, y) => if y == 1 {
+      if x >= 0 and x < 7 { colors-l.darkblue } else if x >= 7 and x < 10 {
+        colors-l.green
+      } else if x >= 10 {
+        colors-l.purple
+      }
+    },
+    ..range(16).rev().map(i => raw(str(i))),
+    ..addr-bits.slice(0, 10).map(b => raw(str(b))),
+    ..addr-bits.slice(10).map(b => raw(str(b))),
+    grid.cell(colspan: 10, [Tag `t` (10 b) = `0x0E9`]),
+  ),
+)
+
 == $k$-Way Set-Associative Cache (SAC)
 
 - Parallele Verwendung von $k$ DMC mit jeweils $P/k$ vielen Einträgen
@@ -1128,6 +1249,75 @@ Passt ein $c_i$, wird $d_i,j^∗$ zurückgegeben.
   aus der Adresse bestimmt. Der Lookup funktioniert genau wie im DMC.
 
 #todo[diagrams, Mehrstufig]
+
+#{
+  let node = node.with(width: 3em, inset: 0pt, stroke: .5pt, height: 1.25em)
+  let edge = edge.with(stroke: .5pt)
+  // let node = node.with(width: 5em)
+  v(-1em)
+  align(center, diagram(
+    spacing: (1.4em, 0pt),
+    node((3, -1), "", stroke: none, width: 1pt, height: 2em),
+    node((2, -1), $t'$),
+    edge((2, -1), (1, -1), (1, 0), "-|>"),
+    edge((2, -1), (5, -1), (5, 0), "-|>"),
+
+    node(
+      enclose: ((2, 0), (3.65, 2)),
+      fill: colors-l.darkblue.lighten(50%),
+    ),
+    node(
+      enclose: ((6, 0), (7.65, 2)),
+      fill: colors-l.darkblue.lighten(50%),
+    ),
+    node((8.5, 1), [Set 1], stroke: none),
+    node(
+      enclose: ((2, 1), (8.5, 1)),
+      inset: 0pt,
+      fill: colors-l.purple.transparentize(50%),
+    ),
+
+    node(width: 2em, (1, 0), $c_0$),
+    edge((1, 0), (1, 1), <t01>, "<|-"),
+
+    node((2, 0), fill: colors.bg, $t'_(0,0)$),
+    node((2, 1), fill: colors.bg, $t'_(0,1)$, name: <t01>),
+    node((2, 2), $dots.v$, stroke: none),
+
+    node(fill: colors.bg, (2.7, 0), $d_(0,0)$),
+    node(fill: colors.bg, (2.7, 1), $d_(1,0)$),
+    node((2.7, 2), $dots.v$, stroke: none),
+
+    node(stroke: none, (3.15, 0), $...$),
+    node(stroke: none, (3.15, 1), $...$),
+
+    node(fill: colors.bg, (3.65, 0), $d_(0,l-1)$),
+    node(fill: colors.bg, (3.65, 1), $d_(1,l-1)$),
+    node((3.65, 2), $dots.v$, stroke: none),
+
+    node((1.2, 2), td[Way 0], stroke: none),
+
+    node(width: 2em, (5, 0), $c_1$),
+    edge((5, 0), (5, 1), <t11>, "<|-"),
+
+    node((6, 0), fill: colors.bg, $t'_(1,0)$),
+    node((6, 1), fill: colors.bg, $t'_(1,1)$, name: <t11>),
+    node((6, 2), $dots.v$, stroke: none),
+
+    node(fill: colors.bg, (6.7, 0), $d_(0,0)$),
+    node(fill: colors.bg, (6.7, 1), $d_(1,0)$),
+    node((6.7, 2), $dots.v$, stroke: none),
+
+    node(stroke: none, (7.15, 0), $...$),
+    node(stroke: none, (7.15, 1), $...$),
+
+    node(fill: colors.bg, (7.65, 0), $d_(0,l-1)$),
+    node(fill: colors.bg, (7.65, 1), $d_(1,l-1)$),
+    node((7.65, 2), $dots.v$, stroke: none),
+
+    node((5.2, 2), td[Way 1], stroke: none),
+  ))
+}
 
 = Dynamischer Speicher / Heap
 
@@ -1145,8 +1335,6 @@ Wünschenswerte Eigenschaften des Heaps:
   unregelmässig frei $=>$ Speicherbild mit Löchern entsteht.
   Grosse Bereiche sind nicht reservierbar, obwohl
   Summe der Löcher genug wäre
-
-#todo[diagrams]
 
 == Mehrfache fester Blockgrösse
 
@@ -1226,8 +1414,6 @@ die untersten $k$ Bits alle $0$. Bit $k$ ist $0$ in $a$ und $1$ in $a + 2^k$.
 Zwei Bereiche sind genau dann Buddys, wenn sie die gleiche Grösse $2^k$ haben und
 sich ihre Startadressen genau im Bit $k$ unterscheiden.
 */
-
-#todo[diagrams]
 
 == Objekt-Pools
 
@@ -1329,6 +1515,43 @@ Page Frames ohne Offset-Bits.
   _Page Number_ (Restliche Bits).
   Nur die Page Number wird auf die Frame Number übersetzt, der Offset bleibt immer
   gleich
+
+#exbox(grid(
+  columns: (1fr, auto),
+  [
+    + Prozess greift auf virtuelle Adresse 87654321#sub[h] zu
+    + MMU ermittelt Page Nr 87654#sub[h]
+    + MMU schaut in Page Table nach
+    + Page Frame Nr dort ist ABCD0#sub[h]
+    + MMU bestimmt reale Adresse ABCD0321#sub[h]
+  ],
+  {
+    let node = node.with(width: 6em, height: 1.25em, stroke: .5pt, inset: 0pt)
+    let edge = edge.with(stroke: .5pt)
+    let mnode = node.with(corner-radius: .5em)
+    let xnode = node.with(stroke: none)
+    align(center, diagram(
+      spacing: (0pt, .4em),
+      xnode((-1, 0), tp[Virtual Addr]),
+      xnode((-1, 2), tp[Page Nr]),
+      xnode((1, 2), tp[Offset], width: 3em),
+      xnode((-1, 4), tp[Frame Nr]),
+      xnode((-1, 6), tp[Real Addr]),
+      mnode((0, 0), [87654321], fill: colors-l.darkblue),
+      edge((-.2, 0), (-.2, 2), "-|>"),
+      edge((.4, 0), (.4, 2), "-|>"),
+      mnode((-.2, 2), [87654], width: 4em),
+      edge((-.2, 4), "-|>"),
+      mnode((.4, 2), [321], width: 2em),
+      edge((.4, 6), "-|>"),
+      mnode((-.2, 4), [ABCD0], width: 4em),
+      edge((-.2, 6), "-|>"),
+      mnode((0, 6), [ABCD0321]),
+      mnode((-1, 3), [Page Table]),
+      edge((-.2, 3), "-|>"),
+    ))
+  },
+))
 
 == Page Table
 
@@ -1484,7 +1707,6 @@ CPU fragt regelmässig das Gerät, ob es bereit ist
 - _Interrupt Controller (IC)_
   ist verbunden mit Interrupt Pin der CPU + jedem Gerät, das Interrupts senden will.
   Er gibt der CPU Interrupt-Nr an
-  #todo[diagram]
 - CPU beinhaltet eine _Interrupt-Vektor-Tabelle_
   von Pointern (=Interrupt-Vektoren) auf Funktionen
   (=Interrupt-Service-Routinen).
